@@ -1,0 +1,1122 @@
+{
+  "reference": "K:\\code\\worktrees\\java编译器rust版\\target\\ruoyi-benchmarks\\20261203T013919.331097Z\\javac\\gate",
+  "actual": "K:\\code\\worktrees\\java编译器rust版\\target\\ruoyi-benchmarks\\20261203T013919.331097Z\\rusty-javac\\gate",
+  "reference_classes": 301,
+  "actual_classes": 301,
+  "missing_classes": [],
+  "extra_classes": [],
+  "classes_with_metadata_differences": 38,
+  "difference_sections": {
+    "methods": 24,
+    "fields": 12,
+    "attributes": 10
+  },
+  "differences": {
+    "com/ruoyi/common/annotation/Excel$ColumnType.class": {
+      "methods": {
+        "valueOf(Ljava/lang/String;)Lcom/ruoyi/common/annotation/Excel$ColumnType;": {
+          "javac": {
+            "flags": 9,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  32768
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 9,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/annotation/Excel$Type.class": {
+      "methods": {
+        "valueOf(Ljava/lang/String;)Lcom/ruoyi/common/annotation/Excel$Type;": {
+          "javac": {
+            "flags": 9,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  32768
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 9,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/config/thread/ThreadPoolConfig$1.class": {
+      "fields": {
+        "this$0Lcom/ruoyi/common/config/thread/ThreadPoolConfig;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/constant/ScheduleConstants$Status.class": {
+      "methods": {
+        "valueOf(Ljava/lang/String;)Lcom/ruoyi/common/constant/ScheduleConstants$Status;": {
+          "javac": {
+            "flags": 9,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  32768
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 9,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/core/controller/BaseController$1.class": {
+      "fields": {
+        "this$0Lcom/ruoyi/common/core/controller/BaseController;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/core/domain/AjaxResult$Type.class": {
+      "methods": {
+        "valueOf(Ljava/lang/String;)Lcom/ruoyi/common/core/domain/AjaxResult$Type;": {
+          "javac": {
+            "flags": 9,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  32768
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 9,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/core/domain/AjaxResult.class": {
+      "methods": {
+        "put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;": {
+          "javac": {
+            "flags": 4161,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  4096
+                ],
+                [
+                  null,
+                  4096
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 4161,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/enums/BusinessStatus.class": {
+      "methods": {
+        "valueOf(Ljava/lang/String;)Lcom/ruoyi/common/enums/BusinessStatus;": {
+          "javac": {
+            "flags": 9,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  32768
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 9,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/enums/BusinessType.class": {
+      "methods": {
+        "valueOf(Ljava/lang/String;)Lcom/ruoyi/common/enums/BusinessType;": {
+          "javac": {
+            "flags": 9,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  32768
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 9,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/enums/DataSourceType.class": {
+      "methods": {
+        "valueOf(Ljava/lang/String;)Lcom/ruoyi/common/enums/DataSourceType;": {
+          "javac": {
+            "flags": 9,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  32768
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 9,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/enums/OnlineStatus.class": {
+      "methods": {
+        "valueOf(Ljava/lang/String;)Lcom/ruoyi/common/enums/OnlineStatus;": {
+          "javac": {
+            "flags": 9,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  32768
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 9,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/enums/OperatorType.class": {
+      "methods": {
+        "valueOf(Ljava/lang/String;)Lcom/ruoyi/common/enums/OperatorType;": {
+          "javac": {
+            "flags": 9,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  32768
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 9,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/enums/UserStatus.class": {
+      "methods": {
+        "valueOf(Ljava/lang/String;)Lcom/ruoyi/common/enums/UserStatus;": {
+          "javac": {
+            "flags": 9,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  32768
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 9,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/exception/job/TaskException$Code.class": {
+      "methods": {
+        "valueOf(Ljava/lang/String;)Lcom/ruoyi/common/exception/job/TaskException$Code;": {
+          "javac": {
+            "flags": 9,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  32768
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 9,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/json/JSONObject$1.class": {
+      "fields": {
+        "this$0Lcom/ruoyi/common/json/JSONObject;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/json/JSONObject$2.class": {
+      "fields": {
+        "this$0Lcom/ruoyi/common/json/JSONObject;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        },
+        "val$valueLjava/lang/Object;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": null
+        },
+        "valueLjava/lang/Object;": {
+          "javac": null,
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        }
+      },
+      "methods": {
+        "<init>(Lcom/ruoyi/common/json/JSONObject;Ljava/lang/Object;)V": {
+          "javac": {
+            "flags": 0,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  32784
+                ],
+                [
+                  null,
+                  4112
+                ]
+              ],
+              "Signature": "()V"
+            }
+          },
+          "rust": {
+            "flags": 0,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  32784
+                ],
+                [
+                  null,
+                  4112
+                ]
+              ]
+            }
+          }
+        },
+        "callback(Lcom/ruoyi/common/json/JSONObject$JSONArray;I)Ljava/lang/Object;": {
+          "javac": {
+            "flags": 4161,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  4096
+                ],
+                [
+                  null,
+                  4096
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 4161,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/json/JSONObject$3.class": {
+      "fields": {
+        "this$0Lcom/ruoyi/common/json/JSONObject;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        }
+      },
+      "methods": {
+        "callback(Lcom/ruoyi/common/json/JSONObject$JSONArray;I)Ljava/lang/Object;": {
+          "javac": {
+            "flags": 4161,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  4096
+                ],
+                [
+                  null,
+                  4096
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 4161,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/json/JSONObject.class": {
+      "methods": {
+        "put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;": {
+          "javac": {
+            "flags": 4161,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  4096
+                ],
+                [
+                  null,
+                  4096
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 4161,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/utils/http/HttpUtils$1.class": {
+      "attributes": {
+        "EnclosingMethod": {
+          "javac": [
+            "com/ruoyi/common/utils/http/HttpUtils",
+            null
+          ],
+          "rust": null
+        },
+        "InnerClasses": {
+          "javac": [
+            [
+              "com/ruoyi/common/utils/http/HttpUtils$1",
+              null,
+              null,
+              4104
+            ]
+          ],
+          "rust": null
+        }
+      }
+    },
+    "com/ruoyi/common/utils/http/HttpUtils$TrustAnyHostnameVerifier.class": {
+      "attributes": {
+        "InnerClasses": {
+          "javac": [
+            [
+              "com/ruoyi/common/utils/http/HttpUtils$1",
+              null,
+              null,
+              4104
+            ],
+            [
+              "com/ruoyi/common/utils/http/HttpUtils$TrustAnyHostnameVerifier",
+              "com/ruoyi/common/utils/http/HttpUtils",
+              "TrustAnyHostnameVerifier",
+              10
+            ]
+          ],
+          "rust": [
+            [
+              "com/ruoyi/common/utils/http/HttpUtils$TrustAnyHostnameVerifier",
+              "com/ruoyi/common/utils/http/HttpUtils",
+              "TrustAnyHostnameVerifier",
+              10
+            ]
+          ]
+        }
+      }
+    },
+    "com/ruoyi/common/utils/http/HttpUtils$TrustAnyTrustManager.class": {
+      "attributes": {
+        "InnerClasses": {
+          "javac": [
+            [
+              "com/ruoyi/common/utils/http/HttpUtils$1",
+              null,
+              null,
+              4104
+            ],
+            [
+              "com/ruoyi/common/utils/http/HttpUtils$TrustAnyTrustManager",
+              "com/ruoyi/common/utils/http/HttpUtils",
+              "TrustAnyTrustManager",
+              10
+            ]
+          ],
+          "rust": [
+            [
+              "com/ruoyi/common/utils/http/HttpUtils$TrustAnyTrustManager",
+              "com/ruoyi/common/utils/http/HttpUtils",
+              "TrustAnyTrustManager",
+              10
+            ]
+          ]
+        }
+      }
+    },
+    "com/ruoyi/common/utils/http/HttpUtils.class": {
+      "attributes": {
+        "InnerClasses": {
+          "javac": [
+            [
+              "com/ruoyi/common/utils/http/HttpUtils$1",
+              null,
+              null,
+              4104
+            ],
+            [
+              "com/ruoyi/common/utils/http/HttpUtils$TrustAnyHostnameVerifier",
+              "com/ruoyi/common/utils/http/HttpUtils",
+              "TrustAnyHostnameVerifier",
+              10
+            ],
+            [
+              "com/ruoyi/common/utils/http/HttpUtils$TrustAnyTrustManager",
+              "com/ruoyi/common/utils/http/HttpUtils",
+              "TrustAnyTrustManager",
+              10
+            ]
+          ],
+          "rust": [
+            [
+              "com/ruoyi/common/utils/http/HttpUtils$TrustAnyHostnameVerifier",
+              "com/ruoyi/common/utils/http/HttpUtils",
+              "TrustAnyHostnameVerifier",
+              10
+            ],
+            [
+              "com/ruoyi/common/utils/http/HttpUtils$TrustAnyTrustManager",
+              "com/ruoyi/common/utils/http/HttpUtils",
+              "TrustAnyTrustManager",
+              10
+            ]
+          ]
+        }
+      }
+    },
+    "com/ruoyi/common/utils/poi/ExcelUtil.class": {
+      "attributes": {
+        "InnerClasses": {
+          "javac": [
+            [
+              "com/ruoyi/common/annotation/Excel$ColumnType",
+              "com/ruoyi/common/annotation/Excel",
+              "ColumnType",
+              16409
+            ],
+            [
+              "com/ruoyi/common/annotation/Excel$Type",
+              "com/ruoyi/common/annotation/Excel",
+              "Type",
+              16409
+            ],
+            [
+              "java/lang/invoke/MethodHandles$Lookup",
+              "java/lang/invoke/MethodHandles",
+              "Lookup",
+              25
+            ],
+            [
+              "java/util/Map$Entry",
+              "java/util/Map",
+              "Entry",
+              1545
+            ]
+          ],
+          "rust": [
+            [
+              "com/ruoyi/common/annotation/Excel$ColumnType",
+              "com/ruoyi/common/annotation/Excel",
+              "ColumnType",
+              16409
+            ],
+            [
+              "com/ruoyi/common/annotation/Excel$Type",
+              "com/ruoyi/common/annotation/Excel",
+              "Type",
+              16409
+            ],
+            [
+              "java/util/Map$Entry",
+              "java/util/Map",
+              "Entry",
+              1545
+            ]
+          ]
+        }
+      }
+    },
+    "com/ruoyi/common/utils/uuid/UUID.class": {
+      "methods": {
+        "compareTo(Ljava/lang/Object;)I": {
+          "javac": {
+            "flags": 4161,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  4096
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 4161,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/common/xss/XssValidator.class": {
+      "methods": {
+        "isValid(Ljava/lang/Object;Ljavax/validation/ConstraintValidatorContext;)Z": {
+          "javac": {
+            "flags": 4161,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  4096
+                ],
+                [
+                  null,
+                  4096
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 4161,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/framework/config/DruidConfig$1.class": {
+      "fields": {
+        "this$0Lcom/ruoyi/framework/config/DruidConfig;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/framework/manager/factory/AsyncFactory$1.class": {
+      "fields": {
+        "sessionLcom/ruoyi/framework/shiro/session/OnlineSession;": {
+          "javac": null,
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        },
+        "val$sessionLcom/ruoyi/framework/shiro/session/OnlineSession;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": null
+        }
+      },
+      "methods": {
+        "<init>(Lcom/ruoyi/framework/shiro/session/OnlineSession;)V": {
+          "javac": {
+            "flags": 0,
+            "attributes": {}
+          },
+          "rust": {
+            "flags": 0,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  4112
+                ]
+              ]
+            }
+          }
+        }
+      }
+    },
+    "com/ruoyi/framework/manager/factory/AsyncFactory$2.class": {
+      "fields": {
+        "operLogLcom/ruoyi/system/domain/SysOperLog;": {
+          "javac": null,
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        },
+        "val$operLogLcom/ruoyi/system/domain/SysOperLog;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": null
+        }
+      },
+      "methods": {
+        "<init>(Lcom/ruoyi/system/domain/SysOperLog;)V": {
+          "javac": {
+            "flags": 0,
+            "attributes": {}
+          },
+          "rust": {
+            "flags": 0,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  4112
+                ]
+              ]
+            }
+          }
+        }
+      }
+    },
+    "com/ruoyi/framework/manager/factory/AsyncFactory$3.class": {
+      "fields": {
+        "args[Ljava/lang/Object;": {
+          "javac": null,
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        },
+        "ipLjava/lang/String;": {
+          "javac": null,
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        },
+        "messageLjava/lang/String;": {
+          "javac": null,
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        },
+        "statusLjava/lang/String;": {
+          "javac": null,
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        },
+        "userAgentLeu/bitwalker/useragentutils/UserAgent;": {
+          "javac": null,
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        },
+        "usernameLjava/lang/String;": {
+          "javac": null,
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        },
+        "val$args[Ljava/lang/Object;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": null
+        },
+        "val$ipLjava/lang/String;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": null
+        },
+        "val$messageLjava/lang/String;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": null
+        },
+        "val$statusLjava/lang/String;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": null
+        },
+        "val$userAgentLeu/bitwalker/useragentutils/UserAgent;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": null
+        },
+        "val$usernameLjava/lang/String;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": null
+        }
+      },
+      "methods": {
+        "<init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;Leu/bitwalker/useragentutils/UserAgent;)V": {
+          "javac": {
+            "flags": 0,
+            "attributes": {}
+          },
+          "rust": null
+        },
+        "<init>([Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/bitwalker/useragentutils/UserAgent;Ljava/lang/String;)V": {
+          "javac": null,
+          "rust": {
+            "flags": 0,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  4112
+                ],
+                [
+                  null,
+                  4112
+                ],
+                [
+                  null,
+                  4112
+                ],
+                [
+                  null,
+                  4112
+                ],
+                [
+                  null,
+                  4112
+                ],
+                [
+                  null,
+                  4112
+                ]
+              ]
+            }
+          }
+        }
+      }
+    },
+    "com/ruoyi/framework/shiro/session/OnlineSession.class": {
+      "fields": {
+        "attributeChangedZ": {
+          "javac": {
+            "flags": 130,
+            "attributes": {}
+          },
+          "rust": {
+            "flags": 2,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/framework/shiro/web/session/SpringSessionValidationScheduler$1.class": {
+      "fields": {
+        "this$0Lcom/ruoyi/framework/shiro/web/session/SpringSessionValidationScheduler;": {
+          "javac": {
+            "flags": 4112,
+            "attributes": {}
+          },
+          "rust": {
+            "flags": 4114,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/framework/shiro/web/session/SpringSessionValidationScheduler.class": {
+      "fields": {
+        "enabledZ": {
+          "javac": {
+            "flags": 66,
+            "attributes": {}
+          },
+          "rust": {
+            "flags": 2,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/generator/service/impl/GenTableServiceImpl.class": {
+      "methods": {
+        "lambda$synchDb$0(Lcom/ruoyi/generator/domain/GenTable;Ljava/util/Map;Lcom/ruoyi/generator/domain/GenTableColumn;)V": {
+          "javac": {
+            "flags": 4098,
+            "attributes": {}
+          },
+          "rust": null
+        },
+        "lambda$synchDb$0(Lcom/ruoyi/generator/domain/GenTableColumn;)Ljava/lang/String;": {
+          "javac": null,
+          "rust": {
+            "flags": 4106,
+            "attributes": {}
+          }
+        },
+        "lambda$synchDb$1(Lcom/ruoyi/generator/domain/GenTableColumn;)Ljava/lang/String;": {
+          "javac": null,
+          "rust": {
+            "flags": 4106,
+            "attributes": {}
+          }
+        },
+        "lambda$synchDb$1(Ljava/util/List;Lcom/ruoyi/generator/domain/GenTableColumn;)Z": {
+          "javac": {
+            "flags": 4106,
+            "attributes": {}
+          },
+          "rust": null
+        },
+        "lambda$synchDb$2(Lcom/ruoyi/generator/domain/GenTableColumn;)V": {
+          "javac": null,
+          "rust": {
+            "flags": 4106,
+            "attributes": {}
+          }
+        },
+        "lambda$synchDb$3(Ljava/util/List;Lcom/ruoyi/generator/domain/GenTableColumn;)Z": {
+          "javac": null,
+          "rust": {
+            "flags": 4106,
+            "attributes": {}
+          }
+        }
+      },
+      "attributes": {
+        "InnerClasses": {
+          "javac": [
+            [
+              "java/lang/invoke/MethodHandles$Lookup",
+              "java/lang/invoke/MethodHandles",
+              "Lookup",
+              25
+            ]
+          ],
+          "rust": null
+        }
+      }
+    },
+    "com/ruoyi/system/service/impl/SysDeptServiceImpl.class": {
+      "attributes": {
+        "InnerClasses": {
+          "javac": [
+            [
+              "java/lang/invoke/MethodHandles$Lookup",
+              "java/lang/invoke/MethodHandles",
+              "Lookup",
+              25
+            ]
+          ],
+          "rust": null
+        }
+      }
+    },
+    "com/ruoyi/system/service/impl/SysDictTypeServiceImpl.class": {
+      "methods": {
+        "lambda$loadingDictCache$0(Lcom/ruoyi/common/core/domain/entity/SysDictData;)Ljava/lang/String;": {
+          "javac": null,
+          "rust": {
+            "flags": 4106,
+            "attributes": {}
+          }
+        },
+        "lambda$loadingDictCache$1(Lcom/ruoyi/common/core/domain/entity/SysDictData;)Ljava/lang/Long;": {
+          "javac": null,
+          "rust": {
+            "flags": 4106,
+            "attributes": {}
+          }
+        }
+      },
+      "attributes": {
+        "InnerClasses": {
+          "javac": [
+            [
+              "java/lang/invoke/MethodHandles$Lookup",
+              "java/lang/invoke/MethodHandles",
+              "Lookup",
+              25
+            ],
+            [
+              "java/util/Map$Entry",
+              "java/util/Map",
+              "Entry",
+              1545
+            ]
+          ],
+          "rust": [
+            [
+              "java/util/Map$Entry",
+              "java/util/Map",
+              "Entry",
+              1545
+            ]
+          ]
+        }
+      }
+    },
+    "com/ruoyi/system/service/impl/SysMenuServiceImpl.class": {
+      "methods": {
+        "selectPermsAll(Ljava/lang/Long;)Ljava/util/Map;": {
+          "javac": {
+            "flags": 4161,
+            "attributes": {
+              "MethodParameters": [
+                [
+                  null,
+                  4096
+                ]
+              ]
+            }
+          },
+          "rust": {
+            "flags": 4161,
+            "attributes": {}
+          }
+        }
+      }
+    },
+    "com/ruoyi/system/service/impl/SysUserServiceImpl.class": {
+      "methods": {
+        "lambda$selectUserPostGroup$1(Lcom/ruoyi/system/domain/SysPost;)Ljava/lang/String;": {
+          "javac": null,
+          "rust": {
+            "flags": 4106,
+            "attributes": {}
+          }
+        },
+        "lambda$selectUserRoleGroup$0(Lcom/ruoyi/common/core/domain/entity/SysRole;)Ljava/lang/String;": {
+          "javac": null,
+          "rust": {
+            "flags": 4106,
+            "attributes": {}
+          }
+        }
+      },
+      "attributes": {
+        "InnerClasses": {
+          "javac": [
+            [
+              "java/lang/invoke/MethodHandles$Lookup",
+              "java/lang/invoke/MethodHandles",
+              "Lookup",
+              25
+            ]
+          ],
+          "rust": null
+        }
+      }
+    },
+    "com/ruoyi/web/controller/system/SysUserController.class": {
+      "attributes": {
+        "InnerClasses": {
+          "javac": [
+            [
+              "java/lang/invoke/MethodHandles$Lookup",
+              "java/lang/invoke/MethodHandles",
+              "Lookup",
+              25
+            ]
+          ],
+          "rust": null
+        }
+      }
+    }
+  }
+}

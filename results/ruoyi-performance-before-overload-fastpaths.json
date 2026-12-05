@@ -1,0 +1,203 @@
+{
+  "status": "complete",
+  "branch": "canonical declaration-ID v5; integration into mainline is still under test",
+  "driver_sha256": "108f50aa36a60c20e87b32bc61abc854927c9ebe2da88807d68fbe0edc21bd8f",
+  "source_archive_sha256": "fe0f70473dc39225c5423f81906c2e718219793d28f083959ebe8d0a43e2634d",
+  "method": "5 alternating fresh processes per compiler and release; clean output directories; warm filesystem cache; identical default debug policy; no Maven, downloads, tests or packaging; other agent compilation/test loads held during measurement",
+  "targets": {
+    "21": {
+      "raw_report": "target/ruoyi-benchmarks/20261205T054614.668013Z/report.json",
+      "raw_report_sha256": "5493dd2873ce65b514f42d8d4910b6ec38077194499eb8637e27b7b2292341e9",
+      "compiler_jdk": "Azul 21.0.11",
+      "verification_runtime": "C:\\Users\\Administrator\\.jdks\\azul-21.0.11",
+      "class_files": 300,
+      "javac_median_ms": 3703.1436,
+      "rust_median_ms": 1526.1793,
+      "speedup": 2.426,
+      "javac_peak_mib": 390.796875,
+      "rust_peak_mib": 171.0078125,
+      "samples": {
+        "javac": {
+          "samples": [
+            {
+              "elapsed_ms": 3221.0374,
+              "peak_working_set_mib": 386.921875,
+              "class_files": 300
+            },
+            {
+              "elapsed_ms": 4200.2098,
+              "peak_working_set_mib": 407.15234375,
+              "class_files": 300
+            },
+            {
+              "elapsed_ms": 3703.1436,
+              "peak_working_set_mib": 357.04296875,
+              "class_files": 300
+            },
+            {
+              "elapsed_ms": 3617.7666,
+              "peak_working_set_mib": 391.78125,
+              "class_files": 300
+            },
+            {
+              "elapsed_ms": 4550.1519,
+              "peak_working_set_mib": 390.796875,
+              "class_files": 300
+            }
+          ],
+          "median_ms": 3703.1436,
+          "median_peak_working_set_mib": 390.796875
+        },
+        "rusty-javac": {
+          "samples": [
+            {
+              "elapsed_ms": 1474.9284,
+              "peak_working_set_mib": 171.0078125,
+              "class_files": 300
+            },
+            {
+              "elapsed_ms": 1499.2707,
+              "peak_working_set_mib": 171.0,
+              "class_files": 300
+            },
+            {
+              "elapsed_ms": 1528.7421,
+              "peak_working_set_mib": 171.49609375,
+              "class_files": 300
+            },
+            {
+              "elapsed_ms": 1545.2992,
+              "peak_working_set_mib": 172.33203125,
+              "class_files": 300
+            },
+            {
+              "elapsed_ms": 1526.1793,
+              "peak_working_set_mib": 169.9375,
+              "class_files": 300
+            }
+          ],
+          "median_ms": 1526.1793,
+          "median_peak_working_set_mib": 171.0078125
+        }
+      },
+      "all_gates_passed": true
+    },
+    "8": {
+      "raw_report": "target/ruoyi-benchmarks/20261205T054902.924658Z/report.json",
+      "raw_report_sha256": "693fb16b62fa3756b636de2009fdb3a3bf8739c9b8edfba87ef375a687dc214f",
+      "compiler_jdk": "Azul 21.0.11",
+      "verification_runtime": "C:\\Users\\Administrator\\.jdks\\corretto-1.8.0_372",
+      "class_files": 301,
+      "javac_median_ms": 3301.9237,
+      "rust_median_ms": 1514.3136,
+      "speedup": 2.18,
+      "javac_peak_mib": 352.40234375,
+      "rust_peak_mib": 170.7578125,
+      "samples": {
+        "javac": {
+          "samples": [
+            {
+              "elapsed_ms": 3301.9237,
+              "peak_working_set_mib": 355.7421875,
+              "class_files": 301
+            },
+            {
+              "elapsed_ms": 3278.1861,
+              "peak_working_set_mib": 352.40234375,
+              "class_files": 301
+            },
+            {
+              "elapsed_ms": 3390.5388,
+              "peak_working_set_mib": 397.0390625,
+              "class_files": 301
+            },
+            {
+              "elapsed_ms": 3321.8439,
+              "peak_working_set_mib": 316.96875,
+              "class_files": 301
+            },
+            {
+              "elapsed_ms": 3269.525,
+              "peak_working_set_mib": 338.39453125,
+              "class_files": 301
+            }
+          ],
+          "median_ms": 3301.9237,
+          "median_peak_working_set_mib": 352.40234375
+        },
+        "rusty-javac": {
+          "samples": [
+            {
+              "elapsed_ms": 1433.2229,
+              "peak_working_set_mib": 170.7578125,
+              "class_files": 301
+            },
+            {
+              "elapsed_ms": 1514.3136,
+              "peak_working_set_mib": 170.96875,
+              "class_files": 301
+            },
+            {
+              "elapsed_ms": 1612.1895,
+              "peak_working_set_mib": 169.03125,
+              "class_files": 301
+            },
+            {
+              "elapsed_ms": 1494.9384,
+              "peak_working_set_mib": 169.94140625,
+              "class_files": 301
+            },
+            {
+              "elapsed_ms": 1522.5346,
+              "peak_working_set_mib": 170.9765625,
+              "class_files": 301
+            }
+          ],
+          "median_ms": 1514.3136,
+          "median_peak_working_set_mib": 170.7578125
+        }
+      },
+      "all_gates_passed": true
+    }
+  },
+  "input": {
+    "project": "J:\\code\\github\\RuoYiNew",
+    "modules": [
+      {
+        "module": "ruoyi-admin",
+        "java_files": 36,
+        "lines": 5412
+      },
+      {
+        "module": "ruoyi-framework",
+        "java_files": 48,
+        "lines": 5153
+      },
+      {
+        "module": "ruoyi-system",
+        "java_files": 50,
+        "lines": 6372
+      },
+      {
+        "module": "ruoyi-quartz",
+        "java_files": 18,
+        "lines": 1963
+      },
+      {
+        "module": "ruoyi-generator",
+        "java_files": 13,
+        "lines": 2719
+      },
+      {
+        "module": "ruoyi-common",
+        "java_files": 106,
+        "lines": 14352
+      }
+    ],
+    "total_java_files": 271,
+    "total_lines": 35971,
+    "dependency_note": "Union of external compile dependencies from all six module POMs; reactor sources are compiled together. This is a direct compiler comparison, not Maven build timing.",
+    "classpath_jars": 124,
+    "snapshot_unchanged_after_benchmark": true
+  }
+}

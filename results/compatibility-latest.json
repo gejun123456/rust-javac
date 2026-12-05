@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-04",
+  "driver_sha256": "8dc985b74f5a8df8021ebe34d99b5da6e4b2ef62cec6e1f0503f31c226f6ee9b",
+  "compiler_source_sha256": "3ce95b821797c1d740567524f65c60af8c0783d9e944dc579c494ff932452af2",
+  "full_suite_passed": false,
+  "latest_openjdk_failed_only_report": "target\\openjdk-tests\\20261203T230821.972221Z\\report.json",
+  "latest_openjdk_selected_counts": {
+    "failed": 317,
+    "outcome_only": 3
+  },
+  "remaining_failure_count": 317,
+  "remaining_case_list": "results/openjdk-remaining.txt",
+  "openjdk_runs": [
+    {
+      "raw_report": "target\\openjdk-tests\\20261203T230821.972221Z\\report.json",
+      "driver_sha256": "b6f52205ede8bdd63c228b2ef2f36f67a773104198669b2520e82be0c7330068",
+      "counts": {
+        "failed": 317,
+        "outcome_only": 3
+      }
+    },
+    {
+      "raw_report": "target\\openjdk-tests\\20261203T230823.932923Z\\report.json",
+      "driver_sha256": "b6f52205ede8bdd63c228b2ef2f36f67a773104198669b2520e82be0c7330068",
+      "counts": {
+        "passed": 623,
+        "failed": 2
+      }
+    },
+    {
+      "raw_report": "target\\openjdk-tests\\20261203T231357.616452Z\\report.json",
+      "driver_sha256": "9388a5ebebac62763c215ddf84fb51df6fab242ea9999b974bf2a2191ed4d32f",
+      "counts": {
+        "passed": 2,
+        "failed": 11
+      }
+    },
+    {
+      "raw_report": "target\\openjdk-tests\\20261203T232158.975563Z\\report.json",
+      "driver_sha256": "8dc985b74f5a8df8021ebe34d99b5da6e4b2ef62cec6e1f0503f31c226f6ee9b",
+      "counts": {
+        "passed": 20
+      }
+    }
+  ],
+  "latest_openjdk_html": "results/openjdk-failure-retest.html",
+  "full_baseline_html": "results/openjdk-current.html",
+  "failure_history": "results/openjdk-failure-history.json",
+  "local_tests": {
+    "rust_runtime": 59,
+    "rust_invalid_source": 18,
+    "rust_parser": 7,
+    "asm_library": 20,
+    "tools": 15,
+    "status": "passed",
+    "validation_log": "target/local-regression-current.log",
+    "final_bytecode_log": "target/bytecode-final-regression.log",
+    "asm_log": "target/asm-regression-current.log",
+    "tools_log": "target/tool-regression-current.log",
+    "java_home": "C:/Users/Administrator/.jdks/azul-21.0.11",
+    "upstream_library": {
+      "unit": 2,
+      "parse_fixtures": 3,
+      "status": "passed",
+      "log": "target/upstream-library-regression.log"
+    }
+  },
+  "ruoyi": [
+    {
+      "release": 8,
+      "classes": "target\\compatibility\\20261203T232408.974355Z\\classes",
+      "compile_report": "target\\compatibility\\20261203T232408.974355Z\\report.json",
+      "class_files": 301,
+      "verification_log": "target\\compatibility\\20261203T232408.974355Z\\verification\\verify.log",
+      "runtime_report": "target\\compatibility\\20261203T232408.974355Z\\smoke\\report.json",
+      "runtime_lines_each": 203,
+      "metadata_report": "results\\class-compare-latest-java8.json",
+      "classes_with_metadata_differences": 36,
+      "attribute_coverage_complete": true
+    },
+    {
+      "release": 21,
+      "classes": "target\\ruoyi-benchmarks\\20261203T232315.988638Z\\rusty-javac\\gate",
+      "compile_report": "target\\ruoyi-benchmarks\\20261203T232315.988638Z\\report.json",
+      "class_files": 300,
+      "verification_log": "target\\ruoyi-benchmarks\\20261203T232315.988638Z\\rusty-javac\\verification\\verify.log",
+      "runtime_report": "target\\ruoyi-benchmarks\\20261203T232315.988638Z\\rusty-javac\\smoke\\report.json",
+      "runtime_lines_each": 203,
+      "metadata_report": "results\\class-compare-latest-java21.json",
+      "classes_with_metadata_differences": 96,
+      "attribute_coverage_complete": true
+    }
+  ],
+  "performance_benchmark": "target\\ruoyi-benchmarks\\20261203T232315.988638Z\\report.json",
+  "limits": [
+    "Failure-only and positive-regression runs keep their individual binary hashes; they are not a current-version full-suite pass rate.",
+    "outcome_only does not validate golden diagnostic text.",
+    "1734 OpenJDK entries require more adapter support.",
+    "Metadata differences remain; runtime smoke does not replace full application integration testing.",
+    "The latest full 2000-entry baseline used 051fecf3; no new full-suite result is claimed."
+  ]
+}

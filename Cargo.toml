@@ -1,0 +1,16 @@
+[package]
+name = "javac-comparison-driver"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+members = ["crates/rusty-javac", "crates/rust-asm"]
+default-members = [".", "crates/rusty-javac", "crates/rust-asm"]
+resolver = "3"
+
+[dependencies]
+rusty-javac = { path = "crates/rusty-javac" }
+
+[patch.crates-io]
+rust-asm = { path = "crates/rust-asm" }

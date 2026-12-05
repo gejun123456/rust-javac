@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "repository": "https://github.com/openjdk/asmtools.git",
+  "tag": "8.0-b09",
+  "commit": "31cede02bc075b63e591d5961bab4288fb29efb9",
+  "tree": "45038d74f0efc10da71683244098bc2986e4c988",
+  "version": "8.0 ea 09",
+  "jar_sha256": "65baa943e1b9838ace76d1cddd6019920847388d00534adfd9f9d7b307011ceb",
+  "builder_javac": "javac 21.0.11",
+  "java_release": "17",
+  "archive_date": [2023, 9, 19, 0, 0, 0],
+  "product_tokens": {
+    "PRODUCT_NAME": "asmtools",
+    "PRODUCT_VERSION": "8.0",
+    "PRODUCT_MILESTONE": "ea",
+    "PRODUCT_BUILDNUMBER": "09",
+    "PRODUCT_NAME_LONG": "Java Assembler Tools",
+    "BUILD_DATE": "September 19, 2023"
+  }
+}

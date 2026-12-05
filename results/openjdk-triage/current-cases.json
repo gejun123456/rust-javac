@@ -1,0 +1,461 @@
+{
+  "status": "in_progress",
+  "report": "target/openjdk-tests/resume-parser-recovery-member-bounds-focus/report.json",
+  "driver_sha256": "72428003f5b03e93ea75a37838c89dbf1bf9304a1684529aaeade348a7e5af51",
+  "counts": {
+    "passed": 20,
+    "outcome_only": 13,
+    "failed": 63
+  },
+  "ownership": {
+    "generics_followup": 58,
+    "root": 2,
+    "runtime_followup": 3
+  },
+  "cases": [
+    {
+      "id": "capture/T6594284.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "conditional/8064464/T8064464.java#1",
+      "owner": "root",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "diags/DiagnosticRewriterTest3.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method toString(java.lang.Object) in java.lang.String\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\18d6280ca1fe4d8a\\sources\\DiagnosticRewriterTest3.java:36:1\n   |\n36 |             Optional.of(\"\")\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/6495506/T6495506.java#1",
+      "owner": "runtime_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/7034511/T7034511a.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/7151070/T7151070.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/diamond/neg/Neg06.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/diamond/neg/Neg12.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/diamond/neg/Neg19.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/diamond/neg/Neg20.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/5042462/T5042462.java#1",
+      "owner": "root",
+      "rust_stderr": [
+        "error[B0106]: incompatible types: cannot assign java.lang.Object to T\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\a399beb82acbf6e2\\sources\\T5042462.java:33:1\n   |\n33 |         T t = z? x1: x2;\n   | ^^^^^^^^^^^^^^^^^^^^^^^^ failed to compile this expression\n\n"
+      ],
+      "pending_source_fix": true
+    },
+    {
+      "id": "generics/inference/6611449/T6611449.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/6638712/T6638712b.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/6650759/T6650759a.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method testSet(T) in T6650759a\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\1f9bbceebf3bc162\\sources\\T6650759a.java:43:9\n   |\n43 |         testSet(getGenericValue(new IntegerInterface()));\n   |         ^^^^^^^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/6650759/T6650759l.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method m2(Y) in T6650759l\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\13ede8562d66a102\\sources\\T6650759l.java:44:9\n   |\n44 |         m2(m1(b));\n   |         ^^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/7177306/T7177306d.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0106]: inferred type argument java.util.List<java.lang.String> is not within bounds of S: java.util.List<java.lang.Integer>\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\85eac5da7a39f00b\\sources\\T7177306d.java:46:1\n   |\n46 |         m(li, ls, c);\n   | ^^^^^^^^^^^^^^^^^^^^^ failed to compile this expression\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/7177306/T7177306e.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/8019824/T8019824.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/8062977/T8062977.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/8147493/T8147493b.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method g(java.lang.Class, A) in T8147493b\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\b1cb3925d1ad79ae\\sources\\T8147493b.java:38:9\n   |\n38 |       h(g(raw, f(null)));\n   |         ^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/8152411/T8152411.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/8157149/T8157149a.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/8170410/T8170410.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0106]: unreported exception T; must be caught or declared to be thrown\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\a2473343cdc3400d\\sources\\T8170410.java:18:1\n   |\n18 |         checked(() -> null).get();\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed to compile this expression\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/8178150/T8178150.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method info(C) in java.util.logging.Logger\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\5c3aa830631a1cdb\\sources\\T8178150.java:38:53\n   |\n38 |         testList.forEach(T8178150.bind(cast(LOGGER::info), iterable -> \"\"));\n   |                                                     ^^^^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/8178427/T8178427.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0106]: incompatible types: java.util.function.Function<java.util.Map$Entry<java.lang.String, X$N<?, ?>>, java.util.stream.Stream<? extends captured type #10.1>> is not a functional interface\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\6a180eb33de6bd6b\\sources\\T8178427.java:50:1\n   |\n50 |             return c.entrySet().parallelStream()\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed to compile this expression\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/inference/EagerReturnTypeResolution/PrimitiveTypeBoxingTest.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/odersky/BadTest4.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0106]: inferred type argument java.lang.Number is not within bounds of B: java.lang.Integer\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\d9fbc901543f734f\\sources\\BadTest4.java:37:1\n   |\n37 |             x = f(i, n);\n   | ^^^^^^^^^^^^^^^^^^^^^^^^ failed to compile this expression\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/odersky/Test.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0106]: incompatible types: cannot assign java.lang.String to B\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\542b9256d789cd79\\sources\\Test.java:57:1\n   |\n57 |         System.out.println(id(nil()).prepend(\"abc\"));\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed to compile this expression\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/odersky/Test4.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0106]: inferred type argument B is not within bounds of B: java.lang.String\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\cf875538948ce79b\\sources\\Test4.java:58:1\n   |\n58 |         System.out.println(g(cons(\"abc\", nil()), nil()));\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed to compile this expression\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/syntax/6318240/BarNeg1.java#1",
+      "owner": "runtime_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/syntax/6318240/BarNeg2.java#1",
+      "owner": "runtime_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/typevars/5060485/Compatibility.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/typevars/5060485/Compatibility02.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/wildcards/6886247/T6886247_2.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/wildcards/7034495/T7034495.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "generics/wildcards/T6450290.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "inference_context_min/DontMinimizeInfContextTest.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0106]: incompatible types: cannot assign java.util.stream.Collector<T, captured type #9.1, java.util.List<T>> to java.util.stream.Collector<? super captured type #1.0, captured type #9.1, java.util.List<captured type #1.0>>\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\c002cfbde0541735\\sources\\DontMinimizeInfContextTest.java:39:1\n   |\n39 |         Map<String, List<A<?, ?>>> b = a.stream().collect(\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed to compile this expression\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/8073842/T8073842.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method work() in java.lang.Object\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\6a02e5f2ae070eaa\\sources\\T8073842.java:40:44\n   |\n40 |         Stream<Runnable> r = s.map(o -> o::work);\n   |                                            ^^^^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/8210495/T8210495.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method applyFilter(java.lang.Object) in T8210495\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\520363433e0ce1c7\\sources\\T8210495.java:54:25\n   |\n54 |                         applyFilter(f);\n   |                         ^^^^^^^^^^^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/considerExceptionTVarInStuckExprs/ConsiderExceptionTVarsInStuckExprs.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0106]: unreported exception java.lang.Exception; must be caught or declared to be thrown\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\112b2c3acd013618\\sources\\ConsiderExceptionTVarsInStuckExprs.java:34:1\n   |\n34 |         outer(nested(x -> mightThrow()));\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed to compile this expression\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/EffectivelyFinalThrows.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0106]: unreported exception EffectivelyFinalThrows$Checked; must be caught or declared to be thrown\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\1aeb8981b98c0a92\\sources\\EffectivelyFinalThrows.java:20:1\n   |\n20 |                 throw t;\n   | ^^^^^^^^^^^^^^^^^^^^^^^^ failed to compile this expression\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/funcInterfaces/LambdaTest2_neg1.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0106]: incompatible types: cannot assign IntersectionParameterTypeTest$Term$Lam to IntersectionParameterTypeTest$Term$Lit\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\6754835ff161e6a8\\sources\\IntersectionParameterTypeTest.java:49:1\n   |\n49 |       call(Term.Lam::new, \"x\", new Term.Lit());\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed to compile this expression\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method g(IntersectionParameterTypeTest2$Q, T) in IntersectionParameterTypeTest2$Q\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\d26b3289357f5605\\sources\\IntersectionParameterTypeTest2.java:38:27\n   |\n38 |         return new C<>(Q::g);\n   |                           ^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/methodReference/MethodRefStuck2.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method g(java.lang.String) in java.lang.Object\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\e9fc6e1397202ea4\\sources\\MethodRefStuck2.java:46:52\n   |\n46 |                                     o.ifPresent(i::g);\n   |                                                    ^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/T8033483/IgnoreLambdaBodyDuringResolutionTest1.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/T8038182/CrashFunctionDescriptorExceptionTest.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/T8056014.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method foo(T) in T8056014\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\cea4eb5130d1f7d5\\sources\\T8056014.java:42:9\n   |\n42 |         foo(l.get(0).copy(1));\n   |         ^^^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/TargetType28.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/TargetType32.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0106]: incompatible types: cannot assign int to java.lang.String\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\1b32edd3e6f598c9\\sources\\TargetType32.java:61:1\n   |\n61 |         m(flag ? this::intRes : this::intRes);\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed to compile this expression\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/TargetType52.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/TargetType53.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method perm(int) in TargetType53\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\6e447fabc756da1c\\sources\\TargetType53.java:42:1\n   |\n42 |         List<List<UnaryOperator<IntStream>>> l =\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/TargetType72.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\0b329bb437e92be8\\sources\\TargetType72.java: cannot find symbol: method id(function/0) in TargetType72\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "lambda/TargetType76.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method spliterator() in java.lang.Object\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\681d3968b6e0a5ff\\sources\\TargetType76.java:59:1\n   |\n59 |         return new RefTestData<>(collection,\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "patterns/SealedTypeChanges.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method expressionIntf(T) in SealedTypeChanges\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\c5f1f01534b099e8\\sources\\SealedTypeChanges.java:41:21\n   |\n41 |         doRun(this::expressionIntf, this::validateMatchException);\n   |                     ^^^^^^^^^^^^^^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "T8148354/IntersectionFunctionalButComponentsNotTest.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method consume(method reference) in IntersectionFunctionalButComponentsNotTest\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\6600b99ee399febc\\sources\\IntersectionFunctionalButComponentsNotTest.java:35:9\n   |\n35 |         consume(System::gc);\n   |         ^^^^^^^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "T8176714/TimingOfMReferenceCheckingTest02.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method g(java.lang.Object, java.lang.String) in TimingOfMReferenceCheckingTest02\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\0f06a8b8ca56173d\\sources\\TimingOfMReferenceCheckingTest02.java:38:9\n   |\n38 |         g(cond ?\n   |         ^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "T8182649/AddCheckForPartiallyInferredTypesTest.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method readWord(S, java.lang.String) in AddCheckForPartiallyInferredTypesTest\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\8b181d35f0f98350\\sources\\AddCheckForPartiallyInferredTypesTest.java:39:16\n   |\n39 |         return readWord(signed(10), \"\");\n   |                ^^^^^^^^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "T8196048/ThrownTypeVarsAsRootsTest.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method createZ(java.lang.Integer) in ThrownTypeVarsAsRootsTest\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\ba8336c555d11e4c\\sources\\ThrownTypeVarsAsRootsTest.java:40:68\n   |\n40 |                     return Optional.of(x).map(rethrowFunction(z -> createZ(z)));\n   |                                                                    ^^^^^^^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "T8203277/PreflowShouldVisitLambdaOrDiamondInsideLambdaTest.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0106]: method apply does not override or implement a method from a supertype\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\bbc7c4f377b30910\\sources\\PreflowShouldVisitLambdaOrDiamondInsideLambdaTest.java:38:1\n   |\n38 |                     public Double apply(String params) { return null; }\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed to compile this expression\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "T8203338/CheckWellFormednessIntersectionTypesTest.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [],
+      "pending_source_fix": false
+    },
+    {
+      "id": "T8207320/IntersectionOrderTest2.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0106]: incompatible types: IntersectionOrderTest2$A & IntersectionOrderTest2$B & IntersectionOrderTest2$AB & IntersectionOrderTest2$C is not a functional interface\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\06eed46fcbb0addb\\sources\\IntersectionOrderTest2.java:55:1\n   |\n55 |         Runnable a = ((A & B & AB & C) () -> System.out.println(\"Called\"))::b;\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed to compile this expression\n\n"
+      ],
+      "pending_source_fix": false
+    },
+    {
+      "id": "T8211450/ThrownTypeVarTest.java#1",
+      "owner": "generics_followup",
+      "rust_stderr": [
+        "error[B0103]: cannot find symbol: method f(T3) in ThrownTypeVarTest\n   --> K:\\code\\worktrees\\java编译器rust版\\target\\openjdk-tests\\resume-parser-recovery-member-bounds-focus\\cases\\f553e23a340fc390\\sources\\ThrownTypeVarTest.java:35:14\n   |\n35 |         when(f(any()));\n   |              ^ unresolved method call\n   = help: check the method name and argument types\n\n"
+      ],
+      "pending_source_fix": false
+    }
+  ]
+}

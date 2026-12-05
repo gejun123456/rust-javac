@@ -1,0 +1,192 @@
+{
+  "schema": 1,
+  "upstream_commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
+  "family": "pure_testng_runtime",
+  "source_role": "target_java_source",
+  "framework": "byte-locked official TestNG",
+  "cases": {
+    "lambda/lambdaExecution/InInterface.java#1": {
+      "source_sha256": "84b09c77ef9a84a26fcaa7a73bf9eaaa505e97072458b504bd2bc756be66f962",
+      "target_sources": {
+        "lambda/lambdaExecution/InInterface.java": "84b09c77ef9a84a26fcaa7a73bf9eaaa505e97072458b504bd2bc756be66f962"
+      }
+    },
+    "lambda/lambdaExecution/InnerConstructor.java#1": {
+      "source_sha256": "c7b4578287c97d8c0bd6db001a9aef38e328e92222daba71f101c8b5bd45eaf4",
+      "target_sources": {
+        "lambda/lambdaExecution/InnerConstructor.java": "c7b4578287c97d8c0bd6db001a9aef38e328e92222daba71f101c8b5bd45eaf4"
+      }
+    },
+    "lambda/lambdaExecution/LambdaTranslationTest1.java#1": {
+      "source_sha256": "62b4bcfb9b92cee2469bf486a5728958abeb2f46af3e53e7a3d0aab50bee1191",
+      "target_sources": {
+        "lambda/lambdaExecution/LambdaTranslationTest1.java": "62b4bcfb9b92cee2469bf486a5728958abeb2f46af3e53e7a3d0aab50bee1191",
+        "lambda/lambdaExecution/TBlock.java": "cab9dd0c865c4ec1c75f2a2fa38f623d3a92773bb400646b5111b1a55305494e"
+      }
+    },
+    "lambda/lambdaExecution/LambdaTranslationTest2.java#1": {
+      "source_sha256": "d25a2444e5c86a6d7878905a2e71cf972753166029f556ca52ed6746c379a717",
+      "target_sources": {
+        "lambda/lambdaExecution/LambdaTranslationTest2.java": "d25a2444e5c86a6d7878905a2e71cf972753166029f556ca52ed6746c379a717",
+        "lambda/lambdaExecution/TPredicate.java": "820c679e800560a05530ce85a9e47c33c20d44acc588ec8511681820171469b5",
+        "lambda/lambdaExecution/TMapper.java": "afe514f1786f071e9bfee21a5b64c0774d1be845e2818d75f9bd3617d981fa28"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestFDCCE.java#1": {
+      "source_sha256": "0cbb2046cdac4cdacd4da7f0d13b9419421dc9a772416f3df245685c5b5e2ef5",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestFDCCE.java": "0cbb2046cdac4cdacd4da7f0d13b9419421dc9a772416f3df245685c5b5e2ef5"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestInnerDefault.java#1": {
+      "source_sha256": "e42067d69a3f6c2eae74712d7b1e023945a0e6ef11e78e118109261bf2cdd180",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestInnerDefault.java": "e42067d69a3f6c2eae74712d7b1e023945a0e6ef11e78e118109261bf2cdd180"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestInnerInstance.java#1": {
+      "source_sha256": "8ee15de21030d5d4a16a00dc81a0f1004042f046ecbc2f52398f38f9ba24d0a5",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestInnerInstance.java": "8ee15de21030d5d4a16a00dc81a0f1004042f046ecbc2f52398f38f9ba24d0a5"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestInnerVarArgsThis.java#1": {
+      "source_sha256": "682489485b0d495619192b264dbfbee3f6f80c329f2e6dbce6ba8cdcf3f60f82",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestInnerVarArgsThis.java": "682489485b0d495619192b264dbfbee3f6f80c329f2e6dbce6ba8cdcf3f60f82"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestInstance.java#1": {
+      "source_sha256": "05ad72670e464a1c497bd09cd0d32d355c47a1aa70ca8c138f71f99b65668b3b",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestInstance.java": "05ad72670e464a1c497bd09cd0d32d355c47a1aa70ca8c138f71f99b65668b3b"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestKinds.java#1": {
+      "source_sha256": "1ad8bf4968773c6f7c08c46dcd1acf7155cd4e8ff337d949a6d62c33d595e83b",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestKinds.java": "1ad8bf4968773c6f7c08c46dcd1acf7155cd4e8ff337d949a6d62c33d595e83b"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestMethodHandle.java#1": {
+      "source_sha256": "971bcd5546cdde578f543cf852381f706d73559000a9a0b2105b10f4ec08ff7a",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestMethodHandle.java": "971bcd5546cdde578f543cf852381f706d73559000a9a0b2105b10f4ec08ff7a"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestNew.java#1": {
+      "source_sha256": "4606f01005430a91a23284683b2cf0db346b62ddbe16874d0d43363e40a37f55",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestNew.java": "4606f01005430a91a23284683b2cf0db346b62ddbe16874d0d43363e40a37f55"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestNewInner.java#1": {
+      "source_sha256": "9ddf844ebad0d2b3841b15d9ad2c363b84b1437242948e900bc5ec949c3f98e0",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestNewInner.java": "9ddf844ebad0d2b3841b15d9ad2c363b84b1437242948e900bc5ec949c3f98e0"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestNewInnerImplicitArgs.java#1": {
+      "source_sha256": "934ac14f5977856b0a47b732a0351d3df91d598a605eaeaafab0ed9fe436c72f",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestNewInnerImplicitArgs.java": "934ac14f5977856b0a47b732a0351d3df91d598a605eaeaafab0ed9fe436c72f"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestSueCase1.java#1": {
+      "source_sha256": "c859032d2e328774b914e240d4ad77cebd2d9319dc01e8c13622f0dbbbea00a5",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestSueCase1.java": "c859032d2e328774b914e240d4ad77cebd2d9319dc01e8c13622f0dbbbea00a5"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestSueCase2.java#1": {
+      "source_sha256": "44a7a0616f5a528b0ff0afb1a8210d30aa582c4cd1b660acd5d2254a8e372478",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestSueCase2.java": "44a7a0616f5a528b0ff0afb1a8210d30aa582c4cd1b660acd5d2254a8e372478"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestSueCase4.java#1": {
+      "source_sha256": "80473a65979fe9a3ad47a8559486692ab5ace8ebc142d74038abba1b2e29ac38",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestSueCase4.java": "80473a65979fe9a3ad47a8559486692ab5ace8ebc142d74038abba1b2e29ac38"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestSuper.java#1": {
+      "source_sha256": "31b2748a7d36101ee396f03bca93cb8bf387e345f23f5bd0bc283c8545ed9a97",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestSuper.java": "31b2748a7d36101ee396f03bca93cb8bf387e345f23f5bd0bc283c8545ed9a97"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestSuperDefault.java#1": {
+      "source_sha256": "256632f4075636a0b610c0ab751c4fd71bed712225ba325c40eedb466924c6d6",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestSuperDefault.java": "256632f4075636a0b610c0ab751c4fd71bed712225ba325c40eedb466924c6d6"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestTypeConversion.java#1": {
+      "source_sha256": "11eabf6358bf8847df66f775fd97efba686b085a57a4bd25c00e66c4cb1ae1a9",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestTypeConversion.java": "11eabf6358bf8847df66f775fd97efba686b085a57a4bd25c00e66c4cb1ae1a9"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestVarArgs.java#1": {
+      "source_sha256": "5dba2e4f20aeb6013b74e83c5d3ee597502846355f487b44a846256d51e186e4",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestVarArgs.java": "5dba2e4f20aeb6013b74e83c5d3ee597502846355f487b44a846256d51e186e4"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestVarArgsExt.java#1": {
+      "source_sha256": "ecbf199dc1c323fc4cd9eaf3b0117ffd378435635579fe9ab31d4c0ba051f9df",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestVarArgsExt.java": "ecbf199dc1c323fc4cd9eaf3b0117ffd378435635579fe9ab31d4c0ba051f9df"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestVarArgsSuper.java#1": {
+      "source_sha256": "ff2b67b60871975b7c49f728bf7d7d871f0afbab5d72fb95cdac6036509d4f30",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestVarArgsSuper.java": "ff2b67b60871975b7c49f728bf7d7d871f0afbab5d72fb95cdac6036509d4f30"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestVarArgsSuperDefault.java#1": {
+      "source_sha256": "6a5478821005eff608da9a2e94d908bec1254235c545f3fe1502cf97c5c10279",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestVarArgsSuperDefault.java": "6a5478821005eff608da9a2e94d908bec1254235c545f3fe1502cf97c5c10279"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestVarArgsThis.java#1": {
+      "source_sha256": "8ba5415b7a9c0a0d0c9bbd513b5c10191d76a88892b027a25b3d041a79531036",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestVarArgsThis.java": "8ba5415b7a9c0a0d0c9bbd513b5c10191d76a88892b027a25b3d041a79531036"
+      }
+    },
+    "lambda/methodReferenceExecution/MethodReferenceTestVarHandle.java#1": {
+      "source_sha256": "b5f4ed2b7fb692d77f91a1db1383ceb715e6470f6628379584e6f9f959792476",
+      "target_sources": {
+        "lambda/methodReferenceExecution/MethodReferenceTestVarHandle.java": "b5f4ed2b7fb692d77f91a1db1383ceb715e6470f6628379584e6f9f959792476"
+      }
+    },
+    "records/BigRecordsToStringTest.java#1": {
+      "source_sha256": "b25e894dcd10e5b4a137e89bd462db743fd9c007974647389700f608f1c9cf68",
+      "target_sources": {
+        "records/BigRecordsToStringTest.java": "b25e894dcd10e5b4a137e89bd462db743fd9c007974647389700f608f1c9cf68"
+      }
+    },
+    "records/RecordMemberTests.java#1": {
+      "source_sha256": "0a3978dcf4a0c26af14fadda17721a631fce1d5511decd30fdf65f185a0e8c04",
+      "target_sources": {
+        "records/RecordMemberTests.java": "0a3978dcf4a0c26af14fadda17721a631fce1d5511decd30fdf65f185a0e8c04"
+      }
+    },
+    "records/VarargsRecordsTest.java#1": {
+      "source_sha256": "89da6ec98208a5fc890d372bc37f46d124732de329847e8e43685e7207305030",
+      "target_sources": {
+        "records/VarargsRecordsTest.java": "89da6ec98208a5fc890d372bc37f46d124732de329847e8e43685e7207305030"
+      }
+    },
+    "typeVariableCast/TypeVariableCastTest.java#1": {
+      "source_sha256": "72eb7c0801a4b99065e135f90b2f39da0a79560fceb34cfcaa6c7a51f275aa89",
+      "target_sources": {
+        "typeVariableCast/TypeVariableCastTest.java": "72eb7c0801a4b99065e135f90b2f39da0a79560fceb34cfcaa6c7a51f275aa89"
+      }
+    }
+  }
+}

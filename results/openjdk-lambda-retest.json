@@ -1,0 +1,6701 @@
+{
+  "upstream": {
+    "repository": "https://github.com/openjdk/jdk.git",
+    "tag": "jdk-21-ga",
+    "commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
+    "suite": "test/langtools/tools/javac",
+    "destination": "reference/openjdk-jdk21",
+    "sparse_paths": [
+      "test/langtools/tools/javac",
+      "test/langtools/lib",
+      "test/langtools/tools/lib",
+      "test/lib"
+    ],
+    "license": "GPL-2.0; retain the original LICENSE and per-file copyright headers",
+    "java_files_at_import": 5341,
+    "all_suite_files_at_import": 6809
+  },
+  "driver_sha256": "a9f5c842d4257736bf08e2b9e21204bc959fa43f48b2786e98f22c35231e6921",
+  "counts": {
+    "failed": 63
+  },
+  "full_suite_passed": false,
+  "failure_kinds": {
+    "lowering_rejected_valid_source": 7,
+    "codegen_rejected_valid_source": 31,
+    "accepted_invalid_source": 19,
+    "runtime_failure": 4,
+    "runtime_output_difference": 1,
+    "parser_rejected_valid_source": 1
+  },
+  "unsupported_reasons": {},
+  "baseline_transitions": [],
+  "raw_report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T091848.400211Z\\report.json",
+  "selection_baseline": {
+    "driver_sha256": "62ce9d76cbd09c776ecd5dc3dffdcde150c0d31db4c4d75c257b02d481f3ff1b",
+    "report_sha256": "1f798fc4e0b77c21c2523f6850fe9763119fa36efced20440a96ea2d564bfc8f",
+    "counts": {
+      "failed": 63,
+      "passed": 3
+    }
+  },
+  "followups": [
+    {
+      "report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T063012.325294Z\\report.json",
+      "utc": "20261203T063012.325294Z",
+      "driver_sha256": "efaaa11f272c39af018a21ab020e89ebf016ed0a0820465ba159d3b5b301f822",
+      "counts": {
+        "passed": 24,
+        "failed": 197,
+        "outcome_only": 9,
+        "reference_incompatible": 1
+      },
+      "cases": [
+        {
+          "id": "annotations/pos/TrailingComma.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "diags/DiagnosticRewriterTest3.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/8012557/PrivateLambdas.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177d.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177f.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016320/IllegalBridgeModifier.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8019480/T8019480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023389/T8023389.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023549/T8023549.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8043179/LambdaMutateFinalField.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8066974/T8066974.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8068430/T8068430.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8073842/T8073842.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8074381/T8074381b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8153884/T8153884.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8168480/T8168480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8168480/T8168480b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8169091/T8169091.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8210495/T8210495.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariables.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariablesAnonymous.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8262095/T8262095.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/BadAccess.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/BadAccess03.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/BadBreakContinue.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/badMemberRefBytecode/TestBadMemberRefBytecode.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/BadMethodCall.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/BadRecovery.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/BadStatementInLambda02.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/ExceptionsInLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/LambdaTest1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/LambdaTest1_neg2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/LambdaTest1_neg3.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/funcInterfaces/NonSAM2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/FunctionalInterfaceAnno.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/GenericMethodRefImplClass.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/Intersection01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/Intersection03.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture05.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaCapture06.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaCapture07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv03.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv05.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaConv06.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv16.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaConv20.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaConv23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv27.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaConv30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr02.java#1",
+          "status": "reference_incompatible"
+        },
+        {
+          "id": "lambda/LambdaExpr06.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr09.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr14.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr15.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr16.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaExpr17.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaExpr18.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaExpr21.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/AccessNonStatic_neg.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/EffectivelyFinal_neg.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/lambdaExpression/InvalidExpression6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest3.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest5.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExprLeadsToMissingClassFilesTest.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis3.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaLambdaSerialized.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaMultiCatchTest.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaOuterLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParameterNeedsNoInitTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParenGeneric.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaReturnUnboxing.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaScope02.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaScope03.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaScope04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaScope05.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaTestStrictFP.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaTestStrictFPMethod.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MethodHandleInvokeTest.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/BridgeMethod.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef5.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef7.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodReferenceComplexNullCheckTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerBootstrap.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaNPE1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaNPE2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaVerify1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaVerify2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefQualifier1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefSingleRefEvalBridge.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuck2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuckParenthesized.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToInner.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToLocalClassMethodTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference06.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference10.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference18.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference19.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference29.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference31.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference33.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference35.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference41.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference42.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference43.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference44.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference45.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference47.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference48.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference50.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference56.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference62.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceArrayClone.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceNullCheckTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceGenericTarget.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceStaticNotAccessibleTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceVarargsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific05.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific06.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific14.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific15.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific16.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific17.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific18.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific19.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific20.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific21.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific22.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific26.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific27.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific31.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/NestedCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/NoTargetLambda.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/self_initializer/T8024809/SelfInitializerInLambdaTestb.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/self_initializer/T8053906/SelfInitializerInLambdaTestc.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SerializableObjectMethods.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SerializedLambdaInInit.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SingleLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8154180/T8154180a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8154180/T8154180b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/InferStrict.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/NestedLambdaNoGenerics.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025290/ExplicitVSImplicitLambdaTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025816/CrashMethodReferenceWithSiteTypeVarTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8033483/IgnoreLambdaBodyDuringResolutionTest1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8038420/LambdaIncrement.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/T8041704/ErrorMessageTest.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/T8057794.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057800/NPEMethodReferenceAndGenericsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/AllowEnclosingVarCaptureTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/CaptureInCtorChainingTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/QualifiedThisAccessTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8209407/VerifierErrorInnerPlusLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8213703/InvalidReceiverTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType01.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/TargetType05.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/TargetType11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType26.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType28.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType35.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType36.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType41.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType42.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType44.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType49.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType50.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType52.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType53.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType59.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType61.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType63.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType64.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType66.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/TargetType68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType76.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/typeInference/InferenceTest11.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/typeInference/InferenceTest2.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/typeInference/InferenceTest2b.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/VoidCompatibility.java#1",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T063701.155873Z\\report.json",
+      "utc": "20261203T063701.155873Z",
+      "driver_sha256": "8deda1d5106d21c56bbf932f67bcea1f17de1a7ac11cfbba144101675516cbe5",
+      "counts": {
+        "failed": 178,
+        "passed": 7,
+        "outcome_only": 12
+      },
+      "cases": [
+        {
+          "id": "lambda/8012557/PrivateLambdas.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177d.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177f.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016320/IllegalBridgeModifier.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8019480/T8019480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023389/T8023389.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023549/T8023549.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8043179/LambdaMutateFinalField.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8066974/T8066974.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8068430/T8068430.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8073842/T8073842.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/8074381/T8074381b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8153884/T8153884.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8168480/T8168480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8168480/T8168480b.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/8169091/T8169091.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8210495/T8210495.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariables.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariablesAnonymous.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8262095/T8262095.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/BadAccess.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/BadBreakContinue.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/badMemberRefBytecode/TestBadMemberRefBytecode.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/BadMethodCall.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ExceptionsInLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/LambdaTest1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/LambdaTest1_neg2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/NonSAM2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/FunctionalInterfaceAnno.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/GenericMethodRefImplClass.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/Intersection01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/Intersection03.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv03.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv06.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaConv23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr06.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr07.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaExpr09.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr14.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaExpr15.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr21.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/AccessNonStatic_neg.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/lambdaExpression/InvalidExpression6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest5.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis3.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaLambdaSerialized.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaOuterLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParameterNeedsNoInitTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParenGeneric.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaScope04.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/LambdaScope05.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/LambdaTestStrictFP.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/BridgeMethod.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef5.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef7.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodReferenceComplexNullCheckTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerBootstrap.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaNPE1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaNPE2.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaVerify1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaVerify2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefQualifier1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefSingleRefEvalBridge.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuck2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuckParenthesized.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToInner.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToLocalClassMethodTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference06.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference10.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference18.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference19.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference29.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference31.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference33.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference35.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference41.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference42.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference43.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference44.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference45.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference47.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference48.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference50.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MethodReference56.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MethodReference62.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceArrayClone.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceNullCheckTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceGenericTarget.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceStaticNotAccessibleTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceVarargsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific05.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific06.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific14.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific15.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific16.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific17.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific18.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific19.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific20.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific21.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific22.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific26.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific27.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific31.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/NestedCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/self_initializer/T8024809/SelfInitializerInLambdaTestb.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/self_initializer/T8053906/SelfInitializerInLambdaTestc.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/SerializableObjectMethods.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SerializedLambdaInInit.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SingleLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8154180/T8154180a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8154180/T8154180b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/InferStrict.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/NestedLambdaNoGenerics.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025290/ExplicitVSImplicitLambdaTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025816/CrashMethodReferenceWithSiteTypeVarTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8033483/IgnoreLambdaBodyDuringResolutionTest1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057794.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057800/NPEMethodReferenceAndGenericsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/AllowEnclosingVarCaptureTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/CaptureInCtorChainingTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/QualifiedThisAccessTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8209407/VerifierErrorInnerPlusLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8213703/InvalidReceiverTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType25.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/TargetType26.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/TargetType28.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/TargetType32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType35.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType36.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType41.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType42.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/TargetType44.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType49.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/TargetType50.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType52.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType53.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType59.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType61.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType63.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType64.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType76.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/VoidCompatibility.java#1",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T065702.443136Z\\report.json",
+      "utc": "20261203T065702.443136Z",
+      "driver_sha256": "a8373d8fd30fb59e68daf547e67f5b6e5345485cabc900ccf970bc0f6024022a",
+      "counts": {
+        "failed": 171,
+        "outcome_only": 1,
+        "passed": 6
+      },
+      "cases": [
+        {
+          "id": "lambda/8012557/PrivateLambdas.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177d.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177f.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016320/IllegalBridgeModifier.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8019480/T8019480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023389/T8023389.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023549/T8023549.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8043179/LambdaMutateFinalField.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/8066974/T8066974.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8068430/T8068430.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8074381/T8074381b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8153884/T8153884.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8168480/T8168480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8169091/T8169091.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8210495/T8210495.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariables.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariablesAnonymous.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8262095/T8262095.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/BadAccess.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/badMemberRefBytecode/TestBadMemberRefBytecode.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/BadMethodCall.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ExceptionsInLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/LambdaTest1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/LambdaTest1_neg2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/NonSAM2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/FunctionalInterfaceAnno.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/GenericMethodRefImplClass.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/Intersection01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/Intersection03.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv01.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaConv03.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaConv23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv24.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaConv25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr01.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaExpr06.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr09.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr15.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr21.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/lambdaExpression/InvalidExpression6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest5.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis3.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaLambdaSerialized.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaOuterLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParameterNeedsNoInitTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParenGeneric.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaTestStrictFP.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/BridgeMethod.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef5.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef7.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodReferenceComplexNullCheckTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerBootstrap.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaNPE1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaVerify1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaVerify2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefQualifier1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefSingleRefEvalBridge.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuck2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuckParenthesized.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToInner.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToLocalClassMethodTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference06.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference10.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference18.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference19.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference29.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference31.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference33.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference35.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference41.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference42.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference43.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference44.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference45.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference47.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference48.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference62.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceArrayClone.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceNullCheckTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceGenericTarget.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceStaticNotAccessibleTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceVarargsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific05.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific06.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific14.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific15.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific16.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific17.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific18.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific19.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific20.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific21.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific22.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific26.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific27.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific31.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/NestedCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SerializableObjectMethods.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SerializedLambdaInInit.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SingleLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8154180/T8154180a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8154180/T8154180b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/InferStrict.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/NestedLambdaNoGenerics.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025290/ExplicitVSImplicitLambdaTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025816/CrashMethodReferenceWithSiteTypeVarTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8033483/IgnoreLambdaBodyDuringResolutionTest1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057794.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057800/NPEMethodReferenceAndGenericsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/AllowEnclosingVarCaptureTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/CaptureInCtorChainingTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/QualifiedThisAccessTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8209407/VerifierErrorInnerPlusLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8213703/InvalidReceiverTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType35.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType36.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType41.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType44.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType50.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType52.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType53.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType59.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType61.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType63.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType64.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType76.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/VoidCompatibility.java#1",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T071206.641995Z\\report.json",
+      "utc": "20261203T071206.641995Z",
+      "driver_sha256": "c38ef455677298f43dae9df6bdd3254df826f4727a7fc031359f5c52ee8553aa",
+      "counts": {
+        "failed": 149,
+        "passed": 21,
+        "outcome_only": 1
+      },
+      "cases": [
+        {
+          "id": "lambda/8012557/PrivateLambdas.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177d.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177f.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016320/IllegalBridgeModifier.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8019480/T8019480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023389/T8023389.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023549/T8023549.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8066974/T8066974.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8068430/T8068430.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8074381/T8074381b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8153884/T8153884.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8168480/T8168480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8169091/T8169091.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8210495/T8210495.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariables.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariablesAnonymous.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8262095/T8262095.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/BadAccess.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/badMemberRefBytecode/TestBadMemberRefBytecode.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/BadMethodCall.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ExceptionsInLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/LambdaTest1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/LambdaTest1_neg2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/NonSAM2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/FunctionalInterfaceAnno.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/GenericMethodRefImplClass.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/Intersection01.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/Intersection03.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaCapture01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv23.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaConv25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr06.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr09.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr15.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/InvalidExpression6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest5.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis3.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaLambdaSerialized.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaOuterLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParameterNeedsNoInitTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParenGeneric.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/BridgeMethod.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef2.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef5.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef7.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/MethodReferenceComplexNullCheckTest.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerBootstrap.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaNPE1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaVerify1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaVerify2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefQualifier1.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefSingleRefEvalBridge.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuck2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuckParenthesized.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToInner.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToLocalClassMethodTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference02.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MethodReference06.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MethodReference10.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference18.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference19.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference29.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MethodReference30.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MethodReference31.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MethodReference33.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MethodReference35.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference41.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference42.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference43.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference44.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference45.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference47.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference48.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference62.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference68.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MethodReferenceArrayClone.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceNullCheckTest.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MethodReferenceGenericTarget.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceStaticNotAccessibleTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceVarargsTest.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MostSpecific01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific05.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific06.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific14.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific15.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific16.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific17.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific18.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific19.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific20.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific21.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific22.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific26.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific27.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific31.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/NestedCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SerializableObjectMethods.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SerializedLambdaInInit.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/SingleLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8154180/T8154180a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8154180/T8154180b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/InferStrict.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/NestedLambdaNoGenerics.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025290/ExplicitVSImplicitLambdaTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025816/CrashMethodReferenceWithSiteTypeVarTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8033483/IgnoreLambdaBodyDuringResolutionTest1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057794.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057800/NPEMethodReferenceAndGenericsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/AllowEnclosingVarCaptureTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/CaptureInCtorChainingTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/QualifiedThisAccessTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8209407/VerifierErrorInnerPlusLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8213703/InvalidReceiverTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType35.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType36.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType41.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType44.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType50.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType52.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType53.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType59.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType61.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType63.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType64.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/TargetType68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType76.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/VoidCompatibility.java#1",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T072643.403406Z\\report.json",
+      "utc": "20261203T072643.403406Z",
+      "driver_sha256": "f227ef542f45b4d63ce280825d592ba6ae566bb2fef421fcb127a846a822d16c",
+      "counts": {
+        "failed": 99,
+        "outcome_only": 34,
+        "passed": 16
+      },
+      "cases": [
+        {
+          "id": "lambda/8012557/PrivateLambdas.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177a.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/8016177/T8016177b.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/8016177/T8016177d.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177f.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016320/IllegalBridgeModifier.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8019480/T8019480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023389/T8023389.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023549/T8023549.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8066974/T8066974.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8068430/T8068430.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8074381/T8074381b.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/8153884/T8153884.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8168480/T8168480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8169091/T8169091.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8210495/T8210495.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariables.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariablesAnonymous.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8262095/T8262095.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/BadAccess.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/badMemberRefBytecode/TestBadMemberRefBytecode.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/BadMethodCall.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/ExceptionsInLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/LambdaTest1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/LambdaTest1_neg2.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/funcInterfaces/NonSAM2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/FunctionalInterfaceAnno.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr06.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr09.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr15.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/InvalidExpression6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest5.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis3.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaOuterLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParameterNeedsNoInitTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParenGeneric.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/BridgeMethod.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef5.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaNPE1.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaVerify1.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefNewInnerInLambdaVerify2.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuck2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuckParenthesized.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToInner.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToLocalClassMethodTest.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference10.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MethodReference11.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MethodReference18.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MethodReference19.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MethodReference25.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MethodReference35.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference41.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MethodReference42.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MethodReference43.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MethodReference44.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MethodReference45.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MethodReference46.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MethodReference47.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MethodReference48.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MethodReference62.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceArrayClone.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceGenericTarget.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MethodReferenceStaticNotAccessibleTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific01.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MostSpecific02.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MostSpecific04.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MostSpecific05.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MostSpecific06.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MostSpecific07.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MostSpecific11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific14.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MostSpecific15.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MostSpecific16.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific17.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MostSpecific18.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific19.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific20.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific21.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MostSpecific22.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific26.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MostSpecific27.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific30.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MostSpecific31.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MostSpecific32.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/NestedCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SerializableObjectMethods.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SingleLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8154180/T8154180a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8154180/T8154180b.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/speculative/InferStrict.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/NestedLambdaNoGenerics.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025290/ExplicitVSImplicitLambdaTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025816/CrashMethodReferenceWithSiteTypeVarTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8033483/IgnoreLambdaBodyDuringResolutionTest1.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/T8057794.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057800/NPEMethodReferenceAndGenericsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/AllowEnclosingVarCaptureTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/CaptureInCtorChainingTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/QualifiedThisAccessTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8209407/VerifierErrorInnerPlusLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8213703/InvalidReceiverTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType23.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/TargetType32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType35.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/TargetType36.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType41.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/TargetType44.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/TargetType46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType50.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/TargetType52.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType53.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType59.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/TargetType61.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/TargetType63.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType76.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/VoidCompatibility.java#1",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T074121.281043Z\\report.json",
+      "utc": "20261203T074121.281043Z",
+      "driver_sha256": "23fd7324b9d58a53aa97bd7bcd6b43f4b67e4198760f326d1487cecfdc08cf27",
+      "counts": {
+        "failed": 85,
+        "passed": 13,
+        "outcome_only": 1
+      },
+      "cases": [
+        {
+          "id": "lambda/8012557/PrivateLambdas.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177d.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177f.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016320/IllegalBridgeModifier.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8019480/T8019480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023389/T8023389.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023549/T8023549.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8066974/T8066974.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8068430/T8068430.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8153884/T8153884.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8168480/T8168480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8169091/T8169091.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/8210495/T8210495.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariables.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariablesAnonymous.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8262095/T8262095.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/badMemberRefBytecode/TestBadMemberRefBytecode.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/ExceptionsInLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/LambdaTest1.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/funcInterfaces/NonSAM2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr06.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaExpr09.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr15.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/InvalidExpression6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest1.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest4.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest5.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/SamConversion.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis3.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaOuterLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParameterNeedsNoInitTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParenGeneric.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/BridgeMethod.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuck2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToInner.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference35.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MethodReference62.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceArrayClone.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceStaticNotAccessibleTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific16.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific18.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MostSpecific19.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/MostSpecific20.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MostSpecific22.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific27.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/NestedCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SerializableObjectMethods.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/SingleLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8154180/T8154180a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/InferStrict.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/NestedLambdaNoGenerics.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025290/ExplicitVSImplicitLambdaTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025816/CrashMethodReferenceWithSiteTypeVarTest.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/T8057794.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057800/NPEMethodReferenceAndGenericsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/AllowEnclosingVarCaptureTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/CaptureInCtorChainingTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/QualifiedThisAccessTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8209407/VerifierErrorInnerPlusLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8213703/InvalidReceiverTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType36.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType52.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType53.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType63.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType76.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/VoidCompatibility.java#1",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T075347.225288Z\\report.json",
+      "utc": "20261203T075347.225288Z",
+      "driver_sha256": "a197bd48f852a83868fa379346cb2bcc11b3932e16aa6a4520a680264102af6b",
+      "counts": {
+        "failed": 84,
+        "passed": 1
+      },
+      "cases": [
+        {
+          "id": "lambda/8012557/PrivateLambdas.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177d.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177f.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016320/IllegalBridgeModifier.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/8019480/T8019480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023389/T8023389.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023549/T8023549.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8066974/T8066974.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8068430/T8068430.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8153884/T8153884.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8168480/T8168480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8210495/T8210495.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariables.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariablesAnonymous.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8262095/T8262095.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ExceptionsInLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/NonSAM2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr09.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr15.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/InvalidExpression6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis3.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaOuterLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParameterNeedsNoInitTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParenGeneric.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/BridgeMethod.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuck2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToInner.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference62.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceArrayClone.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceStaticNotAccessibleTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific16.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific22.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific27.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/NestedCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SingleLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8154180/T8154180a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/InferStrict.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/NestedLambdaNoGenerics.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025290/ExplicitVSImplicitLambdaTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057794.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057800/NPEMethodReferenceAndGenericsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/AllowEnclosingVarCaptureTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/CaptureInCtorChainingTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/QualifiedThisAccessTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8209407/VerifierErrorInnerPlusLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8213703/InvalidReceiverTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType36.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType52.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType53.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType63.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType76.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/VoidCompatibility.java#1",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T081405.019076Z\\report.json",
+      "utc": "20261203T081405.019076Z",
+      "driver_sha256": "66389a84872795710558f5891593b3c1cdf5e874ea21faf39e7d76e1ece297c2",
+      "counts": {
+        "failed": 79,
+        "passed": 4,
+        "outcome_only": 1
+      },
+      "cases": [
+        {
+          "id": "lambda/8012557/PrivateLambdas.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177d.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177f.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8019480/T8019480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023389/T8023389.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023549/T8023549.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8066974/T8066974.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8068430/T8068430.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8153884/T8153884.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8168480/T8168480.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/8210495/T8210495.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariables.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariablesAnonymous.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8262095/T8262095.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ExceptionsInLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/funcInterfaces/NonSAM2.java#1",
+          "status": "outcome_only"
+        },
+        {
+          "id": "lambda/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr09.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr15.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/InvalidExpression6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis3.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaOuterLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaParameterNeedsNoInitTest.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaParenGeneric.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/BridgeMethod.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuck2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToInner.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference62.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceArrayClone.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceStaticNotAccessibleTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific16.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific22.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific27.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/NestedCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SingleLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8154180/T8154180a.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/speculative/InferStrict.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/NestedLambdaNoGenerics.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025290/ExplicitVSImplicitLambdaTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057794.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057800/NPEMethodReferenceAndGenericsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/AllowEnclosingVarCaptureTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/CaptureInCtorChainingTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/QualifiedThisAccessTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8209407/VerifierErrorInnerPlusLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8213703/InvalidReceiverTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType36.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType52.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType53.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType63.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType76.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/VoidCompatibility.java#1",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T082246.944388Z\\report.json",
+      "utc": "20261203T082246.944388Z",
+      "driver_sha256": "77aa5330bfc50f982eb6b5fd9fb7629f6409219079eb2501c09a79334d70f28b",
+      "counts": {
+        "failed": 77,
+        "passed": 2
+      },
+      "cases": [
+        {
+          "id": "lambda/8012557/PrivateLambdas.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177d.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177f.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8019480/T8019480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023389/T8023389.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023549/T8023549.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8066974/T8066974.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8068430/T8068430.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8153884/T8153884.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8210495/T8210495.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariables.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariablesAnonymous.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8262095/T8262095.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ExceptionsInLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr09.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr15.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/InvalidExpression6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis3.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaOuterLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/BridgeMethod.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuck2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToInner.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference62.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceArrayClone.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceStaticNotAccessibleTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific11.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/MostSpecific16.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific22.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific27.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/NestedCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SingleLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546b.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/InferStrict.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/NestedLambdaNoGenerics.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025290/ExplicitVSImplicitLambdaTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057794.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057800/NPEMethodReferenceAndGenericsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/AllowEnclosingVarCaptureTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/CaptureInCtorChainingTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/QualifiedThisAccessTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8209407/VerifierErrorInnerPlusLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8213703/InvalidReceiverTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType36.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType52.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType53.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType63.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType76.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/VoidCompatibility.java#1",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T085239.182700Z\\report.json",
+      "utc": "20261203T085239.182700Z",
+      "driver_sha256": "27e8c1f57f87c9809ea6ccc63e02a922abaf4db8cec4662a57cfe219853cefbc",
+      "counts": {
+        "failed": 75,
+        "passed": 2
+      },
+      "cases": [
+        {
+          "id": "lambda/8012557/PrivateLambdas.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177d.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177f.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8019480/T8019480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023389/T8023389.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023549/T8023549.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8066974/T8066974.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8068430/T8068430.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8153884/T8153884.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8210495/T8210495.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariables.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariablesAnonymous.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8262095/T8262095.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ExceptionsInLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture01.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr09.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr15.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/InvalidExpression6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis3.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaOuterLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/BridgeMethod.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuck2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToInner.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference62.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceArrayClone.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceStaticNotAccessibleTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific16.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific22.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific27.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/NestedCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SingleLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546b.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/speculative/InferStrict.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/NestedLambdaNoGenerics.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025290/ExplicitVSImplicitLambdaTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057794.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057800/NPEMethodReferenceAndGenericsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/AllowEnclosingVarCaptureTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/CaptureInCtorChainingTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/QualifiedThisAccessTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8209407/VerifierErrorInnerPlusLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8213703/InvalidReceiverTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType36.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType52.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType53.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType63.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType76.java#1",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T085619.511282Z\\report.json",
+      "utc": "20261203T085619.511282Z",
+      "driver_sha256": "b3d2d3130984da8f494cc789f903b97d089ea121e01002578c172b49c40619d1",
+      "counts": {
+        "failed": 70,
+        "passed": 5
+      },
+      "cases": [
+        {
+          "id": "lambda/8012557/PrivateLambdas.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177d.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177f.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8019480/T8019480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023389/T8023389.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023549/T8023549.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8066974/T8066974.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8068430/T8068430.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8153884/T8153884.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8210495/T8210495.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8258897/CaptureVariablesAnonymous.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/8262095/T8262095.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ExceptionsInLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture01.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaCapture02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture07.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr09.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr15.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/lambdaExpression/InvalidExpression6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis3.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaLocalTest.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaOuterLocalTest.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/methodReference/BridgeMethod.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuck2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToInner.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference62.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceArrayClone.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceStaticNotAccessibleTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific16.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific22.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific27.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/NestedCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SingleLocalTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/InferStrict.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/NestedLambdaNoGenerics.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025290/ExplicitVSImplicitLambdaTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057794.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057800/NPEMethodReferenceAndGenericsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/AllowEnclosingVarCaptureTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/CaptureInCtorChainingTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/QualifiedThisAccessTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8209407/VerifierErrorInnerPlusLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8213703/InvalidReceiverTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType36.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType52.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType53.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType63.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType76.java#1",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T090418.342922Z\\report.json",
+      "utc": "20261203T090418.342922Z",
+      "driver_sha256": "f25acfc35442455bead0cf09cb1ea05d6c57ebd44bb7ef985dd51089ec4a4055",
+      "counts": {
+        "failed": 66,
+        "passed": 4
+      },
+      "cases": [
+        {
+          "id": "lambda/8012557/PrivateLambdas.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177d.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177f.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8019480/T8019480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023389/T8023389.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023549/T8023549.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8066974/T8066974.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8068430/T8068430.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8153884/T8153884.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8210495/T8210495.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8262095/T8262095.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ExceptionsInLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture02.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture07.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaConv25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv30.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr09.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr11.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/lambdaExpression/InvalidExpression6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest2.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis3.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/BridgeMethod.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuck2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToInner.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference62.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceArrayClone.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceStaticNotAccessibleTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific16.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific22.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific27.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/NestedCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/SingleLocalTest.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/InferStrict.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/NestedLambdaNoGenerics.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025290/ExplicitVSImplicitLambdaTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057794.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057800/NPEMethodReferenceAndGenericsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/AllowEnclosingVarCaptureTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/CaptureInCtorChainingTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/QualifiedThisAccessTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8209407/VerifierErrorInnerPlusLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8213703/InvalidReceiverTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType36.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType52.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType53.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType63.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType76.java#1",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T091237.960715Z\\report.json",
+      "utc": "20261203T091237.960715Z",
+      "driver_sha256": "62ce9d76cbd09c776ecd5dc3dffdcde150c0d31db4c4d75c257b02d481f3ff1b",
+      "counts": {
+        "failed": 63,
+        "passed": 3
+      },
+      "cases": [
+        {
+          "id": "lambda/8012557/PrivateLambdas.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177d.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177f.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8019480/T8019480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023389/T8023389.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023549/T8023549.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8066974/T8066974.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8068430/T8068430.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8153884/T8153884.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8210495/T8210495.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8262095/T8262095.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ExceptionsInLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture02.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv30.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/LambdaExpr09.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/InvalidExpression6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis3.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/BridgeMethod.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuck2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToInner.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference62.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceArrayClone.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceStaticNotAccessibleTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific16.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific22.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific27.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/NestedCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/InferStrict.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/NestedLambdaNoGenerics.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025290/ExplicitVSImplicitLambdaTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057794.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057800/NPEMethodReferenceAndGenericsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/AllowEnclosingVarCaptureTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/CaptureInCtorChainingTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/QualifiedThisAccessTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8209407/VerifierErrorInnerPlusLambda.java#1",
+          "status": "passed"
+        },
+        {
+          "id": "lambda/T8213703/InvalidReceiverTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType36.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType52.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType53.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType63.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType76.java#1",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\20261203T091848.400211Z\\report.json",
+      "utc": "20261203T091848.400211Z",
+      "driver_sha256": "a9f5c842d4257736bf08e2b9e21204bc959fa43f48b2786e98f22c35231e6921",
+      "counts": {
+        "failed": 63
+      },
+      "cases": [
+        {
+          "id": "lambda/8012557/PrivateLambdas.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177d.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8016177/T8016177f.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8019480/T8019480.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023389/T8023389.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8023549/T8023549.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8066974/T8066974.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8068430/T8068430.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8153884/T8153884.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8210495/T8210495.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/8262095/T8262095.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ExceptionsInLambda.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaConv25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaExpr09.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/InvalidExpression6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/lambdaExpression/LambdaTest6.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/LambdaInSuperCallCapturingOuterThis3.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/BridgeMethod.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/ImplicitEnclosingInstanceTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionParameterTypeTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/IntersectionTypeReceiverTest2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRef4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefStuck2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/MethodRefToInner.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReference/SamConversion.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReference62.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceArrayClone.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection1.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection2.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/methodReferenceExecution/MethodReferenceIntersection4.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MethodReferenceStaticNotAccessibleTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific16.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific22.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific23.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific24.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific25.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/MostSpecific27.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/NestedCapture04.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/8147546/T8147546a.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/InferStrict.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/speculative/NestedLambdaNoGenerics.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8025290/ExplicitVSImplicitLambdaTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057794.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8057800/NPEMethodReferenceAndGenericsTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/AllowEnclosingVarCaptureTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/CaptureInCtorChainingTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8129740/QualifiedThisAccessTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/T8213703/InvalidReceiverTypeTest.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType11.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType32.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType36.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType46.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType52.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType53.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType63.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType68.java#1",
+          "status": "failed"
+        },
+        {
+          "id": "lambda/TargetType76.java#1",
+          "status": "failed"
+        }
+      ]
+    }
+  ]
+}

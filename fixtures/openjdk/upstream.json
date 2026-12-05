@@ -1,0 +1,16 @@
+{
+  "repository": "https://github.com/openjdk/jdk.git",
+  "tag": "jdk-21-ga",
+  "commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
+  "suite": "test/langtools/tools/javac",
+  "destination": "reference/openjdk-jdk21",
+  "sparse_paths": [
+    "test/langtools/tools/javac",
+    "test/langtools/lib",
+    "test/langtools/tools/lib",
+    "test/lib"
+  ],
+  "license": "GPL-2.0; retain the original LICENSE and per-file copyright headers",
+  "java_files_at_import": 5341,
+  "all_suite_files_at_import": 6809
+}

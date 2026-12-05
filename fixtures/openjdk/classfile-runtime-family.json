@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "upstream_commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
+  "family": "jdk_classfile_reader_runtime",
+  "review": "Every target source is compiled by each compiler. Runtime reads those own classfiles and uses only JDK classfile readers and Assert; it invokes no compiler, processor, external process, or generated-source harness. The declared tools library is unused.",
+  "cases": {
+    "annotations/ApplicableAnnotationsOnRecords.java#1": {
+      "source_sha256": "42541482939eb0f24502691c2ae48f49d52a16f822e95695aa30c74ba1e20701",
+      "main": "ApplicableAnnotationsOnRecords",
+      "module_exports": [
+        "jdk.compiler/com.sun.tools.javac.util",
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [
+        "/tools/lib"
+      ],
+      "target_sources": {
+        "annotations/ApplicableAnnotationsOnRecords.java": "42541482939eb0f24502691c2ae48f49d52a16f822e95695aa30c74ba1e20701"
+      }
+    }
+  }
+}

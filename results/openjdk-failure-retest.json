@@ -1,0 +1,151 @@
+{
+  "upstream": {
+    "repository": "https://github.com/openjdk/jdk.git",
+    "tag": "jdk-21-ga",
+    "commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
+    "suite": "test/langtools/tools/javac",
+    "destination": "reference/openjdk-jdk21",
+    "sparse_paths": [
+      "test/langtools/tools/javac",
+      "test/langtools/lib",
+      "test/langtools/tools/lib",
+      "test/lib"
+    ],
+    "license": "GPL-2.0; retain the original LICENSE and per-file copyright headers",
+    "java_files_at_import": 5341,
+    "all_suite_files_at_import": 6809
+  },
+  "driver_sha256": "57e347099bb7881ac2d5c43487c5a48e1f8f28c5f58395b10eac0cb6494fc839",
+  "counts": {
+    "failed": 271,
+    "passed": 11,
+    "outcome_only": 9
+  },
+  "full_suite_passed": false,
+  "failure_kinds": {
+    "accepted_invalid_source": 143,
+    "codegen_rejected_valid_source": 61,
+    "lowering_rejected_valid_source": 18,
+    "runtime_failure": 22,
+    "class_inventory_difference": 7,
+    "invalid_bytecode_or_linkage": 10,
+    "runtime_output_difference": 4,
+    "parser_rejected_valid_source": 6
+  },
+  "unsupported_reasons": {},
+  "baseline_transitions": [
+    {
+      "id": "6521805/T6521805b.java#1",
+      "before": "failed",
+      "after": "passed"
+    },
+    {
+      "id": "6521805/T6521805d.java#1",
+      "before": "failed",
+      "after": "outcome_only"
+    },
+    {
+      "id": "6521805/T6521805e.java#1",
+      "before": "failed",
+      "after": "outcome_only"
+    },
+    {
+      "id": "BadCovar.java#1",
+      "before": "failed",
+      "after": "outcome_only"
+    },
+    {
+      "id": "ConditionalArgTypes_1.java#1",
+      "before": "failed",
+      "after": "passed"
+    },
+    {
+      "id": "DefiniteAssignment/DUBeforeDefined1.java#1",
+      "before": "failed",
+      "after": "passed"
+    },
+    {
+      "id": "DefiniteAssignment/DUBeforeDefined2.java#1",
+      "before": "failed",
+      "after": "passed"
+    },
+    {
+      "id": "DefiniteAssignment/DUParam1.java#1",
+      "before": "failed",
+      "after": "outcome_only"
+    },
+    {
+      "id": "DefiniteAssignment/T4718134.java#1",
+      "before": "failed",
+      "after": "passed"
+    },
+    {
+      "id": "enum/FauxEnum3.java#1",
+      "before": "failed",
+      "after": "outcome_only"
+    },
+    {
+      "id": "generics/6294779/T6294779c.java#1",
+      "before": "failed",
+      "after": "outcome_only"
+    },
+    {
+      "id": "limits/CodeSize.java#1",
+      "before": "failed",
+      "after": "outcome_only"
+    },
+    {
+      "id": "LocalRecord.java#1",
+      "before": "failed",
+      "after": "passed"
+    },
+    {
+      "id": "multicatch/Pos10.java#1",
+      "before": "failed",
+      "after": "passed"
+    },
+    {
+      "id": "records/writeread/WriteReadTest.java#1",
+      "before": "failed",
+      "after": "passed"
+    },
+    {
+      "id": "switchexpr/ExpressionSwitchUnreachable.java#1",
+      "before": "failed",
+      "after": "outcome_only"
+    },
+    {
+      "id": "SynthName2.java#1",
+      "before": "failed",
+      "after": "outcome_only"
+    },
+    {
+      "id": "varargs/5088429/T5088429Pos01.java#1",
+      "before": "failed",
+      "after": "passed"
+    },
+    {
+      "id": "varargs/Anon.java#1",
+      "before": "failed",
+      "after": "passed"
+    },
+    {
+      "id": "varargs/BadSyntax2.java#1",
+      "before": "failed",
+      "after": "passed"
+    }
+  ],
+  "raw_report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\resume-records-varargs-failures\\report.json",
+  "selection_baseline": {
+    "driver_sha256": "86a49572aba31f468646b8e3dc6472efe5cbec5c95f3fd988be3fa65c7bd9d4d",
+    "report_sha256": "f2d44af49001f740b718e5a887718f74b72cc78c328a06881126b2c72a4e19c0",
+    "counts": {
+      "unsupported": 1734,
+      "passed": 941,
+      "outcome_only": 734,
+      "reference_incompatible": 34,
+      "failed": 291
+    }
+  },
+  "followups": []
+}

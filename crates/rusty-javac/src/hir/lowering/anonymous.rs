@@ -1,0 +1,482 @@
+use crate::ast::{AstNode, ClassDecl, JavaSyntaxKind, JavaSyntaxNode};
+use crate::hir::lowering::expr::BodyBuilder;
+use crate::hir::lowering::member::{MemberOptions, lower_members};
+use crate::hir::lowering::syntax::ExprToken;
+use crate::hir::lowering::{LowerError, LowerResult};
+use crate::hir::*;
+use crate::ty::{MethodSig, Ty};
+use std::sync::Arc;
+use ustr::Ustr;
+
+pub(super) fn lower_object(
+    body: &mut BodyBuilder,
+    base_type: Ty,
+    args: Vec<ExprId>,
+    body_tokens: Vec<ExprToken>,
+    uses_diamond: bool,
+    super_enclosing: Option<ExprId>,
+) -> LowerResult<ExprId> {
+    if let Some(enclosing) = super_enclosing {
+        let mut ty = body.anonymous_enclosing_type(enclosing);
+        let catalog = &body.type_resolver.catalog;
+        let outer = catalog.enclosing_instance(&base_type.internal_name()).map(|ty| ty.internal_name())
+            .or_else(|| catalog.inner_class(&base_type.internal_name())?.outer_name);
+        if let Some(outer) = outer && ty.internal_name() != outer {
+            let application = match &ty {
+                Ty::Applied(owner, arguments) => catalog.resolve_supertype_application(owner.as_str(), arguments, &outer),
+                Ty::Class(owner) => catalog.resolve_supertype_application(owner.as_str(), &[], &outer),
+                _ => None,
+            };
+            if let Some(application) = application { ty = application; }
+        }
+        if !denotable_enclosing_type(&ty, &mut std::collections::HashSet::new()) {
+            return Err(LowerError::Semantic {
+                message: "enclosing class type is not denotable".to_owned(),
+                line: body_tokens.first().map_or(1, |token| token.line),
+                range: body_tokens.first().map(|token| token.range),
+            });
+        }
+    }
+    // An explicit constructor invocation cannot capture its uninitialized
+    // receiver. Its enclosing instance parameter is already available, though.
+    let enclosing_ty = if body.constructor_arguments {
+        body.type_resolver.current_class_name()
+            .and_then(|owner| body.type_resolver.catalog.enclosing_instance(owner))
+    } else { body.can_capture_this.then(|| body.type_resolver.current_class_ty()) };
+    // An anonymous subclass of a method-local class must pass the outer
+    // instance captured at the local declaration, even when the anonymous
+    // class's own enclosing instance is a subtype of that outer class.
+    let super_enclosing = super_enclosing.or_else(|| {
+        if !body.type_resolver.is_source_local_type(&base_type.internal_name()) {
+            return None;
+        }
+        let ty = body.type_resolver.catalog.local_class(&base_type.internal_name())?
+            .enclosing_this_ty?;
+        // Without an explicit qualifier, equal enclosing types denote the
+        // same implicit lexical receiver. Reuse its existing JVM parameter.
+        // A subtype receiver can be a different object from QualifiedThis;
+        // keep the separate argument for that case.
+        if enclosing_ty.as_ref() == Some(&ty) { return None; }
+        Some(body.body.exprs.alloc(Expr::QualifiedThis(ty)))
+    });
+    let class_body = parse_class_body(&body_tokens)?;
+    let mut captured_locals = body.captured_locals(&body_tokens);
+    let own_fields = class_body
+        .syntax()
+        .children()
+        .filter(|n| n.kind() == JavaSyntaxKind::FieldDecl)
+        .flat_map(|n| {
+            n.descendants()
+                .filter(|n| n.kind() == JavaSyntaxKind::VarDeclarator)
+                .collect::<Vec<_>>()
+        })
+        .filter_map(|n| {
+            n.children_with_tokens()
+                .filter_map(|n| n.into_token())
+                .find(|t| t.kind() == JavaSyntaxKind::Ident)
+                .map(|t| Ustr::from(t.text()))
+        })
+        .collect::<Vec<_>>();
+    captured_locals.retain(|capture| !own_fields.contains(&capture.name));
+    if let Some(super_info) = body
+        .type_resolver
+        .catalog
+        .local_class(&base_type.internal_name())
+    {
+        for mut cap in super_info.captured_locals {
+            cap.name = cap.source_name.unwrap_or(cap.name);
+            cap.source_name = None;
+            if !captured_locals
+                .iter()
+                .any(|existing| existing.name == cap.name)
+            {
+                captured_locals.push(cap);
+            }
+        }
+        captured_locals.sort_by_key(|cap| cap.name.to_string());
+    }
+    let class_name = next_class_name(body, &body_tokens)?;
+    body.type_resolver.register_scoped_type(class_body.syntax(), class_name.as_str());
+    body.type_resolver
+        .catalog
+        .insert_parent_type(class_name.as_str(), base_type.clone());
+    if let Some(enclosing_ty) = &enclosing_ty {
+        body.type_resolver
+            .catalog
+            .set_enclosing_instance(class_name.as_str(), enclosing_ty.clone());
+    }
+    let base_internal_name = base_type.internal_name();
+    let is_interface = body.type_resolver.is_interface(&base_internal_name);
+    let super_name = if is_interface {
+        "java/lang/Object".to_string()
+    } else {
+        base_internal_name
+    };
+    let arg_types = args
+        .iter()
+        .map(|arg| body.invocation_arg_ty(*arg))
+        .collect::<Vec<_>>();
+    let mut super_parameter_metadata = Vec::new();
+    let constructor_site = constructor_invocation_site(&base_type, uses_diamond);
+    let super_params = if is_interface {
+        Vec::new()
+    } else {
+        body.type_resolver
+            .resolve_constructor(&constructor_site, &arg_types)
+            .or_else(|| {
+                body.type_resolver.catalog.resolve_partial_constructor(
+                    &base_type.internal_name(),
+                    &args
+                        .iter()
+                        .map(|arg| body.partial_arg_ty(*arg))
+                        .collect::<Vec<_>>(),
+                )
+            })
+            .map(|method| {
+                super_parameter_metadata = body.type_resolver.catalog.method_parameter_metadata(&method);
+                method.params
+            })
+            .unwrap_or_else(|| arg_types.clone())
+    };
+    let captures_this = enclosing_ty.is_some();
+    // javac marks anonymous classes in explicit constructor invocations
+    // NOOUTERTHIS. Their initialized lexical outer is an appended free
+    // variable, not an enclosing-instance parameter before source arguments.
+    let enclosing_this_is_capture = captures_this && body.constructor_arguments;
+    let own_outer_prefix = usize::from(captures_this && !enclosing_this_is_capture);
+    let outer_this = enclosing_ty.as_ref().map(|ty| OuterThisInfo {
+        field_name: Ustr::from("this$0"),
+        ty: ty.clone(),
+    });
+    let super_call = SuperConstructorCall {
+        owner: if is_interface {
+            Ty::object()
+        } else {
+            base_type.clone()
+        },
+        params: super_params.clone(),
+        arg_offset: own_outer_prefix + usize::from(super_enclosing.is_some()),
+    };
+    let mut members = lower_members(
+        class_body.syntax(),
+        &[],
+        &body
+            .type_resolver
+            .for_anonymous_class(class_name.as_str(), &super_name),
+        body.enclosing_static_owner,
+        MemberOptions {
+            constant_locals: body.visible_constants(),
+            lower_constructors: true,
+            captured_locals: captured_locals.clone(),
+            ..Default::default()
+        },
+    )?;
+
+    // Instantiating a local class also uses its captures, even when their
+    // source names do not occur in the anonymous class's syntax.
+    let mut required = Vec::new();
+    for nested_body in members
+        .methods
+        .iter()
+        .map(|m| &m.body)
+        .chain(members.fields.iter().map(|f| &f.body))
+        .chain(members.initializers.iter().map(|i| &i.body))
+    {
+        for (_, expr) in nested_body.exprs.iter() {
+            if let Expr::NewObject {
+                anonymous: Some(info),
+                ..
+            } = expr
+            {
+                for cap in &info.captured_locals {
+                    let name = cap.source_name.unwrap_or(cap.name);
+                    if let Some(ty) = body.local_ty(name) {
+                        if !captured_locals
+                            .iter()
+                            .chain(required.iter())
+                            .any(|cap: &CapturedField| cap.name == name)
+                        {
+                            required.push(CapturedField {
+                                name,
+                                source_name: None,
+                                ty,
+                                access_flags: 0,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for cap in &required {
+        members.fields.push(FieldDecl {
+            annotations: vec![],
+            id: HirId(0),
+            name: cap.name,
+            ty: cap.ty.clone(),
+            access_flags: crate::classfile::ACC_FINAL | crate::classfile::ACC_SYNTHETIC,
+            generic_signature: None,
+            body: Body::default(),
+            initializer: None,
+        });
+    }
+    captured_locals.extend(required);
+
+    for initializer in &mut members.initializers {
+        initializer.before_field += usize::from(outer_this.is_some());
+    }
+    let mut fields = Vec::new();
+    if let Some(outer_this) = &outer_this {
+        fields.push(outer_this_field(outer_this));
+    }
+    fields.append(&mut members.fields);
+
+    let mut constructor_params = anonymous_constructor_params(outer_this.as_ref(), &super_params);
+    let captured_outer_param = enclosing_this_is_capture.then(|| constructor_params.remove(0));
+    for (parameter, (name, flags)) in constructor_params.iter_mut().skip(own_outer_prefix)
+        .zip(&super_parameter_metadata) {
+        parameter.metadata_name = *name;
+        parameter.metadata_flags = *flags;
+    }
+    if let Some(expr) = super_enclosing {
+        constructor_params.insert(own_outer_prefix, ParamDecl {
+            metadata_name: Some(Ustr::from("x0")),
+            metadata_flags: 0,
+            is_final: false, annotations: vec![], name: Ustr::from("$superOuter"), ty: body.expr_ty(expr),
+        });
+    }
+    constructor_params.extend(captured_outer_param);
+    constructor_params.extend(captured_locals.iter().map(|capture| ParamDecl {
+        metadata_name: None,
+        metadata_flags: 0,
+        is_final: false,
+        annotations: Vec::new(),
+        name: capture.name,
+        ty: capture.ty.clone(),
+    }));
+    let mut methods = vec![anonymous_constructor(
+        constructor_params,
+        super_call.clone(),
+    )];
+    methods.append(&mut members.methods);
+
+    let base_signature = crate::hir::lowering::signature::ty_signature(&base_type);
+    let generic_signature = (base_signature != base_type.descriptor()).then(|| {
+        if is_interface {
+            format!("Ljava/lang/Object;{base_signature}")
+        } else {
+            base_signature
+        }
+    });
+    let mut decl = TypeDecl {
+        id: HirId(0),
+        name: class_name,
+        kind: TypeDeclKind::Class,
+        access_flags: 0,
+        super_class: (!is_interface).then_some(base_type.clone()),
+        interfaces: is_interface
+            .then_some(base_type.clone())
+            .into_iter()
+            .collect(),
+        type_params: Vec::new(),
+        generic_signature,
+        fields,
+        initializers: members.initializers,
+        methods,
+        inner_types: members.inner_types,
+        anonymous: Some(AnonymousClassInfo {
+            uses_diamond,
+            is_member: false,
+            local_name: None,
+            enclosing_class: Ustr::from(body.type_resolver.current_class_name().unwrap()),
+            enclosing_method: body.enclosing_method.clone(),
+            super_constructor: super_call,
+            outer_this,
+            enclosing_static_owner: body.enclosing_static_owner,
+            outer_fields: body.outer_fields.clone(),
+            captured_locals: captured_locals.clone(),
+        }),
+        record_components: Vec::new(),
+        permitted_subclasses: None,
+        non_sealed: false,
+        annotations: Vec::new(),
+        scoped_annotation_groups: Vec::new(),
+    };
+    let mut resolver = body
+        .type_resolver
+        .for_anonymous_class(class_name.as_str(), &super_name);
+    resolver
+        .lexical_locals
+        .extend(captured_locals.iter().map(|cap| (cap.name, cap.ty.clone())));
+    crate::hir::lowering::unit::refresh_class_captures(&mut decl, &resolver);
+    body.anonymous_types.push(Arc::new(decl));
+
+    Ok(body.alloc_expr(Expr::NewObject {
+        class: base_type,
+        args,
+        anonymous: Some(AnonymousObject {
+            uses_diamond,
+            enclosing_instance: None,
+            super_enclosing_instance: super_enclosing,
+            is_local: false,
+            enclosing_this_ty: enclosing_ty,
+            class_name,
+            constructor_params: super_params,
+            captures_enclosing_this: captures_this,
+            enclosing_this_is_capture,
+            captured_locals,
+        }),
+    }))
+}
+
+fn denotable_enclosing_type(ty: &Ty, active: &mut std::collections::HashSet<crate::ty::TypeVariableId>) -> bool {
+    match ty {
+        Ty::Intersection(_) => false,
+        Ty::TypeVar(name, _) if name.is_capture() => false,
+        Ty::TypeVar(name, bounds) if name.is_inference() => {
+            if !active.insert(*name) { return false; }
+            let valid = match bounds.as_slice() {
+                [] => true,
+                [bound] => denotable_enclosing_type(bound, active),
+                _ => false,
+            };
+            active.remove(name); valid
+        }
+        // A declared variable is denotable even when its bounds intersect.
+        Ty::TypeVar(..) => true,
+        Ty::Applied(_, arguments) => arguments.iter().all(|ty| denotable_enclosing_type(ty, active)),
+        Ty::Array(ty) | Ty::Wildcard(Some(ty)) | Ty::WildcardSuper(ty) => denotable_enclosing_type(ty, active),
+        _ => true,
+    }
+}
+
+fn next_class_name(body: &mut BodyBuilder, tokens: &[ExprToken]) -> LowerResult<Ustr> {
+    let owner = body
+        .type_resolver
+        .current_class_name()
+        .ok_or_else(|| unsupported_anonymous_class(tokens))?;
+    let mut counters = body.anonymous_counter.borrow_mut();
+    let next = counters.entry(String::new()).or_default();
+    *next += 1;
+    Ok(Ustr::from(&format!("{owner}${next}")))
+}
+
+fn parse_class_body(tokens: &[ExprToken]) -> LowerResult<crate::ast::ClassBody> {
+    let body_source = token_source(tokens);
+    let source = if tokens
+        .first()
+        .is_some_and(|token| token.kind == JavaSyntaxKind::LBrace)
+    {
+        format!("class Anonymous {body_source}")
+    } else {
+        format!("class Anonymous {{ {body_source} }}")
+    };
+    let parse = crate::parser::Parser::parse(&source);
+    if !parse.errors.is_empty() {
+        return Err(unsupported_anonymous_class(tokens));
+    }
+
+    let root = JavaSyntaxNode::new_root(parse.green_node);
+    ClassDecl::cast(root.clone())
+        .or_else(|| root.children().find_map(ClassDecl::cast))
+        .and_then(|class| class.body())
+        .ok_or_else(|| unsupported_anonymous_class(tokens))
+}
+
+fn unsupported_anonymous_class(tokens: &[ExprToken]) -> LowerError {
+    tokens
+        .first()
+        .map(|token| LowerError::UnsupportedExpressionAt {
+            line: token.line,
+            range: Some(token.range),
+        })
+        .unwrap_or(LowerError::UnsupportedExpression)
+}
+
+fn token_source(tokens: &[ExprToken]) -> String {
+    let mut source = String::new();
+    let mut line = 1u16;
+    for token in tokens {
+        while line < token.line {
+            source.push('\n');
+            line += 1;
+        }
+        if !source.ends_with(['\n', ' ', '{', '(']) {
+            source.push(' ');
+        }
+        source.push_str(&token.text);
+    }
+    source
+}
+
+fn anonymous_constructor_params(
+    outer_this: Option<&OuterThisInfo>,
+    super_params: &[Ty],
+) -> Vec<ParamDecl> {
+    let mut params = Vec::new();
+    if let Some(outer_this) = outer_this {
+        params.push(ParamDecl {
+            metadata_name: None,
+            metadata_flags: 0,
+            is_final: false,
+            annotations: Vec::new(),
+            name: outer_this.field_name,
+            ty: outer_this.ty.clone(),
+        });
+    }
+    params.extend(
+        super_params
+            .iter()
+            .enumerate()
+            .map(|(index, ty)| ParamDecl {
+                metadata_name: None,
+                metadata_flags: 0,
+                is_final: false,
+                annotations: Vec::new(),
+                name: Ustr::from(&format!("arg{index}")),
+                ty: ty.clone(),
+            }),
+    );
+    params
+}
+
+pub(super) fn anonymous_constructor(
+    params: Vec<ParamDecl>,
+    constructor_call: SuperConstructorCall,
+) -> MethodDecl {
+    let signature = MethodSig::new(
+        Ustr::from("<init>"),
+        params.iter().map(|param| param.ty.clone()).collect(),
+        Ty::Void,
+    );
+    MethodDecl {
+        annotations: Vec::new(),
+        annotation_default: None,
+        id: HirId(0),
+        name: Ustr::from("<init>"),
+        params,
+        signature,
+        access_flags: 0,
+        source_line: None,
+        generic_signature: None,
+        throws: Vec::new(),
+        body: Body::default(),
+        root_block: Some(Block { stmts: Vec::new() }),
+        constructor_call: Some(constructor_call),
+    }
+}
+
+fn outer_this_field(outer_this: &OuterThisInfo) -> FieldDecl {
+    FieldDecl {
+        annotations: Vec::new(),
+        id: HirId(0),
+        name: outer_this.field_name,
+        ty: outer_this.ty.clone(),
+        access_flags: crate::classfile::ACC_PRIVATE
+            | crate::classfile::ACC_FINAL
+            | crate::classfile::ACC_SYNTHETIC,
+        generic_signature: None,
+        body: Body::default(),
+        initializer: None,
+    }
+}

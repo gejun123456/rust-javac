@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "jtreg_version": "7.2+1",
+  "repository": "https://github.com/openjdk/jtreg.git",
+  "commit": "5b9e661eb6ee9dd9a9d2690986bbf9ce303a8f03",
+  "compile_action_source": "https://raw.githubusercontent.com/openjdk/jtreg/5b9e661eb6ee9dd9a9d2690986bbf9ce303a8f03/src/share/classes/com/sun/javatest/regtest/exec/CompileAction.java",
+  "compile_action_sha256": "3ca9d8247d214b506c62095730e6b21fe247265192f2dd014717b88a585bc795",
+  "policy": "Compare diagnostic golden output using BufferedReader.readLine semantics: CR, LF and CRLF end lines; one terminal line ending is optional. Preserve every line character and extra blank lines.",
+  "rust_certificate_integrity": "Rust stderr must still match the complete structured report exactly, except CRLF platform line endings."
+}

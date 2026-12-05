@@ -1,0 +1,10 @@
+-encoding
+UTF-8
+-proc:none
+--release
+21
+-cp
+C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\rust-value-20760-1796361729691709400-17\\javac
+-d
+C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\rust-value-20760-1796361729691709400-17\\javac
+C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\rust-value-20760-1796361729691709400-17\\BeforeInstance.java

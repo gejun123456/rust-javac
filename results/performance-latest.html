@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>RuoYi 编译性能复测</title>
+<style>body{font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif;color:#183044;margin:32px auto;padding:0 20px;max-width:1050px}
+table{border-collapse:collapse;width:100%;margin:24px 0}th,td{border:1px solid #d4dce4;padding:10px;text-align:left}
+th{background:#edf2f6}code{overflow-wrap:anywhere}.note{background:#fff4dc;padding:18px;border-left:4px solid #bd8a1c}</style>
+<h1>RuoYi 编译性能复测 · Java 21</h1>
+<p>五轮交替运行的中位数：javac 3.570 秒，Rust 0.546 秒，
+加速 <strong>6.54×</strong>。Rust 峰值工作集约为 javac 的 40.5%。</p>
+<table><tr><th>编译器</th><th>编译时间中位数</th><th>峰值工作集中位数</th></tr><tr><td>javac</td><td>3570.16 ms</td><td>405.75 MiB</td></tr><tr><td>rusty-javac</td><td>545.67 ms</td><td>164.44 MiB</td></tr></table>
+<p>输入为若依六个模块的 271 个 Java 文件及 124 个依赖 JAR。每次使用新进程和独立输出目录，
+运行顺序交替；测量包含编译器进程启动。所有样本使用同一冻结 Rust EXE。</p>
+<p>两种编译器均生成 300 个类，完整类名清单、JVM <code>-Xverify:all</code> 与
+203 行反射、Spring 注解和工具方法输出对照通过。Class Compare 仍发现
+96 个类有元数据差异，未将差异计作相同。</p>
+<p class="note">兼容性工作仍未完成：追踪清单还剩 317 项 OpenJDK 适配测试失败，另有 1,734 项尚需适配。
+失败项复测来自不同编译器版本，不能合成为当前版本的全量通过率；负向测试的 outcome_only 尚未核对诊断全文。
+若依验证通过不等于完整 Java 语言兼容或完整应用集成通过。内存指标包含 javac JVM，不能归因为实现语言本身。</p>
+<h2>逐次样本</h2><table><tr><th>编译器</th><th>轮次</th><th>耗时</th><th>峰值工作集</th><th>类数</th></tr><tr><td>javac</td><td>1</td><td>3609.79 ms</td><td>405.75 MiB</td><td>300</td></tr><tr><td>javac</td><td>2</td><td>3641.96 ms</td><td>422.79 MiB</td><td>300</td></tr><tr><td>javac</td><td>3</td><td>3570.16 ms</td><td>366.89 MiB</td><td>300</td></tr><tr><td>javac</td><td>4</td><td>3457.07 ms</td><td>371.18 MiB</td><td>300</td></tr><tr><td>javac</td><td>5</td><td>3440.46 ms</td><td>412.82 MiB</td><td>300</td></tr><tr><td>rusty-javac</td><td>1</td><td>540.23 ms</td><td>163.50 MiB</td><td>300</td></tr><tr><td>rusty-javac</td><td>2</td><td>536.66 ms</td><td>166.10 MiB</td><td>300</td></tr><tr><td>rusty-javac</td><td>3</td><td>560.29 ms</td><td>165.21 MiB</td><td>300</td></tr><tr><td>rusty-javac</td><td>4</td><td>545.67 ms</td><td>163.54 MiB</td><td>300</td></tr><tr><td>rusty-javac</td><td>5</td><td>606.64 ms</td><td>164.44 MiB</td><td>300</td></tr></table>
+<h2>复现与证据</h2><p>EXE SHA-256：<code>8dc985b74f5a8df8021ebe34d99b5da6e4b2ef62cec6e1f0503f31c226f6ee9b</code><br>
+原始报告：<code>target\ruoyi-benchmarks\20261203T232315.988638Z\report.json</code><br>冻结 EXE：<code>target\ruoyi-benchmarks\20261203T232315.988638Z\driver.exe</code><br>
+兼容性索引：<code>results\compatibility-latest.json</code></p>
+<pre>python tools/benchmark_ruoyi.py --jdk &lt;JDK21&gt; --release 21 --runs 5 --timeout 120</pre>
+<p><a href="openjdk-failure-retest.html">失败项复测</a> · <a href="openjdk-current.html">最近全量基线</a> ·
+<a href="class-compare-latest-java21.html">元数据差异</a></p></html>

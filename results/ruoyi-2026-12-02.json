@@ -1,0 +1,128 @@
+{
+  "utc": "20261202T111257.289839Z",
+  "upstream_revision": "877c5dec9ad037ff49786c19e8cb93d99240afc0",
+  "driver_sha256": "0e48c01973c58138727887add083a1eed9146dda9ba61f7dfe8ba6746133cbc6",
+  "jdk_release": "IMPLEMENTOR=\"Azul Systems, Inc.\"\nIMPLEMENTOR_VERSION=\"Zulu21.50+19-CA\"\nJAVA_RUNTIME_VERSION=\"21.0.11+10-LTS\"\nJAVA_VERSION=\"21.0.11\"\nJAVA_VERSION_DATE=\"2026-04-21\"\nLIBC=\"default\"\nMODULES=\"java.base com.azul.tooling java.logging java.management java.security.sasl java.naming jdk.jfr com.azul.crs.client java.compiler java.datatransfer java.xml java.prefs java.desktop java.instrument java.rmi java.management.rmi java.net.http java.scripting java.security.jgss java.transaction.xa java.sql java.sql.rowset java.xml.crypto java.se java.smartcardio jdk.accessibility jdk.internal.jvmstat jdk.attach jdk.charsets jdk.internal.opt jdk.zipfs jdk.compiler jdk.crypto.ec jdk.crypto.cryptoki jdk.crypto.mscapi jdk.dynalink jdk.internal.ed jdk.editpad jdk.hotspot.agent jdk.httpserver jdk.incubator.vector jdk.internal.le jdk.internal.vm.ci jdk.internal.vm.compiler jdk.internal.vm.compiler.management jdk.jartool jdk.javadoc jdk.jcmd jdk.management jdk.management.agent jdk.jconsole jdk.jdeps jdk.jdwp.agent jdk.jdi jdk.jlink jdk.jpackage jdk.jshell jdk.jsobject jdk.jstatd jdk.localedata jdk.management.jfr jdk.naming.dns jdk.naming.rmi jdk.net jdk.nio.mapmode jdk.random jdk.sctp jdk.security.auth jdk.security.jgss jdk.unsupported jdk.unsupported.desktop jdk.xml.dom\"\nOS_ARCH=\"x86_64\"\nOS_NAME=\"Windows\"\nSOURCE=\".:git:ffff125054c5+\"\n",
+  "inventory": {
+    "project": "J:\\code\\github\\RuoYiNew",
+    "modules": [
+      {
+        "module": "ruoyi-admin",
+        "java_files": 36,
+        "lines": 5412
+      },
+      {
+        "module": "ruoyi-framework",
+        "java_files": 48,
+        "lines": 5153
+      },
+      {
+        "module": "ruoyi-system",
+        "java_files": 50,
+        "lines": 6372
+      },
+      {
+        "module": "ruoyi-quartz",
+        "java_files": 18,
+        "lines": 1963
+      },
+      {
+        "module": "ruoyi-generator",
+        "java_files": 13,
+        "lines": 2719
+      },
+      {
+        "module": "ruoyi-common",
+        "java_files": 106,
+        "lines": 14352
+      }
+    ],
+    "total_java_files": 271,
+    "total_lines": 35971,
+    "dependency_note": "Union of external compile dependencies from all six module POMs; reactor sources are compiled together. This is a direct compiler comparison, not Maven build timing."
+  },
+  "classpath_jars": 124,
+  "runs": 5,
+  "method": "All six modules' main Java sources in one compiler invocation, shared union of Maven compile dependencies; no Maven/download/resource/test/package time; no incremental builds. Each sample uses a new compiler process and output directory, with warm filesystem caches. javac targets the project's Java 8; unmodified Rusty-JavaC emits Java 21. Windows peak working set includes JVM startup.",
+  "gates": {
+    "parse": {
+      "status": "timeout",
+      "exit_code": null,
+      "attempt_ms": 31356.151499996486,
+      "log": "K:\\code\\worktrees\\java编译器rust版\\target\\ruoyi-benchmarks\\20261202T111257.289839Z\\parse.log",
+      "command": [
+        "K:\\code\\worktrees\\java编译器rust版\\target\\release\\javac-comparison-driver.exe",
+        "--parse",
+        "--sources",
+        "K:\\code\\worktrees\\java编译器rust版\\target\\ruoyi-input\\sources.txt"
+      ]
+    },
+    "javac": {
+      "status": "passed",
+      "exit_code": 0,
+      "attempt_ms": 4040.5466000011074,
+      "log": "K:\\code\\worktrees\\java编译器rust版\\target\\ruoyi-benchmarks\\20261202T111257.289839Z\\javac-gate.log",
+      "command": [
+        "C:\\Users\\Administrator\\.jdks\\azul-21.0.11\\bin\\javac.exe",
+        "@K:\\code\\worktrees\\java编译器rust版\\target\\ruoyi-benchmarks\\20261202T111257.289839Z\\gate-javac.args"
+      ],
+      "class_files": 301
+    },
+    "rusty-javac": {
+      "status": "timeout",
+      "exit_code": null,
+      "attempt_ms": 61043.07019999396,
+      "log": "K:\\code\\worktrees\\java编译器rust版\\target\\ruoyi-benchmarks\\20261202T111257.289839Z\\rusty-javac-gate.log",
+      "command": [
+        "K:\\code\\worktrees\\java编译器rust版\\target\\release\\javac-comparison-driver.exe",
+        "--sources",
+        "K:\\code\\worktrees\\java编译器rust版\\target\\ruoyi-input\\sources.txt",
+        "--classpath-file",
+        "K:\\code\\worktrees\\java编译器rust版\\target\\ruoyi-input\\classpath.txt",
+        "--output-dir",
+        "K:\\code\\worktrees\\java编译器rust版\\target\\ruoyi-benchmarks\\20261202T111257.289839Z\\rusty-javac\\gate"
+      ],
+      "class_files": 0
+    }
+  },
+  "timings": {
+    "javac": {
+      "samples": [
+        {
+          "elapsed_ms": 3851.9159,
+          "peak_working_set_mib": 329.8359375,
+          "class_files": 301
+        },
+        {
+          "elapsed_ms": 3354.0506,
+          "peak_working_set_mib": 339.98828125,
+          "class_files": 301
+        },
+        {
+          "elapsed_ms": 4600.3226,
+          "peak_working_set_mib": 335.34375,
+          "class_files": 301
+        },
+        {
+          "elapsed_ms": 3743.9291,
+          "peak_working_set_mib": 348.9765625,
+          "class_files": 301
+        },
+        {
+          "elapsed_ms": 3943.0283,
+          "peak_working_set_mib": 355.8359375,
+          "class_files": 301
+        }
+      ],
+      "median_ms": 3851.9159,
+      "median_peak_working_set_mib": 339.98828125
+    }
+  },
+  "speedup": null,
+  "comparison_note": "Full-project performance ratio unavailable: at least one compiler did not successfully compile the input. Failure/timeout latency is not compilation performance.",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "logical_cpus": 20,
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "source_inventory_sha256": "cd42d24edb593f3c78d3d22f733111bd073e62dbef868c8115c63469d201a570"
+}

@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "version": "7.10.2",
+  "repository": "https://repo.maven.apache.org/maven2/",
+  "project": "https://github.com/testng-team/testng",
+  "dependency_basis": "Official TestNG 7.10.2 POM: all non-optional compile/runtime dependencies included. Their POMs declare no non-optional dependencies.",
+  "excluded_optional_dependencies": [
+    "com.google.inject:guice:5.1.0 (no @Guice or injected suite in reviewed family)",
+    "org.yaml:snakeyaml:2.2 (no YAML suite; setTestClasses uses real TestNG Java API)"
+  ],
+  "artifacts": [
+    {
+      "group": "org.testng",
+      "artifact": "testng",
+      "version": "7.10.2",
+      "file": "testng-7.10.2.pom",
+      "url": "https://repo.maven.apache.org/maven2/org/testng/testng/7.10.2/testng-7.10.2.pom",
+      "sha256": "d6d51d678ad4cd3d5b228066ba0b88677976f10ad03521fe30433f2532461647",
+      "size": 2602,
+      "runtime": false
+    },
+    {
+      "group": "org.testng",
+      "artifact": "testng",
+      "version": "7.10.2",
+      "file": "testng-7.10.2.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/testng/testng/7.10.2/testng-7.10.2.jar",
+      "sha256": "225fd56447f2e5e439db3b483a79cd9f294fad9f357f8352b12ee6a3411ebb15",
+      "size": 987842,
+      "runtime": true
+    },
+    {
+      "group": "org.testng",
+      "artifact": "testng",
+      "version": "7.10.2",
+      "file": "testng-7.10.2-sources.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/testng/testng/7.10.2/testng-7.10.2-sources.jar",
+      "sha256": "9cf959063f8403144d0606c36884adfe97e57129caac92aec8bbe4d9cb618bc3",
+      "size": 483688,
+      "runtime": false
+    },
+    {
+      "group": "org.slf4j",
+      "artifact": "slf4j-api",
+      "version": "1.7.36",
+      "file": "slf4j-api-1.7.36.pom",
+      "url": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.pom",
+      "sha256": "fb046a9c229437928bb11c2d27c8b5d773eb8a25e60cbd253d985210dedc2684",
+      "size": 2743,
+      "runtime": false
+    },
+    {
+      "group": "org.slf4j",
+      "artifact": "slf4j-api",
+      "version": "1.7.36",
+      "file": "slf4j-api-1.7.36.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar",
+      "sha256": "d3ef575e3e4979678dc01bf1dcce51021493b4d11fb7f1be8ad982877c16a1c0",
+      "size": 41125,
+      "runtime": true
+    },
+    {
+      "group": "com.beust",
+      "artifact": "jcommander",
+      "version": "1.82",
+      "file": "jcommander-1.82.pom",
+      "url": "https://repo.maven.apache.org/maven2/com/beust/jcommander/1.82/jcommander-1.82.pom",
+      "sha256": "246344170b513b801ccf812234d4e1324a0f6ed2a81e90aa618913b66b9cc173",
+      "size": 1511,
+      "runtime": false
+    },
+    {
+      "group": "com.beust",
+      "artifact": "jcommander",
+      "version": "1.82",
+      "file": "jcommander-1.82.jar",
+      "url": "https://repo.maven.apache.org/maven2/com/beust/jcommander/1.82/jcommander-1.82.jar",
+      "sha256": "deeac157c8de6822878d85d0c7bc8467a19cc8484d37788f7804f039dde280b1",
+      "size": 88407,
+      "runtime": true
+    },
+    {
+      "group": "org.webjars",
+      "artifact": "jquery",
+      "version": "3.7.1",
+      "file": "jquery-3.7.1.pom",
+      "url": "https://repo.maven.apache.org/maven2/org/webjars/jquery/3.7.1/jquery-3.7.1.pom",
+      "sha256": "467c2d7330258c0c6de19aed2a7cbf060a36f4c4f52637fac0b364309a8aa520",
+      "size": 7589,
+      "runtime": false
+    },
+    {
+      "group": "org.webjars",
+      "artifact": "jquery",
+      "version": "3.7.1",
+      "file": "jquery-3.7.1.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/webjars/jquery/3.7.1/jquery-3.7.1.jar",
+      "sha256": "262016dd3a559df87aefbe392804e9bf620787c9204c0ab8522d4c231ea65097",
+      "size": 307911,
+      "runtime": true
+    }
+  ]
+}

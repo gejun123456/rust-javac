@@ -1,0 +1,53 @@
+{
+  "upstream_commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
+  "schema": 1,
+  "policies": {
+    "lambda/methodReference/BridgeMethod.java#1": {
+      "id": "hidden-lambda-reflection-methods",
+      "lambda_owners": [
+        "BridgeMethod"
+      ],
+      "unordered_line_pattern": "^public .* BridgeMethod\\$\\$Lambda[^ ]*\\.m\\(.*\\)$",
+      "reason": "The test prints getDeclaredMethods() for three hidden lambda classes after exercising and checking SAM bridges; hidden VM addresses and reflection enumeration order are unspecified. Preserve every signature and its class grouping.",
+      "source_sha256": "03dae2527f8f723d426aee920f8283047083f6f09fce4a7d4b2fb8d7554f430d"
+    },
+    "lambda/methodReference/MethodRef4.java#1": {
+      "id": "default-object-identity",
+      "identity_classes": [
+        "MethodRef4$Fee"
+      ],
+      "reason": "The source prints its newly constructed Fee objects with inherited Object.toString(); preserve class, object equivalence and log sequence, alpha-renaming only VM identity hash tokens.",
+      "source_sha256": "de2551820f0d9138c31f814a02d2f95936a422bf0bb0c04ac9ee075e30719447"
+    },
+    "TryWithResources/ExplicitFinal.java#1": {
+      "id": "resource-object-identity",
+      "identity_classes": [
+        "ExplicitFinal"
+      ],
+      "reason": "The source prints each resource instance while closing it. Preserve close sequence, count and repeated-object equivalence while alpha-renaming only VM identity hash tokens.",
+      "source_sha256": "31f81240ea0362a504dc2704e3a2e580e9ee2ccc163b3e324d0aacb2a8f71abe"
+    },
+    "StringsInSwitch/OneCaseSwitches.java#1": {
+      "id": "reflection-test-method-order",
+      "unordered_line_pattern": "^Testing method public static int OneCaseSwitches\\.[A-Za-z_][A-Za-z_0-9]*\\(java\\.lang\\.String,java\\.util\\.Set,boolean\\)$",
+      "reason": "The source enumerates getDeclaredMethods() to exercise every matching switch method and checks results with assertions. Compare the complete method-signature multiset of the contiguous diagnostic block; preserve every other output line and sequence.",
+      "source_sha256": "4e002b40eae00ac47fbfbd3014484472265943eb3c964b8d9ec667e324126887"
+    },
+    "lambda/funcInterfaces/LambdaTest1.java#1": {
+      "id": "lambda-this-object-identity",
+      "identity_classes": [
+        "LambdaTest1"
+      ],
+      "reason": "The source logs the same enclosing this object outside and inside lambdas. Preserve every line, value and object alias; alpha-rename only default Object.toString identity hashes.",
+      "source_sha256": "e3a2ac0f294f2997957fe15aae0266ca3a4782c390060db15b104fb0609dd67e"
+    },
+    "generics/bridges/VerifyNoBridgeLoopTest.java#1": {
+      "id": "bridge-argument-object-identity",
+      "identity_classes": [
+        "VerifyNoBridgeLoopTest$Expression"
+      ],
+      "reason": "The source prints two argument Expression instances with inherited Object.toString and asserts the complete bridge call sequence. Preserve class, alias relations, count and sequence; alpha-rename only default VM identity hashes.",
+      "source_sha256": "f88c6ed9007e9ddccd2743616629a975c307cd9a3c1ae0da4c98d9bfde99cfcd"
+    }
+  }
+}
