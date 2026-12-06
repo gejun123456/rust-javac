@@ -697,9 +697,7 @@ fn emit_enclosing_static_call(
         return false;
     };
 
-    for (arg, param_ty) in args.iter().zip(&method_ref.params) {
-        emit_coerced_arg(mw, ctx, body, *arg, param_ty);
-    }
+    emit_call_args(mw, ctx, body, args, &method_ref);
     ctx.emit_method_invoke(
         mw,
         opcodes::INVOKESTATIC,

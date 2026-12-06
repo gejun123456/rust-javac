@@ -88,12 +88,17 @@ pub(super) fn has_float_suffix(text: &str) -> bool {
     text.ends_with(['f', 'F'])
 }
 
-pub(super) fn parse_char_literal(text: &str) -> char {
+pub(super) fn parse_char_literal(text: &str) -> u16 {
     let value = text
         .strip_prefix('\'')
         .and_then(|value| value.strip_suffix('\''))
         .unwrap_or(text);
-    decode_escapes(value).chars().next().unwrap_or('\0')
+    if let Some((code, len)) = crate::lexer::character::parse_lone_surrogate_escape(value) {
+        if len == value.len() {
+            return code;
+        }
+    }
+    decode_escapes(value).chars().next().map_or(0, |ch| ch as u16)
 }
 
 pub(super) fn string_literal_value(text: &str) -> Ustr {

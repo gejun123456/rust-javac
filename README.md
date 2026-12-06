@@ -2,6 +2,25 @@
 
 基于 [Eatgrapes/Rusty-JavaC](https://github.com/Eatgrapes/Rusty-JavaC) 0.2.3 的本地兼容性修订版。可编辑编译器位于 `crates/rusty-javac`；`reference/Rusty-JavaC` 保留固定提交 `877c5dec9ad037ff49786c19e8cb93d99240afc0` 的原始参考源码。上游许可和来源说明见 `crates/rusty-javac/LICENSE`、`crates/rusty-javac/UPSTREAM.md`。
 
+## 真实开源项目兼容与速度实测（2026-12-06，release 构建）
+
+以下结果均基于同一版最终 `release` 编译器实测（外置输出归档于 `D:\codex-javac-results`），编译计时为独立进程多次运行的对比测量（`Spring Boot` / `MyBatis 3` / `Gson` / `PetClinic` 为 3 轮均值，`RuoYi` 为 `tools/benchmark_ruoyi.py` 3 轮中位数），不含依赖下载、打包或测试框架自身编译时间；所有通过项目均先校验生成类文件来源与 `-Xverify:all`。
+
+| 开源项目 | 目标 / 源码数 | 编译产物与校验 | 测试 / 运行实测 | Rust 耗时 | `javac` 耗时 | 加速比 |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| **Spring Boot Core** (3.5.8) | `--release 17 --parameters` / 819 源码 | `1,129 / 1,129` 类 `-Xverify:all` 通过 | `SpringBootAudit` 全通过；离线可编译 466 测试文件 3,668 项：**3,201 成功 / 16 跳过 / 451 失败**（与 `javac 17` 的 3,201/451 完全一致） | 2.900 s | 7.020 s (`javac 17`) | **2.42×** |
+| **MyBatis 3** (3.6.1-SNAPSHOT) | `--release 11 --parameters` / 393 源码 | `433 / 433` 类 `-Xverify:all` 通过 | 1,020 个测试类针对 Rust 产物编译通过；离线 JUnit 5（排除 `TestcontainersTests,RequireIllegalAccess`）：**2,024 / 2,024** 通过，0 失败（19 跳过） | 1.312 s | 3.071 s (`javac 17`) | **2.34×** |
+| **Google Gson** (2.13.2) | `--release 8` / 84 源码 | 209 个 class `-Xverify:all` 通过 | 117 个官方单元测试类：**4,541** 项运行、**0 失败**（18 忽略、2 assumption 跳过） | 0.425 s | 1.225 s (`javac 8`) | **2.88×** |
+| **Spring PetClinic** (Boot 4.2.0) | `--release 17 --parameters` / 30 源码 | `25 / 25` 类 `-Xverify:all` 通过 | Embedded Tomcat + Hibernate + H2 Live **7 / 7 HTTP 端点**通过；17 个本地 JUnit 5 文件（排除 Docker 测试）**79 / 79** 通过 | 0.251 s | 1.278 s (`javac 17`) | **5.09×** |
+| **RuoYi 若依** (6 模块, Java 8) | `--release 8` / 271 源码 | `301 / 301` 类 `-Xverify:all` 通过 | 203 行启动/反射/注解运行输出与 `javac` 完全一致 | 0.977 s | 3.173 s (`javac 21`) | **3.25×** |
+| **RuoYi 若依** (6 模块, Java 21) | `--release 21` / 271 源码 | `300 / 300` 类 `-Xverify:all` 通过 | 203 行启动/反射/注解运行输出与 `javac` 完全一致 | 0.967 s | 3.623 s (`javac 21`) | **3.75×** |
+
+补充说明：
+- **Spring Boot 字节码与元数据对照**（`javac 17` 1,133 类 vs Rust 1,129 类）：差异为 4 个 `javac` 的枚举 `switch` 合成 `$1` 内部类；`Code` 属性存在性在 7,113 个公共非 Lambda 方法中 100% 一致，异常表条目数在 6,709 / 7,113 个方法中精确匹配，`generics` 元数据仅余 7 处匿名类构造器签名差异。
+- **MyBatis 3 测试编译说明**：MyBatis 3 主源码为 `--release 11 --parameters`，其 `src/test/java` 使用了 `record`、文本块与 `instanceof` 模式匹配，测试类使用 JDK 21 `--release 21` 编译并在 JDK 21 `-Xverify:all` 下直接加载运行 Rust 编译的 433 个主类。
+- **最新全量回归门禁**（`id-v30-full-gate`）：129 个本地测试集共 **695 项全通过、0 失败**，`tools` 单元测试 0 失败；OpenJDK 21 `javac` 上游集合共 **1,295 项严格通过、896 项仅结果一致、1,542 项未适配、0 失败、0 超时、0 未执行**（`all_javac_cases_passed = false`，仍非全面 `javac` 替代品）。
+- **尚在攻关的其它大型项目边界**：实测 **Apache Commons Lang**（267 源码）与 **Netty Common**（223 源码）已验证并顺带修复了 `@Annotation final` 局部变量、`for` 三元初始化识别与独立 UTF-16 代理字面量 `'\uD800'`；两者目前在条件表达式中方法引用目标推断、静态常量 `MethodHandle.invokeExact()` 多态签名及个别无界泛型转换等特性上仍报错未全量编过，记录为后续兼容性重点。
+
 ## 当前正确性状态（2026-12-05）
 
 兼容性任务仍在持续进行，尚未严格通过全部 testcase。[最新完整全量报告](results/openjdk-current.html) 使用冻结二进制 `0cfc2653…`：**1,225 项严格通过、910 项仅结果一致，零失败、零参考不兼容、零超时**，另有 **1,598 项未适配**。总清单 3,733 项，2,135 项已适配用例均已实际运行。诊断输出比较按固定 jtreg 7.2+1 源码及真实 Java BufferedReader 验证。仅结果一致和未适配仍有 2,508 项，完整待办保存在 [严格通过待办](results/openjdk-backlog.json)；[结果失败清单](results/openjdk-remaining.txt) 为空不代表整套任务完成。

@@ -167,21 +167,24 @@ pub(crate) fn is_foreach(p: &Parser) -> bool {
     use JavaSyntaxKind::*;
     let mut la = p.lookahead();
     let mut depth = 1usize;
+    let mut saw_colon = false;
     while la.kind() != Error {
         match la.kind() {
-            LParen => depth += 1,
+            LParen | LBrack | LBrace => depth += 1,
             RParen => {
                 depth -= 1;
                 if depth == 0 {
-                    return false;
+                    return saw_colon;
                 }
             }
-            Colon if depth == 1 => return true,
+            RBrack | RBrace => depth = depth.saturating_sub(1).max(1),
+            Colon if depth == 1 => saw_colon = true,
+            Semi if depth == 1 => return false,
             _ => {}
         }
         la.advance();
     }
-    false
+    saw_colon
 }
 
 pub(crate) fn for_each(p: &mut Parser) {
@@ -516,8 +519,16 @@ pub(crate) fn is_local_var_decl(p: &Parser) -> bool {
         IntKw, LongKw, ShortKw, ByteKw, CharKw, FloatKw, DoubleKw, BooleanKw, VoidKw,
     ];
     let mut la = p.lookahead();
-    while la.eat(FinalKw) {}
-    la.skip_annotations();
+    loop {
+        if la.eat(FinalKw) {
+            continue;
+        }
+        let before = la.position();
+        la.skip_annotations();
+        if la.position() == before {
+            break;
+        }
+    }
     if la.at_any(&primitives) {
         return true;
     }

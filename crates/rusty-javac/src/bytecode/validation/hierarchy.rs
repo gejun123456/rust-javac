@@ -691,11 +691,18 @@ fn validate_overrides(
                     )
                     .with_code("B0106"));
                 }
-                let parent_return = catalog.overriding_method_return(
+                let mut parent_return = catalog.overriding_method_return(
                     &parent_m,
                     &type_decl.declared_ty(),
                     &method.signature.type_params,
                 );
+                if method.signature.type_params.is_empty()
+                    && !catalog
+                        .function_type_parameters(&type_decl.declared_ty(), &parent_m)
+                        .is_empty()
+                {
+                    parent_return = parent_return.erasure();
+                }
                 if !compatible_return(&method.signature.return_type, &parent_return, catalog) {
                     return Err(BytecodeError::at_line(
                         format!(
@@ -899,9 +906,32 @@ fn validate_overrides(
     Ok(())
 }
 
+fn canonical_wildcard(ty: Ty) -> Ty {
+    match ty {
+        Ty::Wildcard(Some(bound)) => {
+            let bound = canonical_wildcard(*bound);
+            if bound == Ty::object() {
+                Ty::Wildcard(None)
+            } else {
+                Ty::Wildcard(Some(Box::new(bound)))
+            }
+        }
+        Ty::WildcardSuper(bound) => Ty::WildcardSuper(Box::new(canonical_wildcard(*bound))),
+        Ty::Applied(name, args) => Ty::Applied(name, args.into_iter().map(canonical_wildcard).collect()),
+        Ty::Enclosed(outer, member) => Ty::Enclosed(
+            Box::new(canonical_wildcard(*outer)),
+            Box::new(canonical_wildcard(*member)),
+        ),
+        Ty::Array(elem) => Ty::Array(Box::new(canonical_wildcard(*elem))),
+        Ty::TypeVar(id, bounds) => Ty::TypeVar(id, bounds.into_iter().map(canonical_wildcard).collect()),
+        Ty::Intersection(bounds) => Ty::Intersection(bounds.into_iter().map(canonical_wildcard).collect()),
+        other => other,
+    }
+}
+
 fn normalize_method_params(params: &[Ty], tp_names: &[crate::ty::TypeVariableId]) -> Vec<Ty> {
     if tp_names.is_empty() {
-        return params.to_vec();
+        return params.iter().cloned().map(canonical_wildcard).collect();
     }
     let rename: HashMap<crate::ty::TypeVariableId, Ty> = tp_names
         .iter()
@@ -915,7 +945,7 @@ fn normalize_method_params(params: &[Ty], tp_names: &[crate::ty::TypeVariableId]
         .collect();
     params
         .iter()
-        .map(|ty| crate::ty::generic::substitute(ty, &rename))
+        .map(|ty| canonical_wildcard(crate::ty::generic::substitute(ty, &rename)))
         .collect()
 }
 

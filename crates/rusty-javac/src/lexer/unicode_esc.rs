@@ -58,8 +58,12 @@ pub(crate) fn translate_unicode(src: &str) -> UnicodeTranslation {
                         continue;
                     }
                     precise = false;
-                    push(&mut result, &mut raw_offsets, '\\', raw_start, i, false);
-                    trailing_slashes += 1;
+                    // Lone UTF-16 surrogates (0xD800..=0xDFFF) cannot be represented in UTF-8.
+                    // Keep them as `\uXXXX` so character/string scanning decodes the u16 code unit.
+                    for ch in format!("\\u{code:04X}").chars() {
+                        push(&mut result, &mut raw_offsets, ch, raw_start, i, false);
+                    }
+                    trailing_slashes = 0;
                     last_from_unicode = true;
                     continue;
                 }

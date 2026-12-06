@@ -112,3 +112,36 @@ public class LocalAnnotationProbe {
         21,
     );
 }
+
+#[test]
+fn annotated_final_locals_ternary_for_inits_and_surrogate_char_literals_execute() {
+    for version in [8, 21] {
+        check(
+            r#"
+import java.lang.annotation.*;
+@Retention(RetentionPolicy.SOURCE) @interface LocalTag {}
+public class LocalAnnotationProbe {
+    static boolean isSurrogateChar(char c) {
+        return c >= '\uD800' && c <= '\uDFFF';
+    }
+    public static void main(String[] args) {
+        @LocalTag
+        final String label = "ok";
+        @SuppressWarnings("rawtypes") final java.util.List list = java.util.Collections.singletonList(label);
+        int sum = 0;
+        int start = -3;
+        for (int i = start < 0 ? 0 : start; i < 4; i++) {
+            sum += i;
+        }
+        if (!"ok".equals(list.get(0)) || sum != 6 || !isSurrogateChar('\uD800') || !isSurrogateChar('\uDFFF') || isSurrogateChar('A')) {
+            throw new AssertionError();
+        }
+        System.out.println(label + "-" + sum + "-" + (int) '\uD800' + "-" + (int) '\uDFFF');
+    }
+}
+"#,
+            false,
+            version,
+        );
+    }
+}

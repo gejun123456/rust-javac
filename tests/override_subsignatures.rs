@@ -121,3 +121,40 @@ fn static_hiding_checks_return_types_access_and_throws() {
         check("class Parent{static Object value(){return null;}}public class OverrideSubsignature extends Parent{static String value(){return \"ok\";}public static void main(String[] args){System.out.println(value());}}", false, version);
     }
 }
+
+#[test]
+fn unbounded_wildcard_subsignatures_erased_generic_returns_and_enclosing_static_varargs_work() {
+    for version in [8, 21] {
+        check(r#"
+import java.util.*;
+public class OverrideSubsignature {
+    interface Box<T> {}
+    interface Handler<T> { void handle(Box<? extends T> item); }
+    static class ObjectHandler implements Handler<Object> {
+        @Override public void handle(Box<?> item) {}
+    }
+    interface GenericFetcher { <E> List<E> fetch(); }
+    static class ObjectFetcher implements GenericFetcher {
+        @Override public List<Object> fetch() { return Arrays.asList("ok"); }
+    }
+    static abstract class Base {
+        protected static <T> T invoke(Object first, Object... rest) {
+            return (T) Arrays.asList(first, rest.length);
+        }
+    }
+    static class Sub extends Base {
+        static class Nested {
+            List<?> zeroVarargs(Object x) { return invoke(x); }
+            List<?> oneVararg(Object x, Object y) { return invoke(x, y); }
+        }
+    }
+    public static void main(String[] args) {
+        new ObjectHandler().handle(null);
+        System.out.println(new ObjectFetcher().fetch());
+        Sub.Nested n = new Sub.Nested();
+        System.out.println(n.zeroVarargs("a") + "|" + n.oneVararg("b", "c"));
+    }
+}
+"#, false, version);
+    }
+}

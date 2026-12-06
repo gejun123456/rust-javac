@@ -76,7 +76,9 @@ fn string_escape_diagnostics(text: &str, kind: K, offset: usize) -> Option<Vec<L
         let escaped = pos + 1;
         let next = body[escaped..].chars().next()?;
         if next == '{' { return None; } // Java 21 string-template grammar.
-        if matches!(next, 'b' | 't' | 'n' | 'f' | 'r' | 's' | '\'' | '"' | '\\') {
+        if let Some((_, len)) = crate::lexer::character::parse_lone_surrogate_escape(&body[pos..]) {
+            pos += len;
+        } else if matches!(next, 'b' | 't' | 'n' | 'f' | 'r' | 's' | '\'' | '"' | '\\') {
             pos = escaped + next.len_utf8();
         } else if matches!(next, '0'..='7') {
             pos = escaped + 1;

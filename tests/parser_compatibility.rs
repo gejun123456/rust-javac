@@ -69,3 +69,21 @@ fn text_blocks_close_at_first_unescaped_triple_quote_and_preserve_following_toke
     assert_eq!(blocks[0].text, "\"\"\"\r\n\\\"\"\" inside\r\n\"\"\"");
     assert_eq!(blocks[1].text, "\"\"\"\nsecond\n\"\"\"");
 }
+
+#[test]
+fn annotated_final_local_decls_ternary_for_inits_and_lone_surrogate_chars_parse() {
+    parses(
+        r#"
+class C {
+    boolean f(int start, boolean cond, char c) {
+        @SuppressWarnings("unchecked")
+        final java.util.List<String> items = null;
+        for (int i = start < 0 ? 0 : start; i < 10; i++) {
+            if (cond) break;
+        }
+        return c >= '\uD800' && c <= '\uDFFF';
+    }
+}
+"#,
+    );
+}

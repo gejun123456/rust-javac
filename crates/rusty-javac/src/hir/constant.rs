@@ -166,7 +166,7 @@ pub fn evaluate(
             Expr::FloatLiteral(v) => V::Float(*v),
             Expr::DoubleLiteral(v) => V::Double(*v),
             Expr::BoolLiteral(v) => V::Boolean(*v),
-            Expr::CharLiteral(v) => V::Char(*v as u16),
+            Expr::CharLiteral(v) => V::Char(*v),
             Expr::StringLiteral(v) => V::String(v.to_string()),
             Expr::Ident(name) => resolve(None, name.as_str())?,
             Expr::FieldAccess { target, field } => {

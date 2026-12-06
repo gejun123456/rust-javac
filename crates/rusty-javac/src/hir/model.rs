@@ -414,7 +414,7 @@ pub enum Expr {
     FloatLiteral(f32),
     DoubleLiteral(f64),
     BoolLiteral(bool),
-    CharLiteral(char),
+    CharLiteral(u16),
     StringLiteral(Ustr),
     NullLiteral,
     This,
