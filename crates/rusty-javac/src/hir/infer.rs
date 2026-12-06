@@ -7,16 +7,20 @@ use ustr::Ustr;
 struct InvocationArgumentMemo {
     depth: usize,
     views: std::collections::HashMap<(usize, usize, ExprId), Ty>,
+    expr_types: std::collections::HashMap<(usize, usize, ExprId), Ty>,
 }
 thread_local! {
     static INVOCATION_ARGUMENTS: std::cell::RefCell<InvocationArgumentMemo> = Default::default();
 }
-struct InvocationArgumentQuery;
+pub(crate) struct InvocationArgumentQuery;
 impl InvocationArgumentQuery {
-    fn enter() -> Self {
+    pub(crate) fn enter() -> Self {
         INVOCATION_ARGUMENTS.with(|memo| {
             let mut memo = memo.borrow_mut();
-            if memo.depth == 0 { memo.views.clear(); }
+            if memo.depth == 0 {
+                memo.views.clear();
+                memo.expr_types.clear();
+            }
             memo.depth += 1;
         });
         Self
@@ -27,7 +31,10 @@ impl Drop for InvocationArgumentQuery {
         INVOCATION_ARGUMENTS.with(|memo| {
             let mut memo = memo.borrow_mut();
             memo.depth -= 1;
-            if memo.depth == 0 { memo.views.clear(); }
+            if memo.depth == 0 {
+                memo.views.clear();
+                memo.expr_types.clear();
+            }
         });
     }
 }
@@ -59,6 +66,9 @@ pub trait TypeEnvironment {
         None
     }
     fn cache_expr_ty(&self, _expr: ExprId, _ty: &Ty) {}
+    fn memoize_query_expr_ty(&self) -> bool {
+        false
+    }
     fn local_ty(&self, name: Ustr) -> Option<Ty>;
 
     fn field_ty(&self, name: Ustr) -> Option<Ty>;
@@ -88,12 +98,14 @@ pub trait TypeEnvironment {
 }
 
 pub fn expr_ty(env: &impl TypeEnvironment, body: &Body, expr_id: ExprId) -> Ty {
+    let _query = InvocationArgumentQuery::enter();
     let ty = uncaptured_expr_ty(env, body, expr_id);
     let ty = if ty.contains_deferred_invocation() { ty.standalone_type() } else { ty };
     env.capture_type(ty, std::sync::Arc::as_ptr(&body.capture_scope) as usize, expr_id)
 }
 
 pub(crate) fn invocation_argument_ty(env: &impl TypeEnvironment, body: &Body, mut expression: ExprId) -> Ty {
+    let _query = InvocationArgumentQuery::enter();
     while let Expr::Parens(inner) = body.exprs[expression] { expression = inner; }
     if needs_deferred_invocation(body, expression) {
         return cached_invocation_argument_ty(env, body, expression);
@@ -189,6 +201,12 @@ fn deferred_invocation_argument(env: &impl TypeEnvironment, body: &Body, express
     let lookup_arguments = original_arguments.as_deref().unwrap_or(&arguments);
     let reference = if let Some(owner) = target.and_then(|target| static_class_name(body, target)) {
         catalog.resolve_static_method(owner, method.as_str(), lookup_arguments)
+    } else if target.is_none() {
+        match catalog.lookup_unqualified_method(&receiver, method.as_str(), lookup_arguments) {
+            Ok(Some(method)) => Some(method),
+            Err(()) => return None,
+            Ok(None) => catalog.enclosing_method(&receiver.internal_name(), method.as_str(), lookup_arguments),
+        }
     } else {
         catalog.resolve_instance_method(&receiver, method.as_str(), lookup_arguments)
             .or_else(|| catalog.resolve_static_method(&receiver.internal_name(), method.as_str(), lookup_arguments))
@@ -405,12 +423,31 @@ fn uncaptured_expr_ty(env: &impl TypeEnvironment, body: &Body, expr_id: ExprId) 
     if let Some(ty) = body.expr_types.get(&expr_id) {
         return ty.clone();
     }
+    let query_key = env
+        .memoize_query_expr_ty()
+        .then_some((body as *const Body as usize, env as *const _ as usize, expr_id));
+    if let Some(key) = query_key
+        && let Some(ty) = INVOCATION_ARGUMENTS.with(|memo| {
+            let memo = memo.borrow();
+            (memo.depth > 0).then(|| memo.expr_types.get(&key).cloned()).flatten()
+        })
+    {
+        return ty;
+    }
     // Binary chains can contain hundreds of nodes. Do not reserve the large
     // general-expression match frame at each recursive operand.
     let ty = match &body.exprs[expr_id] {
         Expr::Binary { op, left, right } => binary_expr_ty(env, body, op, *left, *right),
         _ => uncached_expr_ty(env, body, expr_id),
     };
+    if let Some(key) = query_key {
+        INVOCATION_ARGUMENTS.with(|memo| {
+            let mut memo = memo.borrow_mut();
+            if memo.depth > 0 {
+                memo.expr_types.insert(key, ty.clone());
+            }
+        });
+    }
     env.cache_expr_ty(expr_id, &ty);
     ty
 }

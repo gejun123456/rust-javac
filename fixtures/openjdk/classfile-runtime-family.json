@@ -2,7 +2,7 @@
   "schema": 1,
   "upstream_commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
   "family": "jdk_classfile_reader_runtime",
-  "review": "Every target source is compiled by each compiler. Runtime reads those own classfiles and uses only JDK classfile readers and Assert; it invokes no compiler, processor, external process, or generated-source harness. The declared tools library is unused.",
+  "review": "Every target source, including each original main, is compiled by each compiler. Runtime reads those own classfiles and invokes only JDK classfile readers, ordinary runtime APIs and assertions; no compiler, processor, external process or generated-source harness. Any declared tools library is unused.",
   "cases": {
     "annotations/ApplicableAnnotationsOnRecords.java#1": {
       "source_sha256": "42541482939eb0f24502691c2ae48f49d52a16f822e95695aa30c74ba1e20701",
@@ -17,6 +17,90 @@
       "target_sources": {
         "annotations/ApplicableAnnotationsOnRecords.java": "42541482939eb0f24502691c2ae48f49d52a16f822e95695aa30c74ba1e20701"
       }
+    },
+    "8009170/RedundantByteCodeInArrayTest.java#1": {
+      "source_sha256": "19b169cb038e65f1b25f829a6e7afffe6a30bb3d8793fa24d887390e97dce13b",
+      "main": "RedundantByteCodeInArrayTest",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "8009170/RedundantByteCodeInArrayTest.java": "19b169cb038e65f1b25f829a6e7afffe6a30bb3d8793fa24d887390e97dce13b"
+      },
+      "review": "Reads own arrMethod Code.max_locals; asserts no more than four locals for array compound assignment."
+    },
+    "AnonymousClass/AnonymousClassFlags.java#1": {
+      "source_sha256": "8c7fa4d20416618bad7ce2ebb61348604c2548d36badfd9750783997577e12c7",
+      "main": "AnonymousClassFlags",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "AnonymousClass/AnonymousClassFlags.java": "8c7fa4d20416618bad7ce2ebb61348604c2548d36badfd9750783997577e12c7"
+      },
+      "review": "Reads own outer and six anonymous classfiles; asserts class and InnerClasses flags."
+    },
+    "defaultMethods/TestDefaultBody.java#1": {
+      "source_sha256": "507ceb74d9d6469e9b41da5f961e0cc5e37d6942afb975842f1e0be9eda8cb08",
+      "main": "TestDefaultBody",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "defaultMethods/TestDefaultBody.java": "507ceb74d9d6469e9b41da5f961e0cc5e37d6942afb975842f1e0be9eda8cb08"
+      },
+      "review": "Reads own nested interface; asserts non-abstract default method with Code and correct invokestatic owner/name/descriptor."
+    },
+    "defaultMethods/TestNoBridgeOnDefaults.java#1": {
+      "source_sha256": "76dfa488b5b1cf60c62acce41a3cdb0637a81419c0dca2fa01d9e82945a8a7e7",
+      "main": "TestNoBridgeOnDefaults",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "defaultMethods/TestNoBridgeOnDefaults.java": "76dfa488b5b1cf60c62acce41a3cdb0637a81419c0dca2fa01d9e82945a8a7e7"
+      },
+      "review": "Reads own nested abstract B and D classfiles; asserts no declared m bridge methods."
+    },
+    "linenumbers/NestedLineNumberTest.java#1": {
+      "source_sha256": "bd32b535b341a19062f30c1b1f0207c0b0405b58c88a42d3909dfefab4d8e361",
+      "main": "NestedLineNumberTest",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "linenumbers/NestedLineNumberTest.java": "bd32b535b341a19062f30c1b1f0207c0b0405b58c88a42d3909dfefab4d8e361"
+      },
+      "review": "Reads own nested Test constructor LineNumberTable; asserts its only entry points to declaration line 54."
+    },
+    "linenumbers/NullCheckLineNumberTest.java#1": {
+      "source_sha256": "94f5607457d00e9491f183dce5d10fa31a3f103d5e4143a02027ca148ba62dfc",
+      "main": "NullCheckLineNumberTest",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "linenumbers/NullCheckLineNumberTest.java": "94f5607457d00e9491f183dce5d10fa31a3f103d5e4143a02027ca148ba62dfc"
+      },
+      "review": "Reads own nested Test constructor LineNumberTable and executes its bound method references; asserts exact table and original NPE stack line 34."
+    },
+    "multicatch/Pos05.java#1": {
+      "source_sha256": "45746b0b177b4ae5c0412a5b245533662c6a09061f35a032186b1110ee4de51c",
+      "main": "Pos05",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "multicatch/Pos05.java": "45746b0b177b4ae5c0412a5b245533662c6a09061f35a032186b1110ee4de51c"
+      },
+      "review": "Reads own nested Pos05sub test Code exception table; asserts three entries with identical handler/range."
     }
   }
 }

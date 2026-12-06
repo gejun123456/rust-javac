@@ -145,6 +145,7 @@ pub(super) fn lower_record_decl(
 
     Ok(TypeDecl {
         id: HirId(0),
+        source_line: Some(source_line(record.syntax())),
         name: Ustr::from(&internal_name),
         kind: TypeDeclKind::Record,
         access_flags: access_flags | crate::classfile::ACC_FINAL,
@@ -203,10 +204,12 @@ fn lower_record_components(
             if component.children_with_tokens().filter_map(|node| node.into_token())
                 .any(|token| token.kind() == JavaSyntaxKind::Ellipsis)
             { ty = Ty::Array(Box::new(ty)); }
+            let generic_signature = needs_generic_signature(&ty)
+                .then(|| super::signature::ty_signature(&ty));
             Ok(RecordComponentDecl {
                 name: Ustr::from(name.text()),
                 ty,
-                generic_signature: None,
+                generic_signature,
                 annotations,
                 implicit_accessor: false,
                 implicit_constructor: false,
@@ -311,6 +314,19 @@ fn record_constructor(
         Ty::Void,
     );
 
+    let generic_signature = components
+        .iter()
+        .any(|component| component.generic_signature.is_some())
+        .then(|| {
+            format!(
+                "({})V",
+                components
+                    .iter()
+                    .map(|component| super::signature::ty_signature(&component.ty))
+                    .collect::<String>()
+            )
+        });
+
     Ok(MethodDecl {
         annotations: Vec::new(),
         annotation_default: None,
@@ -320,7 +336,8 @@ fn record_constructor(
         signature,
         access_flags,
         source_line: Some(source_line(record)),
-        generic_signature: None,
+        end_line: None,
+        generic_signature,
         throws: Vec::new(),
         body: body_builder.body,
         root_block: Some(Block { stmts }),
@@ -405,6 +422,7 @@ fn record_object_methods(existing: &[MethodDecl]) -> Vec<MethodDecl> {
         signature: MethodSig::new(Ustr::from(name), params, result),
         access_flags: crate::classfile::ACC_PUBLIC | crate::classfile::ACC_FINAL,
         source_line: None,
+        end_line: None,
         generic_signature: None,
         throws: Vec::new(),
         body: Body::default(),
@@ -449,10 +467,22 @@ fn record_accessor(component: &RecordComponentDecl, id: u32) -> MethodDecl {
         signature: MethodSig::new(component.name, Vec::new(), component.ty.clone()),
         access_flags: crate::classfile::ACC_PUBLIC,
         source_line: Some(1),
-        generic_signature: None,
+        end_line: None,
+        generic_signature: component.generic_signature.as_ref().map(|sig| format!("(){sig}")),
         throws: Vec::new(),
         body,
         root_block: Some(Block { stmts: vec![stmt] }),
         constructor_call: None,
+    }
+}
+
+fn needs_generic_signature(ty: &Ty) -> bool {
+    match ty {
+        Ty::TypeVar(..) | Ty::Applied(..) | Ty::Wildcard(_) | Ty::WildcardSuper(_) => true,
+        Ty::Array(inner) => needs_generic_signature(inner),
+        Ty::Enclosed(outer, member) => {
+            needs_generic_signature(outer) || needs_generic_signature(member)
+        }
+        _ => false,
     }
 }

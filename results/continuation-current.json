@@ -1,5 +1,5 @@
 {
-  "status": "in_progress",
+  "status": "paused",
   "objective": "Complete every pinned OpenJDK javac testcase without modifying upstream tests or treating unrun/unsupported/outcome-only cases as full passes.",
   "driver_sha256": "9a11f9b2c9bd089cb00743696fbb093c444501fbe4ec4d6e4c11caea05f8c5aa",
   "latest_complete_full_baseline": {
@@ -1378,5 +1378,14 @@
     "v21": "both original unchanged strictly pass in separate raw reports D:/codex-javac-results/v21-original-*",
     "native_exception_and_neighbor_guard": "target/receiver-lambda-input-guard-final.log 4+3 passed; precise captured provisional lambda dependency guard retained",
     "mandatory_original_policy_count": 15
+  },
+  "pause": {
+    "utc": "2026-12-05T16:06:11.473317+00:00",
+    "requested_by": "user",
+    "resume_notes": "results/PAUSE-2026-12-06.md",
+    "full_gate_report": "D:\\codex-javac-results\\id-v23-full-gate\\report.json",
+    "latest_focused_report": "D:/codex-javac-results/id-v24-bounded-reference-followup/report.json",
+    "latest_focused_status": "passed",
+    "all_testcases_passed": false
   }
 }

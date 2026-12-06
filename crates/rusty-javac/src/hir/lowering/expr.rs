@@ -23,7 +23,7 @@ pub(super) struct BodyBuilder {
     direct_local_class_scopes: Vec<HashSet<Ustr>>,
     pub(super) inherited_constants: HashMap<Ustr, crate::hir::constant::ConstantValue>,
     active_lambda_params: Vec<Ustr>,
-    refining_lambda_target: bool,
+    refining_lambdas: HashSet<ExprId>,
     diamond_creations: HashSet<ExprId>,
     lambda_expression_owners: HashMap<ExprId, ExprId>,
     pattern_names: HashSet<Ustr>,
@@ -328,22 +328,26 @@ impl BodyBuilder {
         }
         for _ in 0..=self.body.exprs.len() {
             let before = (self.lambda_targets_snapshot(), self.body.expr_types.clone());
-            let mut targets = self.known_lambda_targets();
-            if let Some(root) = root {
-                for stmt in &root.stmts {
-                    self.collect_lambda_targets(
-                        &self.body.stmts[*stmt],
-                        method_return_ty,
-                        &mut targets,
-                    );
+            let mut targets = {
+                let _query = infer::InvocationArgumentQuery::enter();
+                let mut targets = self.known_lambda_targets();
+                if let Some(root) = root {
+                    for stmt in &root.stmts {
+                        self.collect_lambda_targets(
+                            &self.body.stmts[*stmt],
+                            method_return_ty,
+                            &mut targets,
+                        );
+                    }
                 }
-            }
-            for (id, _) in self.body.exprs.iter() {
-                if !self.lambda_expression_owners.contains_key(&id) {
-                    self.collect_expr_lambda_targets(id, &mut targets);
+                for (id, _) in self.body.exprs.iter() {
+                    if !self.lambda_expression_owners.contains_key(&id) {
+                        self.collect_expr_lambda_targets(id, &mut targets);
+                    }
                 }
-            }
-            for (id, ty) in targets {
+                dedup_lambda_targets(targets)
+            };
+            for (id, ty) in targets.drain(..) {
                 self.apply_lambda_target(id, ty);
             }
             if before.0 == self.lambda_targets_snapshot() && before.1 == self.body.expr_types {
@@ -387,13 +391,17 @@ impl BodyBuilder {
         }
         for _ in 0..=self.body.exprs.len() {
             let before = (self.lambda_targets_snapshot(), self.body.expr_types.clone());
-            let mut targets = self.known_lambda_targets();
-            self.push_lambda_target(expr_id, target_ty, &mut targets);
-            for (id, _) in self.body.exprs.iter() {
-                if !self.lambda_expression_owners.contains_key(&id) {
-                    self.collect_expr_lambda_targets(id, &mut targets);
+            let targets = {
+                let _query = infer::InvocationArgumentQuery::enter();
+                let mut targets = self.known_lambda_targets();
+                self.push_lambda_target(expr_id, target_ty, &mut targets);
+                for (id, _) in self.body.exprs.iter() {
+                    if !self.lambda_expression_owners.contains_key(&id) {
+                        self.collect_expr_lambda_targets(id, &mut targets);
+                    }
                 }
-            }
+                dedup_lambda_targets(targets)
+            };
             for (id, ty) in targets {
                 self.apply_lambda_target(id, ty);
             }
@@ -493,11 +501,36 @@ impl BodyBuilder {
 
     #[inline(never)]
     fn reference_inputs_became_proper(&self, current: &Ty, previous: &Ty) -> bool {
+        // A provisional raw input can later acquire its type arguments from
+        // another pertinent input. This refines an already selected target;
+        // the reference itself remains inexact during applicability.
+        fn parameterized_raw(current: &Ty, previous: &Ty, catalog: &crate::call_resolver::ClassCatalog) -> bool {
+            match (current, previous) {
+                (Ty::Applied(owner, args), Ty::Class(old)) => owner == old && !args.is_empty()
+                    && !catalog.class_type_parameters(old).is_empty(),
+                (Ty::Array(current), Ty::Array(old)) => parameterized_raw(current, old, catalog),
+                (Ty::Enclosed(outer, member), Ty::Enclosed(old_outer, old_member)) =>
+                    parameterized_raw(outer, old_outer, catalog) || parameterized_raw(member, old_member, catalog),
+                _ => false,
+            }
+        }
         self.type_resolver.catalog.functional_method_for_type(current)
             .zip(self.type_resolver.catalog.functional_method_for_type(previous))
             .is_some_and(|(current, old)| current.params.len() == old.params.len()
                 && current.params.iter().all(|ty| !self.contains_open_call_variable(ty))
-                && old.params.iter().any(|ty| self.contains_open_call_variable(ty)))
+                && (old.params.iter().any(|ty| self.contains_open_call_variable(ty))
+                    || current.params.iter().zip(&old.params).any(|(current, old)|
+                        parameterized_raw(current, old, &self.type_resolver.catalog))))
+    }
+
+    fn contains_raw_generic_type(&self, ty: &Ty) -> bool {
+        match ty {
+            Ty::Class(name) => !self.type_resolver.catalog.class_type_parameters(name.as_str()).is_empty(),
+            Ty::Enclosed(outer, member) => self.contains_raw_generic_type(outer) || self.contains_raw_generic_type(member),
+            Ty::Applied(_, args) | Ty::Intersection(args) => args.iter().any(|arg| self.contains_raw_generic_type(arg)),
+            Ty::Array(inner) | Ty::Wildcard(Some(inner)) | Ty::WildcardSuper(inner) => self.contains_raw_generic_type(inner),
+            _ => false,
+        }
     }
 
     fn apply_lambda_target(&mut self, expr_id: ExprId, ty: Ty) {
@@ -534,7 +567,6 @@ impl BodyBuilder {
         // the selected target; no reference signature participates in lookup.
         let proper_reference_inputs = if self.contains_open_call_variable(&ty)
             && let Expr::Lambda { reference: Some(_), target_ty: Some(previous), .. } = &self.body.exprs[expr_id]
-            && self.contains_open_call_variable(previous)
         { self.reference_inputs_became_proper(&ty, previous) } else { false };
         // An inferred lambda parameter follows the selected invocation's
         // proper input, even if an earlier inference round provisionally used
@@ -633,6 +665,38 @@ impl BodyBuilder {
             }
         }
         self.refine_lambda_target(expr_id);
+        self.refresh_lambda_this_capture(expr_id);
+    }
+
+    fn refresh_lambda_this_capture(&mut self, expr_id: ExprId) {
+        let Expr::Lambda {
+            params,
+            body,
+            captured_locals,
+            captures_this: true,
+            reference: None,
+            ..
+        } = self.body.exprs[expr_id].clone()
+        else {
+            return;
+        };
+        let mut enclosing_locals = self
+            .local_scopes
+            .iter()
+            .flat_map(|scope| scope.iter().map(|(name, ty)| (*name, ty.clone())))
+            .collect::<HashMap<_, _>>();
+        for capture in &captured_locals {
+            enclosing_locals.insert(capture.source_name.unwrap_or(capture.name), capture.ty.clone());
+        }
+        self.enter_scope();
+        for param in &params {
+            self.define_local(param.name, param.ty.clone().unwrap_or_else(Ty::object));
+        }
+        let (_, captures_this) = self.collect_lambda_captures(&body, &params, &enclosing_locals);
+        self.exit_scope();
+        if let Expr::Lambda { captures_this: flag, .. } = &mut self.body.exprs[expr_id] {
+            *flag = captures_this;
+        }
     }
 
     fn apply_anonymous_diamond_target(&mut self, expr_id: ExprId, target: &Ty) -> bool {
@@ -685,8 +749,9 @@ impl BodyBuilder {
         else {
             return;
         };
-        let was_refining = self.refining_lambda_target;
-        self.refining_lambda_target = true;
+        if !self.refining_lambdas.insert(id) {
+            return;
+        }
         let mut bindings = HashMap::new();
         for (param, expected) in params.iter().zip(&sam.params) {
             if param.explicit_ty
@@ -702,8 +767,9 @@ impl BodyBuilder {
         for param in params {
             self.define_local(param.name, param.ty.unwrap_or_else(Ty::object));
         }
-        let mut nested_targets = Vec::new();
-        if !was_refining {
+        let nested_targets = {
+            let _query = infer::InvocationArgumentQuery::enter();
+            let mut nested_targets = Vec::new();
             match &body {
                 LambdaBody::Expr(expr) => {
                     self.push_lambda_target(*expr, &sam.return_ty, &mut nested_targets);
@@ -726,7 +792,8 @@ impl BodyBuilder {
                     self.collect_expr_lambda_targets(expression, &mut nested_targets);
                 }
             }
-        }
+            dedup_lambda_targets(nested_targets)
+        };
         for (nested, ty) in nested_targets {
             if nested != id {
                 self.apply_lambda_target(nested, ty);
@@ -806,20 +873,25 @@ impl BodyBuilder {
             // An outer result variable is still a constraint to solve. It
             // cannot replace the referenced invocation's actual input-derived
             // result before that result has constrained the outer variable.
+            let result_target = match &sam.return_ty {
+                Ty::TypeVar(_, bounds) => bounds.first().unwrap_or(&sam.return_ty),
+                target => target,
+            };
+            // A variable with a proper declared bound still supplies useful
+            // context, e.g. Supplier<M> with M extends Node<String, Integer>.
+            let proper_result_bound = matches!(sam.return_ty, Ty::TypeVar(..))
+                && *result_target != Ty::object()
+                && !self.contains_open_call_variable(result_target);
             if reference.is_some()
-                && !self.contains_open_call_variable(&sam.return_ty)
+                && (!self.contains_open_call_variable(&sam.return_ty) || proper_result_bound)
                 && let Expr::MethodCall { target, method, args } = &self.body.exprs[inner]
             {
                 let arguments = args.iter().map(|argument| self.invocation_arg_ty(*argument)).collect::<Vec<_>>();
                 if let Some(method) = self.resolve_call_ref(*target, *method, &arguments) {
                     let receiver = target.map(|target| self.expr_ty(target))
                         .unwrap_or_else(|| self.type_resolver.current_class_ty());
-                    let target = match &sam.return_ty {
-                        Ty::TypeVar(_, bounds) => bounds.first().unwrap_or(&sam.return_ty),
-                        target => target,
-                    };
                     if let Some(inferred) = self.type_resolver.catalog.method_return_for_target_with_scope(
-                        &method, &receiver, &arguments, target, None, &self.body.declared_type_variables,
+                        &method, &receiver, &arguments, result_target, None, &self.body.declared_type_variables,
                     ) { ty = inferred; }
                 }
             }
@@ -835,7 +907,9 @@ impl BodyBuilder {
         }
         self.exit_scope();
         if consistent && let Some(result) = result {
-            crate::ty::generic::bind(&sam.return_ty, &result, &mut bindings);
+            // Result constraints use the actual supertype application, e.g.
+            // Set<Entry<K,V>> contributes Entry<K,V> to Iterable<E>.
+            self.type_resolver.catalog.bind_type_args(&sam.return_ty, &result, &mut bindings);
         }
         bindings.retain(|name, _| !self.type_resolver.is_declared_type_variable(*name)
             && !Ty::TypeVar(*name, vec![]).is_capture());
@@ -843,7 +917,7 @@ impl BodyBuilder {
         if let Expr::Lambda { target_ty, .. } = &mut self.body.exprs[id] {
             *target_ty = Some(inferred);
         }
-        self.refining_lambda_target = was_refining;
+        self.refining_lambdas.remove(&id);
     }
 
     fn refresh_lambda_captures(&mut self, expr_id: ExprId) {
@@ -1166,9 +1240,30 @@ impl BodyBuilder {
                 method,
                 args,
             } => {
+                // Provisional raw/open targets of sibling inexact references are
+                // not settled evidence for this invocation's variables, while
+                // settled witnesses with proper inputs and results remain visible.
                 let arg_types = args
                     .iter()
-                    .map(|arg| self.invocation_arg_ty(*arg))
+                    .map(|arg| {
+                        let expression = self.unwrap_parens(*arg);
+                        if let Expr::Lambda { reference: Some(reference), params, target_ty: Some(ty), .. } = &self.body.exprs[expression]
+                            && self.reference_signature(reference, params.len()).is_none()
+                            && (self.contains_open_call_variable(ty)
+                                || self.type_resolver.catalog.functional_method_for_type(ty).is_some_and(|sam| {
+                                    sam.params.iter().any(|param| self.contains_raw_generic_type(param))
+                                }))
+                        {
+                            Ty::MethodReference(
+                                self.reference_exact(reference),
+                                self.reference_returns_void(reference),
+                                self.reference_arity(reference),
+                                self.reference_returns_primitive(reference),
+                            )
+                        } else {
+                            self.invocation_arg_ty(*arg)
+                        }
+                    })
                     .collect::<Vec<_>>();
                 let deferred_inputs = args.iter().any(|arg| self.unresolved_lambda_call(*arg));
                 if let Some(reference) = self.resolve_call_ref(*target, *method, &arg_types)
@@ -1239,41 +1334,22 @@ impl BodyBuilder {
                 )
             }
         } else {
-            self.type_resolver
-                .resolve_instance_method(
-                    &self.type_resolver.current_class_ty(),
-                    method.as_str(),
-                    arg_types,
-                )
-                .or_else(|| {
-                    self.type_resolver.resolve_static_method(
-                        &self.type_resolver.current_class_ty().internal_name(),
-                        method.as_str(),
-                        arg_types,
-                    )
-                })
-                .or_else(|| {
-                    self.enclosing_static_owner.and_then(|enclosing| {
-                        self.type_resolver
-                            .resolve_static_method(enclosing.as_str(), method.as_str(), arg_types)
-                            .or_else(|| {
-                                self.type_resolver.resolve_instance_method(
-                                    &Ty::Class(enclosing),
-                                    method.as_str(),
-                                    arg_types,
-                                )
-                            })
-                    })
-                })
-                .or_else(|| {
-                    self.type_resolver.current_class_name().and_then(|owner| {
-                        self.type_resolver.catalog.enclosing_method(
-                            owner,
-                            method.as_str(),
-                            arg_types,
-                        )
-                    })
-                })
+            let owner = self.type_resolver.current_class_ty();
+            match self.type_resolver.catalog.lookup_unqualified_method(&owner, method.as_str(), arg_types) {
+                Ok(Some(reference)) => return Some(reference),
+                Err(()) => return None,
+                Ok(None) => {}
+            }
+            if let Some(enclosing) = self.enclosing_static_owner {
+                match self.type_resolver.catalog.lookup_unqualified_method(&Ty::Class(enclosing), method.as_str(), arg_types) {
+                    Ok(Some(reference)) => return Some(reference),
+                    Err(()) => return None,
+                    Ok(None) => {}
+                }
+            }
+            self.type_resolver.current_class_name().and_then(|owner| {
+                self.type_resolver.catalog.enclosing_method(owner, method.as_str(), arg_types)
+            })
         }
     }
 
@@ -1968,6 +2044,7 @@ impl BodyBuilder {
 }
 
 impl TypeEnvironment for BodyBuilder {
+    fn memoize_query_expr_ty(&self) -> bool { true }
     fn class_catalog(&self) -> Option<&crate::call_resolver::ClassCatalog> { Some(&self.type_resolver.catalog) }
     fn refine_call(&self, receiver: Option<&Ty>, static_call: bool, name: &str, arguments: &[Ty], originals: &[Ty], result: Ty) -> Ty {
         self.type_resolver.catalog.refine_call_return(self.type_resolver.current_class_name().unwrap_or(""), receiver, static_call, name, arguments, originals, result)
@@ -2086,41 +2163,7 @@ impl TypeEnvironment for BodyBuilder {
         (arities.len() == 1).then(|| *arities.iter().next().unwrap())
     }
     fn reference_exact(&self, reference: &LambdaReference) -> bool {
-        let catalog = &self.type_resolver.catalog;
-        let methods = match reference {
-            LambdaReference::TypeMethod { owner, method } => {
-                catalog.methods_in_hierarchy(&owner.internal_name(), method.as_str())
-            }
-            LambdaReference::BoundMethod {
-                receiver, method, ..
-            } => catalog
-                .methods_in_hierarchy(&self.expr_ty(*receiver).internal_name(), method.as_str()),
-            LambdaReference::Constructor(ty) => catalog
-                .declared_methods(&ty.internal_name())
-                .into_iter()
-                .filter(|method| method.name == "<init>")
-                .collect(),
-            LambdaReference::ArrayConstructor(_) => return true,
-        };
-        let mut descriptors = HashSet::new();
-        for method in methods {
-            if method.access_flags & 0x0040 != 0 {
-                continue;
-            }
-            if method.is_varargs {
-                return false;
-            }
-            descriptors.insert(
-                method
-                    .descriptor
-                    .split(')')
-                    .next()
-                    .unwrap_or(&method.descriptor)
-                    .to_owned(),
-            );
-        }
-        descriptors.len() == 1
-            || (descriptors.is_empty() && matches!(reference, LambdaReference::Constructor(_)))
+        infer::reference_signature(self, &self.body, reference, None).is_some()
     }
     fn local_ty(&self, name: Ustr) -> Option<Ty> {
         BodyBuilder::local_ty(self, name)
@@ -2191,27 +2234,15 @@ impl TypeEnvironment for BodyBuilder {
 
     fn resolve_current_method(&self, name: Ustr, args: &[Ty]) -> Option<Ty> {
         let owner = self.type_resolver.current_class_ty();
-        self.type_resolver
-            .resolve_instance_method(&owner, name.as_str(), args)
-            .or_else(|| {
-                self.type_resolver.resolve_static_method(
-                    &owner.internal_name(),
-                    name.as_str(),
-                    args,
-                )
-            })
-            .or_else(|| {
-                self.type_resolver
-                    .resolve_imported_static_method(name.as_str(), args)
-            })
-            .or_else(|| {
-                self.type_resolver.current_class_name().and_then(|owner| {
-                    self.type_resolver
-                        .catalog
-                        .enclosing_method(owner, name.as_str(), args)
-                })
-            })
-            .map(|method| method.return_ty)
+        match self.type_resolver.catalog.lookup_unqualified_method(&owner, name.as_str(), args) {
+            Ok(Some(method)) => return Some(method.return_ty),
+            Err(()) => return None,
+            Ok(None) => {}
+        }
+        self.type_resolver.resolve_imported_static_method(name.as_str(), args)
+            .or_else(|| self.type_resolver.current_class_name().and_then(|owner| {
+                self.type_resolver.catalog.enclosing_method(owner, name.as_str(), args)
+            })).map(|method| method.return_ty)
     }
 
     fn this_ty(&self) -> Ty {
@@ -2453,6 +2484,7 @@ impl ExprLowerer<'_, '_> {
     }
 
     fn parse_postfix(&mut self) -> LowerResult<ExprId> {
+        let mut reference_line = self.peek().map(|token| token.line);
         let mut expr = self.parse_primary()?;
 
         loop {
@@ -2543,7 +2575,7 @@ impl ExprLowerer<'_, '_> {
                     self.body
                         .collect_lambda_captures(&lambda_body, &[], &enclosing_locals);
                 captured_locals.extend(capture.iter().cloned());
-                return Ok(self.body.alloc_expr(Expr::Lambda {
+                let reference = self.body.alloc_expr(Expr::Lambda {
                     params: Vec::new(),
                     body: lambda_body,
                     target_ty: None,
@@ -2554,9 +2586,12 @@ impl ExprLowerer<'_, '_> {
                         method,
                         capture,
                     }),
-                }));
+                });
+                if let Some(line) = reference_line { self.body.body.expr_lines.insert(reference, line); }
+                return Ok(reference);
             }
             if self.eat(JavaSyntaxKind::LBrack) {
+                reference_line = Some(self.tokens[self.pos - 1].line);
                 let index = self.parse_expr()?;
                 self.expect(JavaSyntaxKind::RBrack)?;
                 expr = self
@@ -2566,6 +2601,7 @@ impl ExprLowerer<'_, '_> {
             }
 
             if self.eat(JavaSyntaxKind::Dot) {
+                let selection_line = self.tokens[self.pos - 1].line;
                 self.body.freeze_invocation_receiver(expr);
                 let type_arguments = self.parse_type_arguments()?;
                 if self.eat(JavaSyntaxKind::ThisKw) {
@@ -2712,6 +2748,9 @@ impl ExprLowerer<'_, '_> {
                         field: name,
                     })
                 };
+                reference_line = Some(if matches!(self.body.body.exprs[expr], Expr::MethodCall { .. }) {
+                    line
+                } else { selection_line });
                 self.body.body.expr_lines.insert(expr, line);
                 self.body.with_explicit_type_arguments(expr, type_arguments);
                 continue;
@@ -2731,6 +2770,7 @@ impl ExprLowerer<'_, '_> {
                     .cloned()
                     .unwrap_or_default();
                 expr = self.finish_direct_call(expr, args)?;
+                reference_line = Some(line);
                 self.body.body.expr_lines.insert(expr, line);
                 self.body.with_explicit_type_arguments(expr, type_arguments);
                 continue;
@@ -4186,6 +4226,7 @@ impl BodyBuilder {
         params: &[LambdaParam],
         enclosing_locals: &HashMap<Ustr, Ty>,
     ) -> (Vec<CapturedField>, bool) {
+        let _query = infer::InvocationArgumentQuery::enter();
         let mut bound_names: HashSet<Ustr> = params.iter().map(|p| p.name).collect();
         let mut captured_map: HashMap<Ustr, Ty> = HashMap::new();
         let mut captures_this = false;
@@ -4586,30 +4627,33 @@ impl BodyBuilder {
                         captures_this,
                     );
                 } else if !self.is_static_method_ident(*method, args) {
-                    let types = args.iter().map(|id| self.expr_ty(*id)).collect::<Vec<_>>();
-                    let outer = self
-                        .type_resolver
-                        .current_class_name()
-                        .filter(|owner| {
-                            self.type_resolver
-                                .catalog
-                                .resolve_instance_method(&Ty::class(owner), method.as_str(), &types)
-                                .is_none()
-                        })
-                        .and_then(|owner| {
-                            self.type_resolver.catalog.enclosing_method(
-                                owner,
-                                method.as_str(),
-                                &types,
-                            )
-                        });
-                    if let Some(method) = outer {
-                        self.capture_enclosing_instance(
-                            &Ty::class(&method.owner),
-                            enclosing_locals,
-                            captured,
-                            captures_this,
-                        );
+                    let check_enclosing = self.type_resolver.current_class_name().is_some_and(|owner| {
+                        !self.type_resolver.catalog.has_method_named(owner, method.as_str())
+                            && (self.type_resolver.catalog.enclosing_instance(owner).is_some()
+                                || owner.contains('$'))
+                    });
+                    if check_enclosing {
+                        let types = args.iter().map(|id| self.expr_ty(*id)).collect::<Vec<_>>();
+                        let outer = self
+                            .type_resolver
+                            .current_class_name()
+                            .and_then(|owner| {
+                                self.type_resolver.catalog.enclosing_method(
+                                    owner,
+                                    method.as_str(),
+                                    &types,
+                                )
+                            });
+                        if let Some(method) = outer {
+                            self.capture_enclosing_instance(
+                                &Ty::class(&method.owner),
+                                enclosing_locals,
+                                captured,
+                                captures_this,
+                            );
+                        } else {
+                            *captures_this = true;
+                        }
                     } else {
                         *captures_this = true;
                     }
@@ -4911,21 +4955,41 @@ impl BodyBuilder {
     }
 
     fn is_static_method_ident(&self, name: Ustr, args: &[ExprId]) -> bool {
-        let arg_types: Vec<Ty> = args.iter().map(|arg| self.invocation_arg_ty(*arg)).collect();
-        if let Some(method) = self.type_resolver.current_class_name().and_then(|owner| {
-            self.type_resolver
-                .catalog
-                .enclosing_method(owner, name.as_str(), &arg_types)
-        }) && method.access_flags & crate::classfile::ACC_STATIC != 0
+        let owner = self.type_resolver.current_class_ty();
+        let declarations = self
+            .type_resolver
+            .catalog
+            .lookup_method_declarations(&owner.internal_name(), name.as_str());
+        if !declarations.is_empty()
+            && declarations
+                .iter()
+                .all(|method| method.access_flags & crate::classfile::ACC_STATIC == 0)
         {
-            return true;
+            return false;
         }
-        self.type_resolver
-            .current_class_name()
-            .and_then(|owner| {
-                self.type_resolver
-                    .resolve_static_method(owner, name.as_str(), &arg_types)
-            })
-            .is_some()
+        let arg_types = args.iter().map(|arg| self.invocation_arg_ty(*arg)).collect::<Vec<_>>();
+        match self.type_resolver.catalog.lookup_unqualified_method(&owner, name.as_str(), &arg_types) {
+            Ok(Some(method)) => return method.access_flags & crate::classfile::ACC_STATIC != 0,
+            Err(()) => {
+                return !declarations.is_empty()
+                    && declarations.iter().all(|method| method.access_flags & crate::classfile::ACC_STATIC != 0);
+            }
+            Ok(None) => {}
+        }
+        self.type_resolver.current_class_name().and_then(|owner| {
+            self.type_resolver.catalog.enclosing_method(owner, name.as_str(), &arg_types)
+        }).is_some_and(|method| method.access_flags & crate::classfile::ACC_STATIC != 0)
     }
+
+}
+
+fn dedup_lambda_targets(targets: Vec<(ExprId, Ty)>) -> Vec<(ExprId, Ty)> {
+    let mut seen = HashSet::new();
+    let mut result = Vec::with_capacity(targets.len());
+    for pair in targets {
+        if seen.insert(pair.clone()) {
+            result.push(pair);
+        }
+    }
+    result
 }

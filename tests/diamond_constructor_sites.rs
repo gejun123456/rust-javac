@@ -162,3 +162,27 @@ public static void main(String[]args){B<Object>a=new B<>(Object.class){};B<Strin
         &[21],
     );
 }
+
+#[test]
+fn nested_poly_targets_and_contravariant_wildcards_preserve_proper_diamond_bounds() {
+    check(
+        r#"
+import java.util.*;
+class Probe{
+    interface I<T>{}
+    static class Box<V> implements I<V>{final V value;Box(V value){this.value=value;}}
+    static<T>Set<T>compute(Set<T>t){return t;}
+    static<T>T join(Set<T>t1,Set<T>t2){return null;}
+    static int takeSuper(I<? super String>b){return 1;}
+    public static void main(String[]args){
+        String s=join(compute(compute(compute(new HashSet<>()))),compute(compute(compute(new HashSet<String>()))));
+        System.out.println(s==null);
+        System.out.println(takeSuper(new Box<>(new StringBuilder())));
+        System.out.println(takeSuper(new Box<>(0)));
+    }
+}
+"#,
+        true,
+        true,
+    );
+}

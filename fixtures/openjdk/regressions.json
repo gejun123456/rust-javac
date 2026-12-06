@@ -65,6 +65,8 @@
     "nested_factory_arguments": 3,
     "lexical_static_field_targets": 3,
     "var_foreach_inference": 3,
-    "diamond_conditional_inputs": 3
+    "diamond_conditional_inputs": 3,
+    "generic_capture_regressions": 10,
+    "strict_containment_regressions": 2
   }
 }

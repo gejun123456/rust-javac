@@ -411,6 +411,13 @@ fn register_source_type(
             catalog.insert_method(&owner, canonical, visibility | if variable_arity { ACC_VARARGS } else { 0 }, false);
         }
         for component in components {
+            catalog.insert_field(
+                &owner,
+                &component.name,
+                &component.descriptor,
+                component.ty.clone(),
+                ACC_PRIVATE | ACC_FINAL,
+            );
             if !declared.iter().any(|method| method.name == component.name && method.params.is_empty()) {
                 catalog.insert_method(&owner, MethodSig::new(Ustr::from(&component.name), vec![], component.ty), ACC_PUBLIC, false);
             }

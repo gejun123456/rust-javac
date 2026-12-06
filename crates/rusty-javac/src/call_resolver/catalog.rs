@@ -985,6 +985,25 @@ impl ClassCatalog {
             .retain(|(field_owner, _), _| field_owner != owner);
     }
 
+    pub(crate) fn replace_declared_members<'a>(
+        &self,
+        owner: &str,
+        fields: impl IntoIterator<Item = (&'a str, String, Ty, u16)>,
+        methods: impl IntoIterator<Item = (&'a MethodSig, u16, bool)>,
+    ) {
+        let mut state = self.inner.state.write().unwrap();
+        state.methods.remove(owner);
+        state
+            .fields
+            .retain(|(field_owner, _), _| field_owner != owner);
+        for (name, descriptor, ty, access_flags) in fields {
+            state.insert_field(owner, name, &descriptor, ty, access_flags);
+        }
+        for (sig, access_flags, is_interface) in methods {
+            state.insert_method(owner, sig.clone(), access_flags, is_interface);
+        }
+    }
+
     pub fn set_class_access_flags(&self, owner: &str, flags: u16) {
         self.inner
             .state
@@ -2016,9 +2035,16 @@ impl ClassCatalog {
         name: &str, arguments: &[Ty], originals: &[Ty], result: Ty) -> Ty {
         if arguments == originals { return result; }
         let current = self.symbolic_type(owner);
+        let unqualified = receiver.is_none();
         let receiver = receiver.unwrap_or(&current);
         let method = if static_call { self.resolve_static_method(&receiver.internal_name(), name, arguments) }
-            else { self.resolve_instance_method(receiver, name, arguments)
+            else if unqualified {
+                match self.lookup_unqualified_method(receiver, name, arguments) {
+                    Ok(Some(method)) => Some(method),
+                    Err(()) => return result,
+                    Ok(None) => self.enclosing_method(owner, name, arguments),
+                }
+            } else { self.resolve_instance_method(receiver, name, arguments)
                 .or_else(|| self.resolve_static_method(&receiver.internal_name(), name, arguments))
                 .or_else(|| self.enclosing_method(owner, name, arguments)) };
         method.map(|method| self.reinfer_call(method, receiver, arguments, originals).return_ty).unwrap_or(result)
@@ -2613,7 +2639,7 @@ impl ClassCatalog {
             })
     }
 
-    fn bind_type_args(&self, expected: &Ty, actual: &Ty, bindings: &mut HashMap<crate::ty::TypeVariableId, Ty>) {
+    pub(crate) fn bind_type_args(&self, expected: &Ty, actual: &Ty, bindings: &mut HashMap<crate::ty::TypeVariableId, Ty>) {
         if let Ty::DeferredInvocation(call) = actual {
             if let Some(result) = &call.pertinent_result { self.bind_type_args(expected, result, bindings); }
             return;
@@ -3932,6 +3958,45 @@ impl ClassCatalog {
         fields
     }
 
+    /// Ok(None) permits lookup in an enclosing/import scope. Err means that
+    /// this class has the name but no unique applicable declaration.
+    pub(crate) fn lookup_unqualified_method(&self, receiver: &Ty, name: &str,
+        args: &[Ty]) -> Result<Option<MethodRef>, ()> {
+        let owner = receiver.internal_name();
+        let declarations = self.lookup_method_declarations(&owner, name);
+        let has_static = declarations.iter().any(|method| method.access_flags & ACC_STATIC != 0);
+        let has_instance = declarations.iter().any(|method| method.access_flags & ACC_STATIC == 0);
+        if !has_static || !has_instance {
+            let method = if has_static { self.resolve_static_method(&owner, name, args) }
+                else { self.resolve_instance_method(receiver, name, args) };
+            return if let Some(method) = method { Ok(Some(method)) }
+                else if declarations.is_empty() { Ok(None) } else { Err(()) };
+        }
+        // The complete declaration set is overloaded, even when arity removes
+        // all but one candidate. A per-kind erasure fallback cannot select it.
+        let candidates = declarations.into_iter()
+            .filter(|method| if method.is_varargs { args.len() >= method.params.len().saturating_sub(1) }
+                else { args.len() == method.params.len() })
+            .filter_map(|method| {
+                let is_static = method.access_flags & ACC_STATIC != 0;
+                let declaration = if is_static { method }
+                    else { self.inherited_method_type(method, receiver) };
+                let invocation = self.instantiate(declaration.clone(), (!is_static).then_some(receiver), args);
+                let score = method_match_score(self, &invocation, args)?;
+                if self.inferred_type_argument_error(&invocation, receiver, args).is_some() { return None; }
+                Some(MethodCandidate { method: declaration, score,
+                    reference_args: args.iter().map(functional_argument).collect() })
+            }).collect();
+        let selected = select_best_method_candidate(self, candidates).ok_or(())?.method;
+        let is_static = selected.access_flags & ACC_STATIC != 0;
+        let mut method = self.instantiate(selected, (!is_static).then_some(receiver), args);
+        if !is_static && name == "getClass" && args.is_empty() && method.owner == OBJECT_CLASS {
+            method.return_ty = Ty::Applied(Ustr::from("java/lang/Class"),
+                vec![Ty::Wildcard(Some(Box::new(receiver.erasure())))]);
+        }
+        Ok(Some(method))
+    }
+
     pub fn resolve_instance_method(
         &self,
         receiver: &Ty,
@@ -4319,7 +4384,7 @@ impl ClassCatalog {
         None
     }
 
-    fn lookup_method_declarations(&self, owner: &str, name: &str) -> Vec<MethodRef> {
+    pub(crate) fn lookup_method_declarations(&self, owner: &str, name: &str) -> Vec<MethodRef> {
         let methods = self.methods_in_hierarchy(owner, name).into_iter().filter(|method| {
             method.access_flags & crate::classfile::ACC_BRIDGE == 0
                 && (method.owner == owner || (method.access_flags & ACC_PRIVATE == 0
@@ -4371,15 +4436,14 @@ impl ClassCatalog {
                 break;
             }
             if self.has_method_named(&current.internal_name(), name) {
-                return self.resolve_instance_method(&current, name, args)
-                    .or_else(|| self.resolve_static_method(&current.internal_name(), name, args));
+                return self.lookup_unqualified_method(&current, name, args).ok().flatten();
             }
             receiver = self.enclosing_instance(&current.internal_name());
         }
         let mut lexical = owner;
         while let Some((outer, _)) = lexical.rsplit_once('$') {
             if self.has_method_named(outer, name) {
-                return self.resolve_static_method(outer, name, args);
+                return self.lookup_unqualified_method(&self.symbolic_type(outer), name, args).ok().flatten();
             }
             lexical = outer;
         }

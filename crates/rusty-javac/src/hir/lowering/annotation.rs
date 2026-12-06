@@ -55,6 +55,7 @@ pub(super) fn lower_annotation_decl(
 
     Ok(TypeDecl {
         id: HirId(0),
+        source_line: Some(source_line(annotation.syntax())),
         name: Ustr::from(&internal_name),
         kind: TypeDeclKind::Annotation,
         access_flags: access_flags

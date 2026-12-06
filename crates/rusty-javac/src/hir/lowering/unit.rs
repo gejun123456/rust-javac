@@ -274,6 +274,7 @@ fn lower_type_decl_with_parent(
             }
             Ok(TypeDecl {
                 id: HirId(0),
+                source_line: Some(source_line(interface.syntax())),
                 name: Ustr::from(&internal_name),
                 kind: TypeDeclKind::Interface,
                 access_flags: access_flags
@@ -352,6 +353,7 @@ fn lower_class_decl(
 
     Ok(TypeDecl {
         id: HirId(0),
+        source_line: Some(source_line(class.syntax())),
         name: Ustr::from(&internal_name),
         kind: TypeDeclKind::Class,
         access_flags,
@@ -510,25 +512,25 @@ pub(super) fn lower_nested_type(
             enclosing_instance: None,
         });
     }
-    let mut catalog = resolver.catalog.clone();
-    catalog.clear_declared_members(&owner);
-    for field in &decl.fields {
-        catalog.insert_field(
-            &owner,
-            field.name.as_str(),
-            field.ty.descriptor(),
-            field.ty.clone(),
-            field.access_flags,
-        );
-    }
-    for method in &decl.methods {
-        catalog.insert_method(
-            &owner,
-            method.signature.clone(),
-            method.access_flags,
-            decl.kind == TypeDeclKind::Interface,
-        );
-    }
+    let catalog = &resolver.catalog;
+    catalog.replace_declared_members(
+        &owner,
+        decl.fields.iter().map(|field| {
+            (
+                field.name.as_str(),
+                field.ty.descriptor(),
+                field.ty.clone(),
+                field.access_flags,
+            )
+        }),
+        decl.methods.iter().map(|method| {
+            (
+                &method.signature,
+                method.access_flags,
+                decl.kind == TypeDeclKind::Interface,
+            )
+        }),
+    );
     Ok(decl)
 }
 
@@ -612,8 +614,7 @@ pub(super) fn lower_local_type(
             outer_fields: vec![],
             captured_locals: vec![],
         });
-        let mut catalog = body.type_resolver.catalog.clone();
-        catalog.clear_declared_members(&owner);
+        let catalog = &mut body.type_resolver.catalog;
         catalog.set_class_access_flags(&owner, decl.access_flags);
         if let Some(parent) = &decl.super_class {
             catalog.insert_parent_type(&owner, parent.clone());
@@ -621,23 +622,24 @@ pub(super) fn lower_local_type(
         for interface in &decl.interfaces {
             catalog.insert_parent_type(&owner, interface.clone());
         }
-        for field in &decl.fields {
-            catalog.insert_field(
-                &owner,
-                field.name.as_str(),
-                field.ty.descriptor(),
-                field.ty.clone(),
-                field.access_flags,
-            );
-        }
-        for method in &decl.methods {
-            catalog.insert_method(
-                &owner,
-                method.signature.clone(),
-                method.access_flags,
-                decl.kind == TypeDeclKind::Interface,
-            );
-        }
+        catalog.replace_declared_members(
+            &owner,
+            decl.fields.iter().map(|field| {
+                (
+                    field.name.as_str(),
+                    field.ty.descriptor(),
+                    field.ty.clone(),
+                    field.access_flags,
+                )
+            }),
+            decl.methods.iter().map(|method| {
+                (
+                    &method.signature,
+                    method.access_flags,
+                    decl.kind == TypeDeclKind::Interface,
+                )
+            }),
+        );
         return Ok(decl);
     }
     let mut candidates = parent.lexical_locals.clone();
@@ -819,20 +821,21 @@ pub(super) fn lower_local_type(
     // Replace source-only signatures with their final hidden-parameter
     // layouts; otherwise stripping the outer parameter can turn an earlier
     // two-argument constructor into a spurious one-argument overload.
-    catalog.clear_declared_members(&owner);
     catalog.insert_internal_class(&owner);
-    for field in &decl.fields {
-        catalog.insert_field(
-            &owner,
-            field.name.as_str(),
-            field.ty.descriptor(),
-            field.ty.clone(),
-            field.access_flags,
-        );
-    }
-    for method in &decl.methods {
-        catalog.insert_method(&owner, method.signature.clone(), method.access_flags, false);
-    }
+    catalog.replace_declared_members(
+        &owner,
+        decl.fields.iter().map(|field| {
+            (
+                field.name.as_str(),
+                field.ty.descriptor(),
+                field.ty.clone(),
+                field.access_flags,
+            )
+        }),
+        decl.methods
+            .iter()
+            .map(|method| (&method.signature, method.access_flags, false)),
+    );
     catalog.insert_local_class(AnonymousObject {
         uses_diamond: false,
         super_enclosing_instance: None,

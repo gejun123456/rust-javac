@@ -1007,6 +1007,11 @@ fn gen_method(
         && let Some(block) = &method.root_block
     {
         mw.visit_code();
+        if method.name == INIT_METHOD && let Some(line) = method.source_line.or(type_decl.source_line) {
+            let start = crate::classfile::Label::new();
+            mw.visit_label(start);
+            mw.visit_line_number(line, start);
+        }
         let mut ctx = CodegenCtx::new(writer, type_decl.name, catalog);
         ctx.set_super_name(ustr::Ustr::from(super_name));
         ctx.set_fields(&type_decl.fields);
@@ -1435,6 +1440,11 @@ fn gen_default_constructor(
     let access = crate::classfile::AccessLevel::from_flags(type_decl.access_flags).flags();
     let mut mw = writer.visit_method(access, INIT_METHOD, "()V");
     mw.visit_code();
+    if let Some(line) = type_decl.source_line {
+        let start = crate::classfile::Label::new();
+        mw.visit_label(start);
+        mw.visit_line_number(line, start);
+    }
     mw.visit_local_variable("this", &type_decl.declared_ty().descriptor(), 0);
     let mut ctx = CodegenCtx::new(writer, type_decl.name, catalog);
     ctx.next_local = 1;

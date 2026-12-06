@@ -100,15 +100,10 @@ impl TypeEnvironment for CodegenCtx<'_> {
     }
 
     fn resolve_current_method(&self, name: ustr::Ustr, _args: &[Ty]) -> Option<Ty> {
-        if let Some(method) = self
-            .catalog
-            .resolve_instance_method(&self.this_ty(), name.as_str(), _args)
-            .or_else(|| {
-                self.catalog
-                    .resolve_static_method(self.class_name.as_str(), name.as_str(), _args)
-            })
-        {
-            return Some(method.return_ty);
+        match self.catalog.lookup_unqualified_method(&self.this_ty(), name.as_str(), _args) {
+            Ok(Some(method)) => return Some(method.return_ty),
+            Err(()) => return None,
+            Ok(None) => {}
         }
         if let Some(method) =
             self.catalog

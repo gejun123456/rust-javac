@@ -63,6 +63,7 @@ pub struct CodegenCtx<'a> {
     pub class_name: Ustr,
     pub super_name: Ustr,
     pub return_ty: Ty,
+    pub method_end_line: Option<u16>,
     pub before_super: bool,
     pub erased_call_result: Option<(usize, crate::hir::ExprId)>,
     pub active_call: Option<(usize, crate::hir::ExprId)>,
@@ -96,6 +97,7 @@ impl<'a> CodegenCtx<'a> {
             class_name,
             super_name: Ustr::from("java/lang/Object"),
             return_ty: Ty::Void,
+            method_end_line: None,
             before_super: false,
             erased_call_result: None,
             active_call: None,
@@ -172,6 +174,7 @@ impl<'a> CodegenCtx<'a> {
 
     pub fn begin_method(&mut self, method: &MethodDecl) {
         self.return_ty = method.signature.return_type.clone();
+        self.method_end_line = method.end_line;
         self.next_local = 0;
         self.locals.clear();
         self.local_types.clear();

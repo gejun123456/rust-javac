@@ -755,10 +755,32 @@ impl MethodVisitor {
 
     /// Visits a local variable instruction (e.g., ILOAD, ASTORE).
     pub fn visit_var_insn(&mut self, opcode: u8, var_index: u16) -> &mut Self {
-        self.insns.add(Insn::Var(VarInsnNode {
-            insn: opcode.into(),
-            var_index,
-        }));
+        let compact = if var_index <= 3 {
+            let offset = var_index as u8;
+            match opcode {
+                opcodes::ILOAD => Some(opcodes::ILOAD_0 + offset),
+                opcodes::LLOAD => Some(opcodes::LLOAD_0 + offset),
+                opcodes::FLOAD => Some(opcodes::FLOAD_0 + offset),
+                opcodes::DLOAD => Some(opcodes::DLOAD_0 + offset),
+                opcodes::ALOAD => Some(opcodes::ALOAD_0 + offset),
+                opcodes::ISTORE => Some(opcodes::ISTORE_0 + offset),
+                opcodes::LSTORE => Some(opcodes::LSTORE_0 + offset),
+                opcodes::FSTORE => Some(opcodes::FSTORE_0 + offset),
+                opcodes::DSTORE => Some(opcodes::DSTORE_0 + offset),
+                opcodes::ASTORE => Some(opcodes::ASTORE_0 + offset),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        if let Some(opcode) = compact {
+            self.insns.add(Insn::Simple(opcode.into()));
+        } else {
+            self.insns.add(Insn::Var(VarInsnNode {
+                insn: opcode.into(),
+                var_index,
+            }));
+        }
         self
     }
 
@@ -1384,9 +1406,16 @@ impl CodeBody {
                     lines.insert(*start_pc, line.line);
                 }
             }
-            let entries = lines.into_iter().map(|(start_pc, line_number)| LineNumber {
-                start_pc, line_number,
-            }).collect::<Vec<_>>();
+            let mut entries = Vec::new();
+            for (start_pc, line_number) in lines {
+                if entries.last().is_some_and(|last: &LineNumber| last.line_number == line_number) {
+                    continue;
+                }
+                entries.push(LineNumber {
+                    start_pc,
+                    line_number,
+                });
+            }
             if !entries.is_empty() {
                 attributes.push(AttributeInfo::LineNumberTable { entries });
             }

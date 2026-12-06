@@ -2122,77 +2122,57 @@ impl Validator {
     }
 
     fn validate_current_class_call(
-        &self,
-        method: Ustr,
-        arg_types: &[Ty],
-        allow_static: bool,
-        scope: &MethodScope,
+        &self, method: Ustr, arg_types: &[Ty], allow_static: bool, scope: &MethodScope,
     ) -> ValidateResult<crate::call_resolver::MethodRef> {
         let line = scope.line;
-        let allow_outer = !self.catalog.has_method_named(self.class_name.as_str(), method.as_str());
-        if allow_static
-            && let Some(m) = self
-                .catalog
-                .enclosing_method(self.class_name.as_str(), method.as_str(), arg_types)
-                .filter(|m| !scope.is_static || m.access_flags & crate::classfile::ACC_STATIC != 0)
-        {
+        let missing = || unresolved_method(method, arg_types,
+            &display_internal_name(self.class_name.as_str()), line);
+        let check = |m: crate::call_resolver::MethodRef, receiver: &Ty, own: bool| {
             if m.access_flags & crate::classfile::ACC_STATIC == 0 {
-                self.validate_enclosing_instance(scope, &m.owner, false)?;
+                if scope.is_static {
+                    return Err(BytecodeError::at_line(format!("non-static method {method} cannot be referenced from a static context"), line).with_code("B0106"));
+                }
+                if own && scope.before_super_ctor {
+                    return Err(BytecodeError::at_line("cannot reference this before supertype constructor has been called", line).with_code("B0106"));
+                }
+                if !own { self.validate_enclosing_instance(scope, &m.owner, false)?; }
             }
-            let owner_ty = self.catalog.lexical_receiver(self.class_name.as_str(), &m.owner);
-            self.check_method_throws(scope, &m, Some(&owner_ty), arg_types)?;
-            return Ok(m);
+            self.check_method_throws(scope, &m, Some(receiver), arg_types)?;
+            Ok(m)
+        };
+        let owner_ty = self.catalog.symbolic_type(self.class_name.as_str());
+        if allow_static {
+            if let Some(m) = self.catalog.enclosing_method(self.class_name.as_str(), method.as_str(), arg_types) {
+                let receiver = self.catalog.lexical_receiver(self.class_name.as_str(), &m.owner);
+                return check(m, &receiver, false);
+            }
+            match self.catalog.lookup_unqualified_method(&owner_ty, method.as_str(), arg_types) {
+                Ok(Some(m)) => return check(m, &owner_ty, true),
+                Err(()) => return Err(missing()),
+                Ok(None) => {}
+            }
+        } else if !scope.is_static && !scope.before_super_ctor
+            && let Some(m) = self.catalog.resolve_instance_method(&owner_ty, method.as_str(), arg_types) {
+            return check(m, &owner_ty, true);
         }
-        if allow_static
-            && let Some(m) = self.catalog.resolve_static_method(
-                self.class_name.as_str(),
-                method.as_str(),
-                arg_types,
-            )
-        {
-            let owner_ty = self.catalog.symbolic_type(self.class_name.as_str());
-            self.check_method_throws(scope, &m, Some(&owner_ty), arg_types)?;
-            return Ok(m);
+        if allow_static && !self.catalog.has_method_named(self.class_name.as_str(), method.as_str()) {
+            if let Some(owner) = self.enclosing_static_owner {
+                let receiver = Ty::Class(owner);
+                match self.catalog.lookup_unqualified_method(&receiver, method.as_str(), arg_types) {
+                    Ok(Some(m)) => return check(m, &receiver, false),
+                    Err(()) => return Err(missing()),
+                    Ok(None) => {}
+                }
+            }
+            if let Some(receiver) = &self.outer_this_ty {
+                match self.catalog.lookup_unqualified_method(receiver, method.as_str(), arg_types) {
+                    Ok(Some(m)) => return check(m, receiver, false),
+                    Err(()) => return Err(missing()),
+                    Ok(None) => {}
+                }
+            }
         }
-        if !scope.is_static
-            && !scope.before_super_ctor
-            && let Some(m) = self.catalog.resolve_instance_method(
-                &self.catalog.symbolic_type(self.class_name.as_str()),
-                method.as_str(),
-                arg_types,
-            )
-        {
-            let owner_ty = self.catalog.symbolic_type(self.class_name.as_str());
-            self.check_method_throws(scope, &m, Some(&owner_ty), arg_types)?;
-            return Ok(m);
-        }
-        if allow_static
-            && allow_outer
-            && let Some(owner) = self.enclosing_static_owner
-            && let Some(m) =
-                self.catalog
-                    .resolve_static_method(owner.as_str(), method.as_str(), arg_types)
-        {
-            let owner_ty = Ty::Class(owner);
-            self.check_method_throws(scope, &m, Some(&owner_ty), arg_types)?;
-            return Ok(m);
-        }
-        if allow_static
-            && allow_outer
-            && let Some(outer_ty) = &self.outer_this_ty
-            && let Some(m) =
-                self.catalog
-                    .resolve_instance_method(outer_ty, method.as_str(), arg_types)
-        {
-            self.check_method_throws(scope, &m, Some(outer_ty), arg_types)?;
-            return Ok(m);
-        }
-        return Err(unresolved_method(
-            method,
-            arg_types,
-            &display_internal_name(self.class_name.as_str()),
-            line,
-        ));
+        Err(missing())
     }
 
     fn check_method_throws(
@@ -2549,19 +2529,10 @@ impl TypeEnvironment for ValidationTypeEnv<'_> {
     }
 
     fn resolve_current_method(&self, name: Ustr, _args: &[Ty]) -> Option<Ty> {
-        if let Some(method) = self
-            .validator
-            .catalog
-            .resolve_instance_method(&self.this_ty(), name.as_str(), _args)
-            .or_else(|| {
-                self.validator.catalog.resolve_static_method(
-                    self.validator.class_name.as_str(),
-                    name.as_str(),
-                    _args,
-                )
-            })
-        {
-            return Some(method.return_ty);
+        match self.validator.catalog.lookup_unqualified_method(&self.this_ty(), name.as_str(), _args) {
+            Ok(Some(method)) => return Some(method.return_ty),
+            Err(()) => return None,
+            Ok(None) => {}
         }
         if let Some(method) = self.validator.catalog.enclosing_method(
             self.validator.class_name.as_str(),

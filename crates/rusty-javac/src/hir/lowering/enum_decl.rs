@@ -153,6 +153,7 @@ pub(super) fn lower_enum_decl(
     constant_classes.append(&mut members.inner_types);
     Ok(TypeDecl {
         id: HirId(0),
+        source_line: Some(crate::hir::lowering::syntax::source_line(enum_decl.syntax())),
         name: Ustr::from(&internal_name),
         kind: TypeDeclKind::Enum,
         access_flags: access_flags
@@ -422,6 +423,7 @@ fn default_enum_constructor(id: u32) -> MethodDecl {
         ),
         access_flags: crate::classfile::ACC_PRIVATE,
         source_line: Some(1),
+        end_line: None,
         generic_signature: Some("()V".to_owned()),
         throws: Vec::new(),
         body: Body::default(),
@@ -477,6 +479,7 @@ fn enum_values_method(owner: &str, id: u32) -> MethodDecl {
         signature: MethodSig::new(Ustr::from("values"), Vec::new(), return_ty),
         access_flags: crate::classfile::ACC_PUBLIC | crate::classfile::ACC_STATIC,
         source_line: Some(1),
+        end_line: None,
         generic_signature: None,
         throws: Vec::new(),
         body: Body::default(),
@@ -507,6 +510,7 @@ fn enum_value_of_method(owner: &str, id: u32) -> MethodDecl {
         ),
         access_flags: crate::classfile::ACC_PUBLIC | crate::classfile::ACC_STATIC,
         source_line: Some(1),
+        end_line: None,
         generic_signature: None,
         throws: Vec::new(),
         body: Body::default(),

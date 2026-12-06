@@ -335,17 +335,12 @@ fn emit_spilled_method_call(
                     })
             }
         }
-        None => ctx
-            .catalog
-            .resolve_instance_method(&ctx.catalog.symbolic_type(ctx.class_name.as_str()), method.as_str(), &actual)
-            .or_else(|| {
-                ctx.catalog
-                    .resolve_static_method(ctx.class_name.as_str(), method.as_str(), &actual)
-            })
-            .or_else(|| {
-                ctx.catalog
-                    .enclosing_method(ctx.class_name.as_str(), method.as_str(), &actual)
-            }),
+        None => match ctx.catalog.lookup_unqualified_method(
+            &ctx.catalog.symbolic_type(ctx.class_name.as_str()), method.as_str(), &actual) {
+            Ok(Some(method)) => Some(method),
+            Err(()) => return false,
+            Ok(None) => ctx.catalog.enclosing_method(ctx.class_name.as_str(), method.as_str(), &actual),
+        },
     };
     let Some(reference) = reference else {
         return false;
@@ -383,6 +378,49 @@ fn emit_spilled_method_call(
         reference.return_ty = inferred.return_ty.clone();
     }
     let is_static = reference.opcode == opcodes::INVOKESTATIC;
+    let needs_spill = target.is_some_and(|target| super::contains_switch(body, target))
+        || args.iter().any(|arg| super::contains_switch(body, *arg));
+    if !needs_spill {
+        if !is_static {
+            if let Some(target) = target {
+                gen_expr(mw, ctx, body, target);
+                coerce(mw, &expr_ty(ctx, body, target), &Ty::class(&reference.owner));
+            } else {
+                values::emit_enclosing_this(mw, ctx, &Ty::class(&reference.owner));
+            }
+        } else if let Some(target) =
+            target.filter(|target| values::static_class_name(body, *target).is_none())
+        {
+            gen_expr(mw, ctx, body, target);
+            mw.visit_insn(opcodes::POP);
+        }
+        emit_call_args(mw, ctx, body, args, &reference);
+        if target.is_some_and(|target| emit_qualified_super_invoke(mw, ctx, body, target, &reference)) {
+            // Receiver and arguments were evaluated directly above.
+        } else if let Some(target) = target.filter(|target| values::is_super(body, *target)) {
+            let owner = expr_ty(ctx, body, target).internal_name();
+            ctx.emit_call_line(mw);
+            mw.visit_method_insn(
+                opcodes::INVOKESPECIAL,
+                &owner,
+                &reference.name,
+                &reference.descriptor,
+                ctx.catalog.is_interface(&owner),
+            );
+        } else {
+            ctx.emit_method_invoke_on(
+                mw,
+                reference.opcode,
+                &reference.owner,
+                &reference.name,
+                &reference.descriptor,
+                reference.is_interface,
+                target.map(|target| if is_static { expr_ty(ctx, body, target) } else { values::receiver_ty(ctx, body, target) }).as_ref(),
+            );
+        }
+        emit_instantiated_result(mw, &reference, ctx);
+        return true;
+    }
     let receiver = if !is_static {
         if let Some(target) = target {
             gen_expr(mw, ctx, body, target);
@@ -787,17 +825,12 @@ fn emit_current_class_call(
 ) -> bool {
     let types = arg_types(ctx, body, args);
     let owner = ctx.catalog.symbolic_type(ctx.class_name.as_str());
-    let reference = ctx
-        .catalog
-        .resolve_instance_method(&owner, method.as_str(), &types)
-        .or_else(|| {
-            if matches!(receiver_style, ReceiverStyle::Implicit) {
-                ctx.catalog
-                    .resolve_static_method(ctx.class_name.as_str(), method.as_str(), &types)
-            } else {
-                None
-            }
-        });
+    let reference = if matches!(receiver_style, ReceiverStyle::Implicit) {
+        match ctx.catalog.lookup_unqualified_method(&owner, method.as_str(), &types) {
+            Ok(method) => method,
+            Err(()) => return false,
+        }
+    } else { ctx.catalog.resolve_instance_method(&owner, method.as_str(), &types) };
     if let Some(reference) = reference {
         let is_static = reference.access_flags & crate::classfile::ACC_STATIC != 0;
         if !is_static {

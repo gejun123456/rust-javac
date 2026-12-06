@@ -36,6 +36,8 @@ pub struct Import {
 #[derive(Debug, Clone)]
 pub struct TypeDecl {
     pub id: HirId,
+    /// Declaration position used by implicit constructors; synthetic types may lack one.
+    pub source_line: Option<u16>,
     pub name: Ustr,
     pub kind: TypeDeclKind,
     pub access_flags: u16,
@@ -278,6 +280,7 @@ pub struct MethodDecl {
     pub signature: MethodSig,
     pub access_flags: u16,
     pub source_line: Option<u16>,
+    pub end_line: Option<u16>,
     pub generic_signature: Option<String>,
     pub throws: Vec<Ty>,
     pub body: Body,

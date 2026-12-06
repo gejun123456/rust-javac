@@ -2582,3 +2582,37 @@ public static void main(String[] args){
 }}
 "#);
 }
+
+#[test]
+fn primitive_array_compound_assignment_avoids_temp_spills_and_preserves_evaluation_order() {
+    for version in [8, 21] {
+        compile_and_verify_version("ArrayCompoundAssign", r#"
+public class ArrayCompoundAssign {
+    static int rhsCalls;
+    static int rhs(int x) { rhsCalls++; return x; }
+    static int sideEffect(int[] a, int i) { a[i] += 5; return a[i]; }
+    static long longValue(long[] a, int i) { return a[i] += 3L; }
+    static byte byteNarrow(byte[] a, int i) { return a[i] += 200; }
+    static int shiftRight(int[] a, int i) { return a[i] >>>= 2L; }
+    public static void main(String[] args) {
+        int[] ints = {10, 20};
+        if (sideEffect(ints, 0) != 15 || ints[0] != 15) throw new AssertionError();
+        long[] longs = {100L};
+        if (longValue(longs, 0) != 103L || longs[0] != 103L) throw new AssertionError();
+        byte[] bytes = {100};
+        if (byteNarrow(bytes, 0) != (byte) 300 || bytes[0] != (byte) 300) throw new AssertionError();
+        int[] shift = {-1};
+        if (shiftRight(shift, 0) != (-1 >>> 2) || shift[0] != (-1 >>> 2)) throw new AssertionError();
+        try { int[] nil = null; nil[0] += rhs(1); throw new AssertionError("expected NPE"); } catch (NullPointerException expected) {}
+        try { ints[99] += rhs(1); throw new AssertionError("expected AIOOBE"); } catch (ArrayIndexOutOfBoundsException expected) {}
+        if (rhsCalls != 0) throw new AssertionError("rhs evaluated before array/bounds check: " + rhsCalls);
+        int idxCalls = 0;
+        int[] single = {7};
+        int res = (single[idxCalls++]) += 4;
+        if (idxCalls != 1 || res != 11 || single[0] != 11) throw new AssertionError();
+        System.out.println("array-compound-ok");
+    }
+}
+"#, version);
+    }
+}

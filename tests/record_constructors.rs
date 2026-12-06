@@ -74,3 +74,48 @@ fn invalid_record_constructor_shapes_are_rejected() {
   ]{check(source,true,version);}
  }
 }
+#[test]
+fn record_component_fields_type_before_later_methods() {
+ for version in [17,21] {
+  check(r#"
+public class RecordProbe {
+ record Path(Path parent,String name,int index){
+  private static final String[] ESCAPED={"\\","."};
+  private String render(boolean escape){
+   StringBuilder sb=new StringBuilder(parent!=null?parent.render(escape):"");
+   sb.append(!escape?this.name:escape(this.name));
+   return sb.toString();
+  }
+  private String escape(String name){
+   for(String token:ESCAPED){name=name.replace(token,"\\"+token);}
+   return name;
+  }
+ }
+ public static void main(String[]args){
+  Path p=new Path(new Path(null,"a.b",-1),"c\\d",-1);
+  System.out.println(p.render(true)+":"+p.render(false));
+ }
+}
+"#,false,version);
+ }
+}
+#[test]
+fn generic_record_components_emit_component_field_accessor_and_constructor_signatures() {
+ for version in [17,21] {
+  check(r#"
+import java.util.*;
+public class RecordProbe {
+ record Box<T>(T value,Set<String> tags,Set<Class<? extends CharSequence>> kinds){
+  Box{tags=tags!=null?tags:Collections.emptySet();}
+ }
+ public static void main(String[]args)throws Exception{
+  var rcs=Box.class.getRecordComponents();
+  for(var rc:rcs){System.out.println(rc.getName()+":"+rc.getGenericType().getTypeName());}
+  for(var f:Box.class.getDeclaredFields()){System.out.println("field:"+f.getName()+":"+f.getGenericType().getTypeName());}
+  for(var rc:rcs){System.out.println("acc:"+rc.getAccessor().getGenericReturnType().getTypeName());}
+  for(var t:Box.class.getDeclaredConstructors()[0].getGenericParameterTypes()){System.out.println("ctor:"+t.getTypeName());}
+ }
+}
+"#,false,version);
+ }
+}

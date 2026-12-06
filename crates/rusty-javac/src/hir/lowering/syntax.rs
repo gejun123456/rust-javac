@@ -53,6 +53,14 @@ pub(super) fn source_line(node: &JavaSyntaxNode) -> u16 {
     source_line_at(&root, start)
 }
 
+pub(super) fn closing_brace_line(node: &JavaSyntaxNode) -> Option<u16> {
+    node.children_with_tokens()
+        .filter_map(|element| element.into_token())
+        .filter(|token| token.kind() == JavaSyntaxKind::RBrace)
+        .last()
+        .map(|token| token_source_line(&token))
+}
+
 pub(super) fn token_source_line(token: &JavaSyntaxToken) -> u16 {
     let Some(parent) = token.parent() else {
         return 1;

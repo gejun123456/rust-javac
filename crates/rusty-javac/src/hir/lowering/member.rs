@@ -454,13 +454,17 @@ fn lower_constructor_decl(
     {
         body_builder.define_local(Ustr::from("this$0"), outer);
     }
-    let root_block = constructor
+    let block_node = constructor
         .children()
         .find(|child| child.kind() == JavaSyntaxKind::MethodBody)
         .and_then(|body| {
             body.children()
                 .find(|child| child.kind() == JavaSyntaxKind::Block)
-        })
+        });
+    let end_line = block_node
+        .as_ref()
+        .and_then(crate::hir::lowering::syntax::closing_brace_line);
+    let root_block = block_node
         .map(|block| lower_block(&block, &mut body_builder))
         .transpose()?;
     body_builder.resolve_lambda_target_types(&Ty::Void, root_block.as_ref());
@@ -477,6 +481,7 @@ fn lower_constructor_decl(
             signature,
             access_flags,
             source_line: Some(source_line(constructor)),
+            end_line,
             generic_signature,
             throws,
             body: body_builder.body,
@@ -565,6 +570,14 @@ fn lower_method_decl(
         .extend(body_context.constant_locals);
     body_builder.enclosing_method = Some((signature.name.to_string(), signature.descriptor()));
     define_params(&mut body_builder, &params);
+    let end_line = method
+        .body()
+        .and_then(|body| {
+            body.syntax()
+                .children()
+                .find(|child| child.kind() == JavaSyntaxKind::Block)
+        })
+        .and_then(|block| crate::hir::lowering::syntax::closing_brace_line(&block));
     let root_block = lower_method_body(access_flags, &method, &mut body_builder)?;
     let ret_ty = signature.return_type.clone();
     body_builder.resolve_lambda_target_types(&ret_ty, root_block.as_ref());
@@ -594,6 +607,7 @@ fn lower_method_decl(
             signature,
             access_flags,
             source_line: Some(source_line(method.syntax())),
+            end_line,
             generic_signature,
             throws,
             body: body_builder.body,

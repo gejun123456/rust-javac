@@ -184,6 +184,61 @@ pub(super) fn emit_assign_for_effect(
 ) -> bool {
     assign(mw, ctx, body, target, op, value, false)
 }
+fn emit_primitive_array_compound_assign(
+    mw: &mut MethodWriter,
+    ctx: &mut CodegenCtx,
+    body: &Body,
+    target: ExprId,
+    op: &AssignOp,
+    value: ExprId,
+    result: bool,
+) -> Option<bool> {
+    let mut unwrapped = target;
+    while let Expr::Parens(inner) = body.exprs[unwrapped] {
+        unwrapped = inner;
+    }
+    let Expr::ArrayAccess { array, index } = body.exprs[unwrapped] else {
+        return None;
+    };
+    if matches!(op, AssignOp::Plain)
+        || super::contains_switch(body, unwrapped)
+        || super::contains_switch(body, value)
+    {
+        return None;
+    }
+    let ty = super::arrays::array_element_type(ctx, body, array);
+    let rhs = expr_ty(ctx, body, value);
+    if !ty.is_primitive() || ty.is_string() || rhs.is_string() {
+        return None;
+    }
+    let shift = matches!(op, AssignOp::Shl | AssignOp::Shr | AssignOp::Ushr);
+    let promoted = if shift {
+        numeric_promotion(&ty, &Ty::Int)
+    } else {
+        numeric_promotion(&ty, &rhs)
+    }
+    .unwrap_or_else(|| ty.clone());
+    gen_expr(mw, ctx, body, array);
+    gen_expr(mw, ctx, body, index);
+    coerce(mw, &expr_ty(ctx, body, index), &Ty::Int);
+    mw.visit_insn(opcodes::DUP2);
+    mw.visit_insn(super::arrays::array_load_opcode(&ty));
+    coerce(mw, &ty, &promoted);
+    gen_expr(mw, ctx, body, value);
+    coerce(mw, &rhs, if shift { &Ty::Int } else { &promoted });
+    super::ops::emit_assign_op(mw, op, &promoted);
+    coerce(mw, &promoted, &ty);
+    if result {
+        mw.visit_insn(if ty.size() == 2 {
+            opcodes::DUP2_X2
+        } else {
+            opcodes::DUP_X2
+        });
+    }
+    mw.visit_insn(super::arrays::array_store_opcode(&ty));
+    Some(true)
+}
+
 fn assign(
     mw: &mut MethodWriter,
     ctx: &mut CodegenCtx,
@@ -193,6 +248,9 @@ fn assign(
     value: ExprId,
     result: bool,
 ) -> bool {
+    if let Some(done) = emit_primitive_array_compound_assign(mw, ctx, body, target, op, value, result) {
+        return done;
+    }
     let Some(place) = prepare(mw, ctx, body, target) else {
         return false;
     };

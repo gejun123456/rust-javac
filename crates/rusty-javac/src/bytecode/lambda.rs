@@ -235,10 +235,21 @@ pub(crate) fn emit_invokedynamic(
         mw.visit_var_insn(rust_asm::opcodes::ALOAD, 0);
     }
     for capture in &info.captured_locals {
-        if let Some((name, expr, ty)) = &info.receiver_capture
+        if let Some((name, expr, _)) = &info.receiver_capture
             && *name == capture.name
         {
             expr_gen::gen_expr(mw, ctx, body, *expr);
+            // Retain the evaluated receiver's verifier type without casting
+            // Objects.requireNonNull's erased Object result back to that type.
+            mw.visit_insn(rust_asm::opcodes::DUP);
+            // Modern javac attributes the eager bound-reference null check to
+            // its qualifier, rather than the preceding invocation in a chain.
+            // The Java 8 profile retains the historical JDK 8 source positions.
+            if ctx.writer.major_version() > 52 && let Some(line) = body.expr_lines.get(&expr_id).copied() {
+                let check = crate::classfile::Label::new();
+                mw.visit_label(check);
+                mw.visit_line_number(line, check);
+            }
             mw.visit_method_insn(
                 rust_asm::opcodes::INVOKESTATIC,
                 "java/util/Objects",
@@ -246,7 +257,7 @@ pub(crate) fn emit_invokedynamic(
                 "(Ljava/lang/Object;)Ljava/lang/Object;",
                 false,
             );
-            expr_gen::cast(mw, &Ty::object(), ty);
+            mw.visit_insn(rust_asm::opcodes::POP);
         } else {
             expr_gen::values::emit_name(mw, ctx, capture.name);
         }

@@ -116,3 +116,16 @@ fn deep_member_and_string_chains_keep_default_compiler_stacks() {
     );
     for version in [8, 21] { check(&source, false, version); }
 }
+
+#[test]
+fn deeply_nested_overloaded_lambdas_converge_without_exponential_blowup() {
+    let mut expr = "(java.util.concurrent.Callable<String>)null".to_string();
+    for _ in 0..31 {
+        expr = format!("() -> m(null, {expr})");
+    }
+    let expr = format!("m(null, {expr})");
+    let source = format!(
+        "import java.util.concurrent.Callable;\npublic class NestedLambdaCalls {{\nstatic class A0{{}} static class A1{{}} static class A2{{}} static class A3{{}} static class A4{{}}\n<Z extends A0> Z m(A0 t, Callable<Z> ct){{return null;}} <Z extends A1> Z m(A1 t, Callable<Z> ct){{return null;}} <Z extends A2> Z m(A2 t, Callable<Z> ct){{return null;}} <Z extends A3> Z m(A3 t, Callable<Z> ct){{return null;}} <Z extends A4> Z m(A4 t, Callable<Z> ct){{return null;}} <Z> Z m(Object o, Callable<Z> co){{return null;}}\nvoid test(){{ {expr}; }}\npublic static void main(String[] args){{ new NestedLambdaCalls().test(); }}\n}}"
+    );
+    for version in [8, 21] { check(&source, false, version); }
+}

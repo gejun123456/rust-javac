@@ -270,6 +270,7 @@ pub(super) fn lower_object(
     });
     let mut decl = TypeDecl {
         id: HirId(0),
+        source_line: None,
         name: class_name,
         kind: TypeDeclKind::Class,
         access_flags: 0,
@@ -458,6 +459,7 @@ pub(super) fn anonymous_constructor(
         signature,
         access_flags: 0,
         source_line: None,
+        end_line: None,
         generic_signature: None,
         throws: Vec::new(),
         body: Body::default(),

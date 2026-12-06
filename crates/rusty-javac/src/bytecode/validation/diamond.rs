@@ -164,7 +164,7 @@ impl Validator {
             {
                 let projected = self.diamond_project(&symbolic, &target.internal_name());
                 if let Some(projected) = projected {
-                    bind_target_bounds(&projected, target, &names, &mut target_bounds);
+                    bind_target_bounds(&projected, target, &names, &mut target_bounds, scope);
                     self.diamond_constraints(
                         &projected,
                         target,
@@ -250,16 +250,6 @@ impl Validator {
             let witness = if let Ty::Enclosed(outer, _) = class {
                 Ty::enclosed((**outer).clone(), witness)
             } else { witness };
-            fn proper(ty: &Ty, scope: &MethodScope) -> bool {
-                match ty {
-                    Ty::TypeVar(id, _) => id.is_capture() || scope.declared_type_variables.contains(id),
-                    Ty::Enclosed(outer, member) => proper(outer, scope) && proper(member, scope),
-                    Ty::Applied(_, args) | Ty::Intersection(args) => args.iter().all(|ty| proper(ty, scope)),
-                    Ty::Array(ty) | Ty::Wildcard(Some(ty)) | Ty::WildcardSuper(ty) => proper(ty, scope),
-                    Ty::DeferredInvocation(_) | Ty::Functional(_) | Ty::MethodReference(..) | Ty::Conditional(..) => false,
-                    _ => true,
-                }
-            }
             for target in scope.diamond_targets.borrow().get(&id).into_iter().flatten() {
                 // `var` exposes the anonymous class itself, rather than an
                 // additional constraint on its inferred generic superclass.
@@ -297,6 +287,7 @@ impl Validator {
     ) {
         match (formal, actual) {
             (Ty::TypeVar(name, _), _) if names.contains(name) => {
+                let is_wildcard_super = matches!(actual, Ty::WildcardSuper(_));
                 let (actual, strong) = match actual {
                     Ty::Wildcard(None) => return,
                     Ty::Wildcard(Some(bound)) if **bound == Ty::object() => return,
@@ -330,7 +321,7 @@ impl Validator {
                     Some(_) if strong => {
                         bindings.insert(*name, actual);
                     }
-                    Some(previous) if !target => {
+                    Some(previous) if !target || is_wildcard_super => {
                         let merged = self.catalog.least_upper_bound(previous, &actual);
                         bindings.insert(*name, merged);
                     }
@@ -405,6 +396,17 @@ fn boxed(ty: &Ty) -> Ty {
     Ty::class(&format!("java/lang/{name}"))
 }
 
+fn proper(ty: &Ty, scope: &MethodScope) -> bool {
+    match ty {
+        Ty::TypeVar(id, _) => id.is_capture() || scope.declared_type_variables.contains(id),
+        Ty::Enclosed(outer, member) => proper(outer, scope) && proper(member, scope),
+        Ty::Applied(_, args) | Ty::Intersection(args) => args.iter().all(|ty| proper(ty, scope)),
+        Ty::Array(ty) | Ty::Wildcard(Some(ty)) | Ty::WildcardSuper(ty) => proper(ty, scope),
+        Ty::DeferredInvocation(_) | Ty::Functional(_) | Ty::MethodReference(..) | Ty::Conditional(..) => false,
+        _ => true,
+    }
+}
+
 // Retain wildcard constraints for bound checking: an upper constraint Number
 // can overlap Number & Runnable without requiring Number itself to be Runnable.
 fn bind_target_bounds(
@@ -412,25 +414,28 @@ fn bind_target_bounds(
     actual: &Ty,
     names: &HashSet<crate::ty::TypeVariableId>,
     bindings: &mut HashMap<crate::ty::TypeVariableId, Ty>,
+    scope: &MethodScope,
 ) {
     match (formal, actual) {
         (Ty::TypeVar(name, _), _) if names.contains(name) => {
-            if !matches!(actual, Ty::Wildcard(None)) || !bindings.contains_key(name) {
+            if proper(actual, scope)
+                && (!matches!(actual, Ty::Wildcard(None)) || !bindings.contains_key(name))
+            {
                 bindings.insert(*name, actual.clone());
             }
         }
         (Ty::Enclosed(outer, member), Ty::Enclosed(actual_outer, actual_member)) => {
-            bind_target_bounds(outer, actual_outer, names, bindings);bind_target_bounds(member, actual_member, names, bindings);
+            bind_target_bounds(outer, actual_outer, names, bindings, scope);bind_target_bounds(member, actual_member, names, bindings, scope);
         }
-        (Ty::Enclosed(_, member), _) => bind_target_bounds(member, actual, names, bindings),
-        (Ty::Applied(..), Ty::Enclosed(_, member)) => bind_target_bounds(formal, member, names, bindings),
+        (Ty::Enclosed(_, member), _) => bind_target_bounds(member, actual, names, bindings, scope),
+        (Ty::Applied(..), Ty::Enclosed(_, member)) => bind_target_bounds(formal, member, names, bindings, scope),
         (Ty::Applied(_, formals), Ty::Applied(_, actuals)) => {
             for (formal, actual) in formals.iter().zip(actuals) {
-                bind_target_bounds(formal, actual, names, bindings);
+                bind_target_bounds(formal, actual, names, bindings, scope);
             }
         }
         (Ty::Array(formal), Ty::Array(actual)) => {
-            bind_target_bounds(formal, actual, names, bindings)
+            bind_target_bounds(formal, actual, names, bindings, scope)
         }
         _ => {}
     }
