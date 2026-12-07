@@ -107,7 +107,9 @@ pub fn expr_ty(env: &impl TypeEnvironment, body: &Body, expr_id: ExprId) -> Ty {
 pub(crate) fn invocation_argument_ty(env: &impl TypeEnvironment, body: &Body, mut expression: ExprId) -> Ty {
     let _query = InvocationArgumentQuery::enter();
     while let Expr::Parens(inner) = body.exprs[expression] { expression = inner; }
-    if needs_deferred_invocation(body, expression) {
+    if needs_deferred_invocation(body, expression)
+        || matches!(body.exprs[expression], Expr::MethodCall { .. })
+    {
         return cached_invocation_argument_ty(env, body, expression);
     }
     uncached_invocation_argument_ty(env, body, expression)
@@ -121,7 +123,7 @@ pub(crate) fn target_argument_ty(env: &impl TypeEnvironment, body: &Body, mut ex
     // This is final adaptation, so retain attributed implicit-lambda bodies.
     // Their applicability-only view deliberately discards result constraints.
     if needs_deferred_invocation(body, expression) { return standalone; }
-    deferred_invocation_argument(env, body, expression, &standalone, true).unwrap_or(standalone)
+    deferred_invocation_argument(env, body, expression, &standalone, true, false).unwrap_or(standalone)
 }
 
 fn cached_invocation_argument_ty(env: &impl TypeEnvironment, body: &Body, expression: ExprId) -> Ty {
@@ -135,15 +137,52 @@ fn cached_invocation_argument_ty(env: &impl TypeEnvironment, body: &Body, expres
     view
 }
 
+fn poly_lambda_ty(env: &impl TypeEnvironment, body: &Body, expr: &Expr) -> Option<Ty> {
+    let Expr::Lambda { params, body: lambda_body, reference, .. } = expr else {
+        return None;
+    };
+    Some(if let Some(reference) = reference {
+        Ty::MethodReference(
+            env.reference_exact(reference),
+            env.reference_returns_void(reference),
+            env.reference_arity(reference),
+            env.reference_returns_primitive(reference),
+            compute_reference_candidates(env, body, reference),
+        )
+    } else {
+        Ty::Functional(Box::new(lambda_shape(
+            env,
+            body,
+            params.len(),
+            params.iter().all(|param| param.explicit_ty),
+            lambda_body,
+        )))
+    })
+}
+
 fn uncached_invocation_argument_ty(env: &impl TypeEnvironment, body: &Body, mut expression: ExprId) -> Ty {
     while let Expr::Parens(inner) = body.exprs[expression] { expression = inner; }
     let mut standalone = expr_ty(env, body, expression);
+    if matches!(&standalone, Ty::TypeVar(id, bounds)
+        if !standalone.is_capture()
+            && matches!(id.key(), crate::ty::TypeVariableKey::Method { .. })
+            && bounds.iter().all(|b| *b == Ty::object()))
+        && let Some(poly) = poly_lambda_ty(env, body, &body.exprs[expression])
+    {
+        return poly;
+    }
     if standalone.is_capture() && let Some(catalog) = env.class_catalog() {
         standalone = catalog.capture_invocation_argument(standalone,
             std::sync::Arc::as_ptr(&body.capture_scope) as usize, expression);
     }
-    if needs_deferred_invocation(body, expression)
-        && let Some(deferred) = deferred_invocation_argument(env, body, expression, &standalone, false)
+    let open_method_result = matches!(&body.exprs[expression], Expr::MethodCall { .. })
+        && !body.explicit_type_arguments.contains_key(&expression)
+        && matches!(&standalone, Ty::TypeVar(id, _)
+            if !standalone.is_capture()
+                && matches!(id.key(), crate::ty::TypeVariableKey::Method { .. })
+                && !body.declared_type_variables.contains(id));
+    if (needs_deferred_invocation(body, expression) || open_method_result)
+        && let Some(deferred) = deferred_invocation_argument(env, body, expression, &standalone, false, open_method_result)
     { return deferred; }
     if let Expr::Ternary { then_expr, else_expr, .. } = body.exprs[expression]
         && !(boolean_or_numeric(env, body, then_expr) && boolean_or_numeric(env, body, else_expr))
@@ -168,11 +207,11 @@ fn needs_deferred_invocation(body: &Body, expression: ExprId) -> bool {
     }
 }
 
-fn deferred_invocation_argument(env: &impl TypeEnvironment, body: &Body, expression: ExprId, standalone: &Ty, contextual: bool) -> Option<Ty> {
+fn deferred_invocation_argument(env: &impl TypeEnvironment, body: &Body, expression: ExprId, standalone: &Ty, contextual: bool, open_result: bool) -> Option<Ty> {
     if body.explicit_type_arguments.contains_key(&expression) { return None; }
     let Expr::MethodCall { target, method, args } = &body.exprs[expression] else { return None; };
     let catalog = env.class_catalog()?;
-    let mut deferred = contextual;
+    let mut deferred = contextual || open_result;
     let arguments = args.iter().map(|argument| {
         let mut argument = *argument;
         while let Expr::Parens(inner) = body.exprs[argument] { argument = inner; }
@@ -184,7 +223,8 @@ fn deferred_invocation_argument(env: &impl TypeEnvironment, body: &Body, express
             shape.structural = false;
             shape.primitive_result = None;
             shape.result_types = None;
-            Ty::Functional(shape)
+            shape.result_constant_ints = None;
+            Ty::Functional(Box::new(shape))
         } else {
             let ty = if contextual { target_argument_ty(env, body, argument) }
                 else { invocation_argument_ty(env, body, argument) };
@@ -282,14 +322,118 @@ fn conditional_argument_ty(env: &impl TypeEnvironment, body: &Body, mut expressi
             }
         }
         if proper(&result) {
-            return Ty::Functional(crate::ty::types::FunctionalShape {
+            return Ty::Functional(Box::new(crate::ty::types::FunctionalShape {
                 arity: parameters.len(), void_compatible: true, value_compatible: result != Ty::Void,
                 structural: true, primitive_result: Some(result.is_primitive()),
                 result_types: (result != Ty::Void).then(|| vec![result].into_boxed_slice()),
-            });
+                result_constant_ints: None,
+            }));
         }
     }
     invocation_argument_ty(env, body, expression)
+}
+
+/// Candidate signatures for a method/constructor reference used during overload
+/// applicability checks (arity and non-type-variable parameter/return checks).
+pub(crate) fn compute_reference_candidates(
+    env: &impl TypeEnvironment,
+    body: &Body,
+    reference: &crate::hir::LambdaReference,
+) -> Option<Box<[crate::ty::types::MethodReferenceCandidate]>> {
+    use crate::classfile::{ACC_BRIDGE, ACC_STATIC, ACC_SYNTHETIC};
+    use crate::hir::LambdaReference;
+    use crate::ty::types::MethodReferenceCandidate;
+    let catalog = env.class_catalog()?;
+    let (receiver, methods, unbound, constructor) = match reference {
+        LambdaReference::BoundMethod { receiver, method, .. } => {
+            let receiver = expr_ty(env, body, *receiver);
+            if matches!(receiver, Ty::Array(_)) && method == "clone" {
+                return Some(Box::new([MethodReferenceCandidate {
+                    params: Box::new([]),
+                    return_ty: receiver,
+                    is_varargs: false,
+                }]));
+            }
+            let methods = catalog.methods_in_hierarchy(&receiver.internal_name(), method.as_str());
+            (receiver, methods, false, false)
+        }
+        LambdaReference::TypeMethod { owner, method } => {
+            if matches!(owner, Ty::Array(_)) && method == "clone" {
+                return Some(Box::new([MethodReferenceCandidate {
+                    params: Box::new([owner.clone()]),
+                    return_ty: owner.clone(),
+                    is_varargs: false,
+                }]));
+            }
+            let methods = catalog.methods_in_hierarchy(&owner.internal_name(), method.as_str());
+            (owner.clone(), methods, true, false)
+        }
+        LambdaReference::Constructor(owner) => {
+            let methods = catalog.declared_methods(&owner.internal_name()).into_iter()
+                .filter(|m| m.name == "<init>" && m.access_flags & ACC_SYNTHETIC == 0)
+                .collect::<Vec<_>>();
+            if methods.is_empty() {
+                return Some(Box::new([MethodReferenceCandidate {
+                    params: Box::new([]),
+                    return_ty: owner.clone(),
+                    is_varargs: false,
+                }]));
+            }
+            (owner.clone(), methods, false, true)
+        }
+        LambdaReference::ArrayConstructor(owner) => {
+            return Some(Box::new([MethodReferenceCandidate {
+                params: Box::new([Ty::Int]),
+                return_ty: owner.clone(),
+                is_varargs: false,
+            }]));
+        }
+    };
+    let mut candidates = Vec::new();
+    for m in methods {
+        if m.access_flags & (ACC_BRIDGE | ACC_SYNTHETIC) != 0 {
+            continue;
+        }
+        let is_static = m.access_flags & ACC_STATIC != 0;
+        if !unbound && !constructor && is_static {
+            continue;
+        }
+        let hidden = if constructor { catalog.local_class(&m.owner) } else { None };
+        let receiver_bindings = if !is_static || constructor {
+            catalog.type_bindings_for_member(&receiver, &m.owner)
+        } else {
+            Default::default()
+        };
+        let method_params = catalog.method_type_param_names(&m);
+        let bindings = receiver_bindings.into_iter()
+            .filter(|(id, _)| !method_params.contains(id))
+            .collect();
+        let mut params = m.params.iter()
+            .map(|p| crate::ty::generic::substitute(p, &bindings))
+            .collect::<Vec<_>>();
+        if let Some(hidden) = hidden {
+            let prefix = usize::from(hidden.captures_enclosing_this);
+            let suffix = hidden.captured_locals.len();
+            if params.len() < prefix + suffix {
+                continue;
+            }
+            params = params[prefix..params.len() - suffix].to_vec();
+        }
+        if unbound && !is_static {
+            params.insert(0, receiver.clone());
+        }
+        let return_ty = if constructor {
+            receiver.clone()
+        } else {
+            crate::ty::generic::substitute(&m.return_ty, &bindings)
+        };
+        candidates.push(MethodReferenceCandidate {
+            params: params.into_boxed_slice(),
+            return_ty,
+            is_varargs: m.is_varargs,
+        });
+    }
+    (!candidates.is_empty()).then(|| candidates.into_boxed_slice())
 }
 
 /// An exact reference's declaration signature, independent of any provisional
@@ -601,7 +745,7 @@ fn intrinsic_expr_ty(env: &impl TypeEnvironment, body: &Body, expr_id: ExprId) -
         Expr::DoubleLiteral(_) => Ty::Double,
         Expr::BoolLiteral(_) => Ty::Boolean,
         Expr::CharLiteral(_) => Ty::Char,
-        Expr::StringLiteral(_) => Ty::string(),
+        Expr::StringLiteral(_) | Expr::StringLiteralUnits(_) => Ty::string(),
         Expr::NullLiteral => Ty::Null,
         Expr::This => env.this_ty(),
         Expr::Super => env.super_ty(),
@@ -626,21 +770,8 @@ fn intrinsic_expr_ty(env: &impl TypeEnvironment, body: &Body, expr_id: ExprId) -
             target_ty: Some(ty),
             ..
         } => ty.clone(),
-        Expr::Lambda {
-            reference: Some(reference),
-            ..
-        } => Ty::MethodReference(
-            env.reference_exact(reference),
-            env.reference_returns_void(reference),
-            env.reference_arity(reference),
-            env.reference_returns_primitive(reference),
-        ),
-        Expr::Lambda {
-            params,
-            body: lambda_body,
-            ..
-        } => Ty::Functional(lambda_shape(env, body, params.len(), params.iter().all(|param| param.explicit_ty), lambda_body)),
-        Expr::MethodRef { .. } => Ty::MethodReference(false, None, None, None),
+        expr @ Expr::Lambda { .. } => poly_lambda_ty(env, body, expr).unwrap(),
+        Expr::MethodRef { .. } => Ty::MethodReference(false, None, None, None, None),
         _ => Ty::Int,
     }
 }
@@ -666,10 +797,11 @@ fn lambda_shape_inner(
     use crate::hir::{LambdaBody, Stmt, SwitchCase, UnaryOp};
     fn closed_result(env: &impl TypeEnvironment, body: &Body, expression: ExprId) -> bool {
         match &body.exprs[expression] {
-            Expr::Ident(name) => env
-                .local_ty(*name)
-                .or_else(|| env.field_ty(*name))
-                .is_some(),
+            Expr::Ident(name) => body.expr_types.contains_key(&expression)
+                || env
+                    .local_ty(*name)
+                    .or_else(|| env.field_ty(*name))
+                    .is_some(),
             Expr::MethodCall { target, args, .. } => {
                 target.is_none_or(|target| closed_result(env, body, target))
                     && args
@@ -708,12 +840,24 @@ fn lambda_shape_inner(
         }
     }
     let mut results = Vec::new();
+    let mut constant_ints = Vec::new();
     let mut all_results_known = true;
+    let constant_int_for = |expr: ExprId, ty: &Ty| -> Option<i32> {
+        if !matches!(ty, Ty::Byte | Ty::Short | Ty::Char | Ty::Int) {
+            return None;
+        }
+        match crate::hir::constant::evaluate(body, expr, &mut |_, _| None) {
+            Some(crate::hir::constant::ConstantValue::Int(v)) => Some(v),
+            Some(crate::hir::constant::ConstantValue::Char(v)) => Some(v as i32),
+            _ => None,
+        }
+    };
     let (void_compatible, value_compatible) = match lambda {
         LambdaBody::Expr(expr) => {
             let result = if analyze_results { expr_ty(env, body, *expr) } else { Ty::object() };
             let value_compatible = result != Ty::Void;
             all_results_known &= analyze_results && closed_result(env, body, *expr) && known_result(&result);
+            constant_ints.push(if analyze_results { constant_int_for(*expr, &result) } else { None });
             results.push(result);
             let statement = matches!(
                 body.exprs[*expr],
@@ -739,6 +883,7 @@ fn lambda_shape_inner(
                         value_return = true;
                         let result = if analyze_results { expr_ty(env, body, *expr) } else { Ty::object() };
                         all_results_known &= analyze_results && closed_result(env, body, *expr) && known_result(&result);
+                        constant_ints.push(if analyze_results { constant_int_for(*expr, &result) } else { None });
                         results.push(result);
                     }
                     Stmt::Return(None) => bare_return = true,
@@ -791,13 +936,16 @@ fn lambda_shape_inner(
             )
         }
     };
+    let has_results = all_results_known && !results.is_empty();
+    let has_const = has_results && constant_ints.iter().any(Option::is_some);
     crate::ty::types::FunctionalShape {
         arity,
         void_compatible,
         value_compatible,
         structural: arity == 0 || explicit_parameters,
         primitive_result: results.first().map(Ty::is_primitive).filter(|kind| results.iter().all(|result| result.is_primitive() == *kind)),
-        result_types: (all_results_known && !results.is_empty()).then(|| results.into_boxed_slice()),
+        result_types: has_results.then(|| results.into_boxed_slice()),
+        result_constant_ints: has_const.then(|| constant_ints.into_boxed_slice()),
     }
 }
 
@@ -838,22 +986,39 @@ fn common_conditional_ty(
     }
     fn shape(ty: &Ty) -> Option<crate::ty::types::FunctionalShape> {
         match ty {
-            Ty::Functional(shape) => Some(shape.clone()),
-            Ty::MethodReference(exact, is_void, Some(arity), primitive) => Some(crate::ty::types::FunctionalShape {
+            Ty::Functional(shape) => Some((**shape).clone()),
+            Ty::MethodReference(exact, is_void, Some(arity), primitive, _) => Some(crate::ty::types::FunctionalShape {
                 arity: *arity, void_compatible: true, value_compatible: *is_void != Some(true),
                 structural: *exact, primitive_result: *primitive, result_types: None,
+                result_constant_ints: None,
             }),
             _ => None,
         }
     }
     if let Some((a, b)) = shape(&then_ty).zip(shape(&else_ty)) && a.arity == b.arity {
-        return Ty::Functional(crate::ty::types::FunctionalShape {
+        let merged_results = a.result_types.as_ref().zip(b.result_types.as_ref()).map(|(ra, rb)| {
+            let consts = if a.result_constant_ints.is_some() || b.result_constant_ints.is_some() {
+                let ca = a.result_constant_ints.as_ref().map(|v| v.to_vec()).unwrap_or_else(|| vec![None; ra.len()]);
+                let cb = b.result_constant_ints.as_ref().map(|v| v.to_vec()).unwrap_or_else(|| vec![None; rb.len()]);
+                Some(ca.into_iter().chain(cb).collect::<Vec<_>>().into_boxed_slice())
+            } else {
+                None
+            };
+            let types = ra.iter().cloned().chain(rb.iter().cloned()).collect::<Vec<_>>().into_boxed_slice();
+            (types, consts)
+        });
+        let (result_types, result_constant_ints) = match merged_results {
+            Some((types, consts)) => (Some(types), consts),
+            None => (None, None),
+        };
+        return Ty::Functional(Box::new(crate::ty::types::FunctionalShape {
             arity: a.arity, void_compatible: a.void_compatible && b.void_compatible,
             value_compatible: a.value_compatible && b.value_compatible,
             structural: a.structural && b.structural,
             primitive_result: a.primitive_result.filter(|kind| Some(*kind) == b.primitive_result),
-            result_types: a.result_types.zip(b.result_types).map(|(a, b)| a.into_vec().into_iter().chain(b.into_vec()).collect::<Vec<_>>().into_boxed_slice()),
-        });
+            result_types,
+            result_constant_ints,
+        }));
     }
 
     if then_ty == Ty::Null {
@@ -883,6 +1048,35 @@ fn common_conditional_ty(
         && l == r
     {
         return then_ty;
+    }
+    let then_prim = then_unboxed.unwrap_or_else(|| then_ty.clone());
+    let else_prim = else_unboxed.unwrap_or_else(|| else_ty.clone());
+    if matches!(
+        (&then_prim, &else_prim),
+        (Ty::Byte, Ty::Short) | (Ty::Short, Ty::Byte)
+    ) {
+        return Ty::Short;
+    }
+    let fits_narrow_target = |target: &Ty, other_ty: &Ty, other_expr: ExprId| -> bool {
+        if !matches!(target, Ty::Byte | Ty::Short | Ty::Char) || *other_ty != Ty::Int {
+            return false;
+        }
+        matches!(
+            crate::hir::constant::evaluate(body, other_expr, &mut |_, _| None),
+            Some(crate::hir::constant::ConstantValue::Int(value))
+                if match target {
+                    Ty::Byte => i8::try_from(value).is_ok(),
+                    Ty::Short => i16::try_from(value).is_ok(),
+                    Ty::Char => u16::try_from(value).is_ok(),
+                    _ => false,
+                }
+        )
+    };
+    if fits_narrow_target(&then_prim, &else_prim, else_expr) {
+        return then_prim;
+    }
+    if fits_narrow_target(&else_prim, &then_prim, then_expr) {
+        return else_prim;
     }
     numeric_promotion(&then_ty, &else_ty).unwrap_or_else(|| {
         let left = crate::ty::check::boxing_type(&then_ty).unwrap_or(then_ty);

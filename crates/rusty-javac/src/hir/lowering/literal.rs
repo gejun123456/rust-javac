@@ -88,6 +88,11 @@ pub(super) fn has_float_suffix(text: &str) -> bool {
     text.ends_with(['f', 'F'])
 }
 
+pub(super) enum StringLiteralValue {
+    Utf8(Ustr),
+    Utf16(Box<[u16]>),
+}
+
 pub(super) fn parse_char_literal(text: &str) -> u16 {
     let value = text
         .strip_prefix('\'')
@@ -98,22 +103,30 @@ pub(super) fn parse_char_literal(text: &str) -> u16 {
             return code;
         }
     }
-    decode_escapes(value).chars().next().map_or(0, |ch| ch as u16)
+    match decode_escapes(value) {
+        Ok(s) => s.chars().next().map_or(0, |ch| ch as u16),
+        Err(units) => units.first().copied().unwrap_or(0),
+    }
 }
 
-pub(super) fn string_literal_value(text: &str) -> Ustr {
+pub(super) fn string_literal_value(text: &str) -> StringLiteralValue {
     let unquoted = text
         .strip_prefix('"')
         .and_then(|value| value.strip_suffix('"'))
         .unwrap_or(text);
-    Ustr::from(&decode_escapes(unquoted))
+    match decode_escapes(unquoted) {
+        Ok(s) => StringLiteralValue::Utf8(Ustr::from(&s)),
+        Err(units) => StringLiteralValue::Utf16(units.into_boxed_slice()),
+    }
 }
 
-pub(super) fn text_block_literal_value(text: &str) -> Ustr {
+pub(super) fn text_block_literal_value(text: &str) -> StringLiteralValue {
     let unquoted = text.strip_prefix("\"\"\"")
         .and_then(|value| value.strip_suffix("\"\"\""))
         .unwrap_or(text);
-    let Some(opening_end) = unquoted.find(['\r', '\n']) else { return Ustr::from(""); };
+    let Some(opening_end) = unquoted.find(['\r', '\n']) else {
+        return StringLiteralValue::Utf8(Ustr::from(""));
+    };
     let after_opening = opening_end + if unquoted[opening_end..].starts_with("\r\n") { 2 } else { 1 };
     // JLS 3.10.6 performs line normalization, incidental whitespace removal,
     // and then escape translation, in that order.
@@ -134,7 +147,10 @@ pub(super) fn text_block_literal_value(text: &str) -> Ustr {
         let start = trimmed.char_indices().nth(drop).map_or(trimmed.len(), |(offset, _)| offset);
         &trimmed[start..]
     }).collect::<Vec<_>>().join("\n");
-    Ustr::from(&decode_escapes_with_lines(&stripped, true))
+    match decode_escapes_with_lines(&stripped, true) {
+        Ok(s) => StringLiteralValue::Utf8(Ustr::from(&s)),
+        Err(units) => StringLiteralValue::Utf16(units.into_boxed_slice()),
+    }
 }
 
 // Character.isWhitespace, used by String.stripIndent; unlike Rust's Unicode
@@ -145,17 +161,19 @@ fn java_whitespace(ch: char) -> bool {
         '\u{2028}' | '\u{2029}' | '\u{205f}' | '\u{3000}')
 }
 
-// Decode once from left to right, preserving escaped backslashes before n/t.
-fn decode_escapes(value: &str) -> String {
+// Decode once from left to right, preserving escaped backslashes before n/t
+// and preserving lone UTF-16 surrogates from `\uXXXX` escapes.
+fn decode_escapes(value: &str) -> Result<String, Vec<u16>> {
     decode_escapes_with_lines(value, false)
 }
 
-fn decode_escapes_with_lines(value: &str, text_block: bool) -> String {
-    let mut result = String::new();
+fn decode_escapes_with_lines(value: &str, text_block: bool) -> Result<String, Vec<u16>> {
+    let mut units = Vec::with_capacity(value.len());
+    let mut buf = [0u16; 2];
     let mut chars = value.chars().peekable();
     while let Some(c) = chars.next() {
         if c != '\\' {
-            result.push(c);
+            units.extend_from_slice(c.encode_utf16(&mut buf));
             continue;
         }
         let Some(escape) = chars.next() else { break };
@@ -163,16 +181,16 @@ fn decode_escapes_with_lines(value: &str, text_block: bool) -> String {
             if escape == '\r' && chars.peek() == Some(&'\n') { chars.next(); }
             continue;
         }
-        result.push(match escape {
-            'b' => '\u{0008}',
-            't' => '\t',
-            'n' => '\n',
-            'f' => '\u{000c}',
-            'r' => '\r',
-            's' => ' ',
-            '\'' => '\'',
-            '"' => '"',
-            '\\' => '\\',
+        match escape {
+            'b' => units.push(0x0008),
+            't' => units.push(b'\t' as u16),
+            'n' => units.push(b'\n' as u16),
+            'f' => units.push(0x000C),
+            'r' => units.push(b'\r' as u16),
+            's' => units.push(b' ' as u16),
+            '\'' => units.push(b'\'' as u16),
+            '"' => units.push(b'"' as u16),
+            '\\' => units.push(b'\\' as u16),
             '0'..='7' => {
                 let mut number = escape.to_digit(8).unwrap();
                 let limit = if escape <= '3' { 2 } else { 1 };
@@ -183,22 +201,20 @@ fn decode_escapes_with_lines(value: &str, text_block: bool) -> String {
                     chars.next();
                     number = number * 8 + next;
                 }
-                char::from_u32(number).unwrap()
+                units.push(number as u16);
             }
             'u' => {
                 while chars.peek() == Some(&'u') {
                     chars.next();
                 }
                 let digits = chars.by_ref().take(4).collect::<String>();
-                u32::from_str_radix(&digits, 16)
-                    .ok()
-                    .and_then(char::from_u32)
-                    .unwrap_or('\u{fffd}')
+                let code = u16::from_str_radix(&digits, 16).unwrap_or(0xFFFD);
+                units.push(code);
             }
-            other => other,
-        });
+            other => units.extend_from_slice(other.encode_utf16(&mut buf)),
+        }
     }
-    result
+    String::from_utf16(&units).map_err(|_| units)
 }
 
 fn parse_integer_digits(text: &str) -> i64 {

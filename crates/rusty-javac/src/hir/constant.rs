@@ -17,6 +17,7 @@ pub enum ConstantValue {
     Boolean(bool),
     Char(u16),
     String(String),
+    StringUnits(Vec<u16>),
 }
 
 impl ConstantValue {
@@ -30,7 +31,7 @@ impl ConstantValue {
             };
         }
         if matches!(ty, Ty::Class(n) if n.as_str() == "java/lang/String") {
-            return if matches!(self, String(_)) {
+            return if matches!(self, String(_) | StringUnits(_)) {
                 Some(self)
             } else {
                 None
@@ -80,16 +81,28 @@ impl ConstantValue {
         })
     }
 
-    fn text(self) -> Option<String> {
+    fn utf16_units(self) -> Option<Result<String, Vec<u16>>> {
         Some(match self {
-            Self::String(v) => v,
-            Self::Boolean(v) => v.to_string(),
-            Self::Char(v) => char::from_u32(v as u32)?.to_string(),
-            Self::Int(v) => v.to_string(),
-            Self::Long(v) => v.to_string(),
-            Self::Float(v) => java_float_text(v as f64, v.to_string(), format!("{v:.1e}")),
-            Self::Double(v) => java_float_text(v, v.to_string(), format!("{v:.1e}")),
+            Self::String(v) => Ok(v),
+            Self::StringUnits(v) => Err(v),
+            Self::Boolean(v) => Ok(v.to_string()),
+            Self::Char(v) => match char::from_u32(v as u32) {
+                Some(ch) => Ok(ch.to_string()),
+                None => Err(vec![v]),
+            },
+            Self::Int(v) => Ok(v.to_string()),
+            Self::Long(v) => Ok(v.to_string()),
+            Self::Float(v) => Ok(java_float_text(v as f64, v.to_string(), format!("{v:.1e}"))),
+            Self::Double(v) => Ok(java_float_text(v, v.to_string(), format!("{v:.1e}"))),
         })
+    }
+
+    fn as_utf16_vec(&self) -> Option<Vec<u16>> {
+        match self {
+            Self::String(v) => Some(v.encode_utf16().collect()),
+            Self::StringUnits(v) => Some(v.clone()),
+            _ => None,
+        }
     }
 }
 
@@ -168,6 +181,7 @@ pub fn evaluate(
             Expr::BoolLiteral(v) => V::Boolean(*v),
             Expr::CharLiteral(v) => V::Char(*v),
             Expr::StringLiteral(v) => V::String(v.to_string()),
+            Expr::StringLiteralUnits(v) => V::StringUnits(v.to_vec()),
             Expr::Ident(name) => resolve(None, name.as_str())?,
             Expr::FieldAccess { target, field } => {
                 let Expr::ClassName(owner) = &body.exprs[*target] else {
@@ -248,7 +262,7 @@ pub fn evaluate(
                 // expression even when its condition is constant.
                 let category = |value: &V| match value {
                     V::Boolean(_) => 0,
-                    V::String(_) => 1,
+                    V::String(_) | V::StringUnits(_) => 1,
                     _ => 2,
                 };
                 if category(&then) != category(&otherwise) {
@@ -271,15 +285,34 @@ pub fn evaluate(
 fn binary(op: &BinaryOp, a: ConstantValue, b: ConstantValue) -> Option<ConstantValue> {
     use BinaryOp::*;
     use ConstantValue as V;
-    if matches!(op, Add) && (matches!(a, V::String(_)) || matches!(b, V::String(_))) {
-        let mut text = a.text()?;
-        text.push_str(&b.text()?);
-        return Some(V::String(text));
+    if matches!(op, Add)
+        && (matches!(a, V::String(_) | V::StringUnits(_)) || matches!(b, V::String(_) | V::StringUnits(_)))
+    {
+        return Some(match (a.utf16_units()?, b.utf16_units()?) {
+            (Ok(mut left), Ok(right)) => {
+                left.push_str(&right);
+                V::String(left)
+            }
+            (left, right) => {
+                let mut units = match left {
+                    Ok(s) => s.encode_utf16().collect(),
+                    Err(u) => u,
+                };
+                match right {
+                    Ok(s) => units.extend(s.encode_utf16()),
+                    Err(u) => units.extend(u),
+                }
+                match String::from_utf16(&units) {
+                    Ok(s) => V::String(s),
+                    Err(_) => V::StringUnits(units),
+                }
+            }
+        });
     }
-    if let (V::String(a), V::String(b)) = (&a, &b) {
+    if let (Some(left), Some(right)) = (a.as_utf16_vec(), b.as_utf16_vec()) {
         return match op {
-            Eq => Some(V::Boolean(a == b)),
-            Ne => Some(V::Boolean(a != b)),
+            Eq => Some(V::Boolean(left == right)),
+            Ne => Some(V::Boolean(left != right)),
             _ => None,
         };
     }

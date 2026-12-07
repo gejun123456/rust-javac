@@ -10,6 +10,7 @@ pub struct FunctionalShape {
     pub structural: bool,
     pub primitive_result: Option<bool>,
     pub result_types: Option<Box<[Ty]>>,
+    pub result_constant_ints: Option<Box<[Option<i32>]>>,
 }
 
 /// A nested invocation constraint, separate from its standalone result.
@@ -27,6 +28,13 @@ pub struct DeferredInvocation {
     pub arguments: Vec<Ty>,
     pub pertinent_result: Option<Box<Ty>>,
     pub pertinent_parameters: Vec<Ty>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct MethodReferenceCandidate {
+    pub params: Box<[Ty]>,
+    pub return_ty: Ty,
+    pub is_varargs: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -49,8 +57,8 @@ pub enum Ty {
     /// is retained for erasure; applicability checks each contextual branch.
     Conditional(Box<Ty>, Vec<Ty>),
     DeferredInvocation(Box<DeferredInvocation>),
-    Functional(FunctionalShape),
-    MethodReference(bool, Option<bool>, Option<usize>, Option<bool>),
+    Functional(Box<FunctionalShape>),
+    MethodReference(bool, Option<bool>, Option<usize>, Option<bool>, Option<Box<[MethodReferenceCandidate]>>),
     Array(Box<Ty>),
     TypeVar(TypeVariableId, Vec<Ty>),
     Wildcard(Option<Box<Ty>>),

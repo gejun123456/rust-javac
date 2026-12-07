@@ -67,6 +67,19 @@ impl Place {
             }
         }
     }
+    fn release_temps(&self, mw: &mut MethodWriter) {
+        match self {
+            Self::Field(_, Some(slot), _) => {
+                mw.visit_insn(opcodes::ACONST_NULL);
+                mw.visit_var_insn(opcodes::ASTORE, *slot);
+            }
+            Self::Array { array, .. } => {
+                mw.visit_insn(opcodes::ACONST_NULL);
+                mw.visit_var_insn(opcodes::ASTORE, *array);
+            }
+            Self::Local(..) | Self::Field(_, None, _) => {}
+        }
+    }
 }
 
 fn prepare(
@@ -306,12 +319,27 @@ fn assign(
         super::ops::emit_assign_op(mw, op, &promoted);
         coerce(mw, &promoted, &ty);
     }
-    let slot = ctx.alloc_temp(&ty);
-    mw.visit_var_insn(store_opcode(&ty), slot);
-    place.store(mw, ctx, slot);
-    if result {
-        mw.visit_var_insn(load_opcode(&ty), slot);
+    match &place {
+        Place::Local(target_slot, _) => {
+            mw.visit_var_insn(store_opcode(&ty), *target_slot);
+            if result {
+                mw.visit_var_insn(load_opcode(&ty), *target_slot);
+            }
+        }
+        _ => {
+            let slot = ctx.alloc_temp(&ty);
+            mw.visit_var_insn(store_opcode(&ty), slot);
+            place.store(mw, ctx, slot);
+            if result {
+                mw.visit_var_insn(load_opcode(&ty), slot);
+            }
+            if !ty.is_primitive() && ty != Ty::Void {
+                mw.visit_insn(opcodes::ACONST_NULL);
+                mw.visit_var_insn(opcodes::ASTORE, slot);
+            }
+        }
     }
+    place.release_temps(mw);
     true
 }
 
@@ -384,5 +412,12 @@ fn increment(
     if result {
         mw.visit_var_insn(load_opcode(&ty), if post { old } else { new });
     }
+    if !ty.is_primitive() && ty != Ty::Void {
+        mw.visit_insn(opcodes::ACONST_NULL);
+        mw.visit_var_insn(opcodes::ASTORE, old);
+        mw.visit_insn(opcodes::ACONST_NULL);
+        mw.visit_var_insn(opcodes::ASTORE, new);
+    }
+    place.release_temps(mw);
     true
 }

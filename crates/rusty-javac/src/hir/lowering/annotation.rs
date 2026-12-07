@@ -1,6 +1,6 @@
 use crate::ast::{AnnotationDecl, AstNode, JavaSyntaxKind, JavaSyntaxNode};
 use crate::call_resolver::ClassCatalog;
-use crate::hir::lowering::literal::{parse_int_literal, string_literal_value};
+use crate::hir::lowering::literal::parse_int_literal;
 use crate::hir::lowering::member::{MemberOptions, lower_members};
 use crate::hir::lowering::signature::lower_type_params;
 use crate::hir::lowering::syntax::{ExprToken, qualified_name_text, source_line, tokens_in_first_parens};
@@ -456,9 +456,10 @@ pub(super) fn lower_annotation_value(
     };
 
     match token.kind {
-        JavaSyntaxKind::StringLiteral => {
-            Ok(AnnotationValue::String(string_literal_value(&token.text)))
-        }
+        JavaSyntaxKind::StringLiteral => match crate::hir::lowering::literal::string_literal_value(&token.text) {
+            crate::hir::lowering::literal::StringLiteralValue::Utf8(s) => Ok(AnnotationValue::String(s)),
+            crate::hir::lowering::literal::StringLiteralValue::Utf16(units) => Ok(AnnotationValue::StringUnits(units)),
+        },
         JavaSyntaxKind::IntLiteral => Ok(AnnotationValue::Int(parse_int_literal(&token.text))),
         JavaSyntaxKind::TrueKw => Ok(AnnotationValue::Boolean(true)),
         JavaSyntaxKind::FalseKw => Ok(AnnotationValue::Boolean(false)),

@@ -36,7 +36,11 @@ pub(super) fn lower_compilation_unit(
     }
     let imports = lower_imports(&unit)?;
     // Imports belong to the compilation unit, including files with no types.
-    let import_resolver = TypeResolver::for_class(package.as_ref(), &imports, "", catalog)?;
+    let package_context = package
+        .as_ref()
+        .map(|package| format!("{}/package-info", package.name.as_str().replace('.', "/")))
+        .unwrap_or_default();
+    let import_resolver = TypeResolver::for_class(package.as_ref(), &imports, &package_context, catalog)?;
     import_resolver.validate_static_imports()?;
     let package_annotations = lower_package_annotations(node, package.as_ref(), &imports, catalog)?;
     let mut type_decls = lower_top_level_types(node, package.as_ref(), &imports, catalog)?;
@@ -65,7 +69,10 @@ fn lower_package_annotations(
         }
         if child.kind() == JavaSyntaxKind::PackageDecl {
             if let Some(modifiers) = prev_modifiers {
-                let resolver = TypeResolver::for_class(package, imports, "", catalog)?;
+                let package_context = package
+                    .map(|package| format!("{}/package-info", package.name.as_str().replace('.', "/")))
+                    .unwrap_or_default();
+                let resolver = TypeResolver::for_class(package, imports, &package_context, catalog)?;
                 return crate::hir::lowering::annotation::lower_annotation_uses(
                     Some(&modifiers),
                     package,

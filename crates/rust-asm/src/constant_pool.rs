@@ -9,10 +9,12 @@ use std::collections::HashMap;
 pub struct ConstantPoolBuilder {
     cp: Vec<CpInfo>,
     utf8: HashMap<String, u16>,
+    utf8_units: HashMap<Vec<u16>, u16>,
     class: HashMap<String, u16>,
     module: HashMap<String, u16>,
     package: HashMap<String, u16>,
     string: HashMap<String, u16>,
+    string_units: HashMap<Vec<u16>, u16>,
     name_and_type: HashMap<(String, String), u16>,
     field_ref: HashMap<(String, String, String), u16>,
     method_ref: HashMap<(String, String, String), u16>,
@@ -125,6 +127,9 @@ impl ConstantPoolBuilder {
             match entry {
                 CpInfo::Utf8(value) => {
                     builder.utf8.entry(value.clone()).or_insert(index);
+                }
+                CpInfo::Utf8Units(units) => {
+                    builder.utf8_units.entry(units.clone()).or_insert(index);
                 }
                 CpInfo::Class { name_index } => {
                     if let Some(name) = cp_utf8(&builder.cp, *name_index) {
@@ -260,6 +265,18 @@ impl ConstantPoolBuilder {
         index
     }
 
+    pub fn utf8_units(&mut self, units: &[u16]) -> u16 {
+        if let Ok(s) = String::from_utf16(units) {
+            return self.utf8(&s);
+        }
+        if let Some(index) = self.utf8_units.get(units) {
+            return *index;
+        }
+        let index = self.push(CpInfo::Utf8Units(units.to_vec()));
+        self.utf8_units.insert(units.to_vec(), index);
+        index
+    }
+
     /// Adds a Class constant to the pool.
     ///
     /// This will recursively add the UTF-8 name of the class.
@@ -309,6 +326,19 @@ impl ConstantPoolBuilder {
         let string_index = self.utf8(value);
         let index = self.push(CpInfo::String { string_index });
         self.string.insert(value.to_string(), index);
+        index
+    }
+
+    pub fn string_units(&mut self, units: &[u16]) -> u16 {
+        if let Ok(s) = String::from_utf16(units) {
+            return self.string(&s);
+        }
+        if let Some(index) = self.string_units.get(units) {
+            return *index;
+        }
+        let string_index = self.utf8_units(units);
+        let index = self.push(CpInfo::String { string_index });
+        self.string_units.insert(units.to_vec(), index);
         index
     }
 
@@ -456,6 +486,7 @@ impl ConstantPoolBuilder {
 pub enum CpInfo {
     Unusable,
     Utf8(String),
+    Utf8Units(Vec<u16>),
     Integer(i32),
     Float(f32),
     Long(i64),

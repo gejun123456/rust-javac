@@ -262,6 +262,7 @@ pub struct AnnotationElement {
 pub enum AnnotationValue {
     Expression { body: Body, expr: ExprId },
     String(Ustr),
+    StringUnits(Box<[u16]>),
     Int(i64),
     Boolean(bool),
     Array(Vec<AnnotationValue>),
@@ -416,6 +417,7 @@ pub enum Expr {
     BoolLiteral(bool),
     CharLiteral(u16),
     StringLiteral(Ustr),
+    StringLiteralUnits(Box<[u16]>),
     NullLiteral,
     This,
     Super,

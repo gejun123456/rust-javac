@@ -102,7 +102,7 @@ impl Compiler {
             }
         }
         let (mut catalog, parsed_sources) =
-            build_class_catalog(&self.config.classpath, &self.config.source_files)?;
+            build_class_catalog(&self.config.classpath, &self.config.source_files, self.config.java_version)?;
         catalog.retain_binary_parameter_metadata(self.config.emit_parameter_names);
         let diagnostic_sources = parsed_sources.iter().filter_map(|source| source.as_ref().ok())
             .map(|source| (source.label.as_str(), source.source.as_str(), &source.parse)).collect::<Vec<_>>();

@@ -78,6 +78,7 @@ pub(super) fn lower_object(
         })
         .collect::<Vec<_>>();
     captured_locals.retain(|capture| !own_fields.contains(&capture.name));
+    let mut super_required = std::collections::HashSet::new();
     if let Some(super_info) = body
         .type_resolver
         .catalog
@@ -86,6 +87,7 @@ pub(super) fn lower_object(
         for mut cap in super_info.captured_locals {
             cap.name = cap.source_name.unwrap_or(cap.name);
             cap.source_name = None;
+            super_required.insert(cap.name);
             if !captured_locals
                 .iter()
                 .any(|existing| existing.name == cap.name)
@@ -310,6 +312,35 @@ pub(super) fn lower_object(
         .lexical_locals
         .extend(captured_locals.iter().map(|cap| (cap.name, cap.ty.clone())));
     crate::hir::lowering::unit::refresh_class_captures(&mut decl, &resolver);
+    let own_field_set: std::collections::HashSet<Ustr> = own_fields.iter().copied().collect();
+    let candidate_set: std::collections::HashSet<Ustr> =
+        captured_locals.iter().map(|cap| cap.name).collect();
+    let mut actually_captured =
+        collect_captured_outer_locals(&decl, &own_field_set, &candidate_set);
+    actually_captured.extend(super_required);
+    if actually_captured.len() < captured_locals.len() {
+        captured_locals.retain(|cap| actually_captured.contains(&cap.name));
+        decl.fields.retain(|field| {
+            let orig = field.name.as_str().strip_prefix("val$").map(Ustr::from).unwrap_or(field.name);
+            own_field_set.contains(&field.name)
+                || !candidate_set.contains(&orig)
+                || actually_captured.contains(&orig)
+        });
+        if let Some(ctor) = decl.methods.first_mut().filter(|m| m.name == "<init>") {
+            ctor.params.retain(|param| {
+                !candidate_set.contains(&param.name) || actually_captured.contains(&param.name)
+            });
+            ctor.signature = MethodSig::new(
+                Ustr::from("<init>"),
+                ctor.params.iter().map(|p| p.ty.clone()).collect(),
+                Ty::Void,
+            );
+        }
+        if let Some(info) = &mut decl.anonymous {
+            info.captured_locals
+                .retain(|cap| actually_captured.contains(&cap.name));
+        }
+    }
     body.anonymous_types.push(Arc::new(decl));
 
     Ok(body.alloc_expr(Expr::NewObject {
@@ -481,4 +512,347 @@ fn outer_this_field(outer_this: &OuterThisInfo) -> FieldDecl {
         body: Body::default(),
         initializer: None,
     }
+}
+
+fn collect_captured_outer_locals(
+    decl: &TypeDecl,
+    own_fields: &std::collections::HashSet<Ustr>,
+    candidates: &std::collections::HashSet<Ustr>,
+) -> std::collections::HashSet<Ustr> {
+    use std::collections::HashSet;
+
+    fn visit_expr(
+        body: &Body,
+        expr_id: ExprId,
+        candidates: &HashSet<Ustr>,
+        shadowed: &HashSet<Ustr>,
+        used: &mut HashSet<Ustr>,
+    ) {
+        match &body.exprs[expr_id] {
+            Expr::Ident(name) => {
+                if candidates.contains(name) && !shadowed.contains(name) {
+                    used.insert(*name);
+                }
+            }
+            Expr::Parens(inner)
+            | Expr::PostInc(inner)
+            | Expr::PostDec(inner)
+            | Expr::Unary { operand: inner, .. }
+            | Expr::Cast { expr: inner, .. } => {
+                visit_expr(body, *inner, candidates, shadowed, used);
+            }
+            Expr::Instanceof { expr, .. } => {
+                visit_expr(body, *expr, candidates, shadowed, used);
+            }
+            Expr::FieldAccess { target, .. } => visit_expr(body, *target, candidates, shadowed, used),
+            Expr::ArrayAccess { array, index } => {
+                visit_expr(body, *array, candidates, shadowed, used);
+                visit_expr(body, *index, candidates, shadowed, used);
+            }
+            Expr::Assign { target, value, .. } => {
+                visit_expr(body, *target, candidates, shadowed, used);
+                visit_expr(body, *value, candidates, shadowed, used);
+            }
+            Expr::Binary { left, right, .. } => {
+                visit_expr(body, *left, candidates, shadowed, used);
+                visit_expr(body, *right, candidates, shadowed, used);
+            }
+            Expr::Ternary {
+                condition,
+                then_expr,
+                else_expr,
+            } => {
+                visit_expr(body, *condition, candidates, shadowed, used);
+                visit_expr(body, *then_expr, candidates, shadowed, used);
+                visit_expr(body, *else_expr, candidates, shadowed, used);
+            }
+            Expr::MethodCall { target, args, .. } => {
+                if let Some(t) = target {
+                    visit_expr(body, *t, candidates, shadowed, used);
+                }
+                for arg in args {
+                    visit_expr(body, *arg, candidates, shadowed, used);
+                }
+            }
+            Expr::ConstructorCall {
+                args,
+                enclosing_instance,
+                ..
+            } => {
+                if let Some(enc) = enclosing_instance {
+                    visit_expr(body, *enc, candidates, shadowed, used);
+                }
+                for arg in args {
+                    visit_expr(body, *arg, candidates, shadowed, used);
+                }
+            }
+            Expr::NewObject {
+                args, anonymous, ..
+            } => {
+                for arg in args {
+                    visit_expr(body, *arg, candidates, shadowed, used);
+                }
+                if let Some(info) = anonymous {
+                    if let Some(enc) = info.enclosing_instance {
+                        visit_expr(body, enc, candidates, shadowed, used);
+                    }
+                    if let Some(senc) = info.super_enclosing_instance {
+                        visit_expr(body, senc, candidates, shadowed, used);
+                    }
+                    for cap in &info.captured_locals {
+                        let name = cap.source_name.unwrap_or(cap.name);
+                        if candidates.contains(&name) && !shadowed.contains(&name) {
+                            used.insert(name);
+                        }
+                    }
+                }
+            }
+            Expr::NewArray {
+                dimensions,
+                initializer,
+                ..
+            } => {
+                for dim in dimensions.iter().flatten() {
+                    visit_expr(body, *dim, candidates, shadowed, used);
+                }
+                if let Some(init) = initializer {
+                    for elem in &init.elements {
+                        visit_expr(body, *elem, candidates, shadowed, used);
+                    }
+                }
+            }
+            Expr::Lambda {
+                params,
+                body: lambda_body,
+                captured_locals,
+                ..
+            } => {
+                for cap in captured_locals {
+                    let name = cap.source_name.unwrap_or(cap.name);
+                    if candidates.contains(&name) && !shadowed.contains(&name) {
+                        used.insert(name);
+                    }
+                }
+                let mut inner_shadowed = shadowed.clone();
+                for param in params {
+                    inner_shadowed.insert(param.name);
+                }
+                match lambda_body {
+                    LambdaBody::Expr(e) => visit_expr(body, *e, candidates, &inner_shadowed, used),
+                    LambdaBody::Block(block) => {
+                        visit_block(body, block, candidates, &mut inner_shadowed, used);
+                    }
+                }
+            }
+            Expr::Switch { selector, cases, .. } => {
+                visit_expr(body, *selector, candidates, shadowed, used);
+                for case in cases {
+                    match case {
+                        SwitchCase::Case {
+                            pattern,
+                            body: stmts,
+                            ..
+                        } => {
+                            let mut case_shadowed = shadowed.clone();
+                            visit_expr(body, *pattern, candidates, &case_shadowed, used);
+                            for stmt in stmts {
+                                visit_stmt(body, *stmt, candidates, &mut case_shadowed, used);
+                            }
+                        }
+                        SwitchCase::Default { body: stmts, .. } => {
+                            let mut case_shadowed = shadowed.clone();
+                            for stmt in stmts {
+                                visit_stmt(body, *stmt, candidates, &mut case_shadowed, used);
+                            }
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn visit_stmt(
+        body: &Body,
+        stmt_id: StmtId,
+        candidates: &HashSet<Ustr>,
+        shadowed: &mut HashSet<Ustr>,
+        used: &mut HashSet<Ustr>,
+    ) {
+        match &body.stmts[stmt_id] {
+            Stmt::Block(block) => {
+                let mut inner = shadowed.clone();
+                visit_block(body, block, candidates, &mut inner, used);
+            }
+            Stmt::LocalVar(decl) => {
+                if let Some(init) = decl.initializer {
+                    visit_expr(body, init, candidates, shadowed, used);
+                }
+                shadowed.insert(decl.name);
+            }
+            Stmt::Expr(e) | Stmt::Return(Some(e)) | Stmt::Throw(e) => {
+                visit_expr(body, *e, candidates, shadowed, used);
+            }
+            Stmt::Assert { condition, message } => {
+                visit_expr(body, *condition, candidates, shadowed, used);
+                if let Some(msg) = message {
+                    visit_expr(body, *msg, candidates, shadowed, used);
+                }
+            }
+            Stmt::If {
+                condition,
+                then_branch,
+                else_branch,
+            } => {
+                visit_expr(body, *condition, candidates, shadowed, used);
+                visit_stmt(body, *then_branch, candidates, &mut shadowed.clone(), used);
+                if let Some(eb) = else_branch {
+                    visit_stmt(body, *eb, candidates, &mut shadowed.clone(), used);
+                }
+            }
+            Stmt::While { condition, body: loop_body }
+            | Stmt::Do { condition, body: loop_body } => {
+                visit_expr(body, *condition, candidates, shadowed, used);
+                visit_stmt(body, *loop_body, candidates, &mut shadowed.clone(), used);
+            }
+            Stmt::For {
+                init,
+                condition,
+                update,
+                body: loop_body,
+            } => {
+                let mut loop_shadowed = shadowed.clone();
+                if let Some(s) = init {
+                    visit_stmt(body, *s, candidates, &mut loop_shadowed, used);
+                }
+                if let Some(c) = condition {
+                    visit_expr(body, *c, candidates, &loop_shadowed, used);
+                }
+                for u in update {
+                    visit_expr(body, *u, candidates, &loop_shadowed, used);
+                }
+                visit_stmt(body, *loop_body, candidates, &mut loop_shadowed, used);
+            }
+            Stmt::ForEach {
+                var_name,
+                iterable,
+                body: loop_body,
+                ..
+            } => {
+                visit_expr(body, *iterable, candidates, shadowed, used);
+                let mut loop_shadowed = shadowed.clone();
+                loop_shadowed.insert(*var_name);
+                visit_stmt(body, *loop_body, candidates, &mut loop_shadowed, used);
+            }
+            Stmt::Labeled { body: inner, .. } => {
+                visit_stmt(body, *inner, candidates, &mut shadowed.clone(), used);
+            }
+            Stmt::Synchronized(expr, block) => {
+                visit_expr(body, *expr, candidates, shadowed, used);
+                visit_block(body, block, candidates, &mut shadowed.clone(), used);
+            }
+            Stmt::Switch { selector, cases } => {
+                visit_expr(body, *selector, candidates, shadowed, used);
+                for case in cases {
+                    match case {
+                        SwitchCase::Case {
+                            pattern,
+                            body: stmts,
+                            ..
+                        } => {
+                            let mut case_shadowed = shadowed.clone();
+                            visit_expr(body, *pattern, candidates, &case_shadowed, used);
+                            for stmt in stmts {
+                                visit_stmt(body, *stmt, candidates, &mut case_shadowed, used);
+                            }
+                        }
+                        SwitchCase::Default { body: stmts, .. } => {
+                            let mut case_shadowed = shadowed.clone();
+                            for stmt in stmts {
+                                visit_stmt(body, *stmt, candidates, &mut case_shadowed, used);
+                            }
+                        }
+                    }
+                }
+            }
+            Stmt::Try(try_stmt) => {
+                let mut try_shadowed = shadowed.clone();
+                for res in &try_stmt.resources {
+                    if let Some(init) = res.initializer {
+                        visit_expr(body, init, candidates, &try_shadowed, used);
+                    }
+                    try_shadowed.insert(res.name);
+                }
+                visit_block(body, &try_stmt.body, candidates, &mut try_shadowed, used);
+                for catch in &try_stmt.catches {
+                    let mut catch_shadowed = shadowed.clone();
+                    catch_shadowed.insert(catch.var_name);
+                    visit_block(body, &catch.body, candidates, &mut catch_shadowed, used);
+                }
+                if let Some(fin) = &try_stmt.finally {
+                    visit_block(body, fin, candidates, &mut shadowed.clone(), used);
+                }
+            }
+            Stmt::Yield(expr) => visit_expr(body, *expr, candidates, shadowed, used),
+            Stmt::LocalClass { captures, .. } => {
+                for cap in captures {
+                    let name = cap.source_name.unwrap_or(cap.name);
+                    if candidates.contains(&name) && !shadowed.contains(&name) {
+                        used.insert(name);
+                    }
+                }
+            }
+            Stmt::Return(None) | Stmt::Empty | Stmt::Break(_) | Stmt::Continue(_) => {}
+        }
+    }
+
+    fn visit_block(
+        body: &Body,
+        block: &Block,
+        candidates: &HashSet<Ustr>,
+        shadowed: &mut HashSet<Ustr>,
+        used: &mut HashSet<Ustr>,
+    ) {
+        for stmt in &block.stmts {
+            visit_stmt(body, *stmt, candidates, shadowed, used);
+        }
+    }
+
+    fn visit_decl(
+        decl: &TypeDecl,
+        own_fields: &HashSet<Ustr>,
+        candidates: &HashSet<Ustr>,
+        used: &mut HashSet<Ustr>,
+    ) {
+        for field in &decl.fields {
+            if let Some(init) = field.initializer {
+                visit_expr(&field.body, init, candidates, own_fields, used);
+            }
+        }
+        for init in &decl.initializers {
+            visit_block(&init.body, &init.block, candidates, &mut own_fields.clone(), used);
+        }
+        for method in &decl.methods {
+            if method.name == "<init>" {
+                continue;
+            }
+            let mut shadowed = own_fields.clone();
+            for param in &method.params {
+                shadowed.insert(param.name);
+            }
+            if let Some(block) = &method.root_block {
+                visit_block(&method.body, block, candidates, &mut shadowed, used);
+            }
+        }
+        for inner in &decl.inner_types {
+            let inner_fields: HashSet<Ustr> = inner.fields.iter().map(|f| f.name).collect();
+            let mut next_fields = own_fields.clone();
+            next_fields.extend(inner_fields);
+            visit_decl(inner, &next_fields, candidates, used);
+        }
+    }
+
+    let mut used = HashSet::new();
+    visit_decl(decl, own_fields, candidates, &mut used);
+    used
 }

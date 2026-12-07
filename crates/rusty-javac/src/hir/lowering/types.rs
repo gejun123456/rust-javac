@@ -309,6 +309,9 @@ impl TypeResolver {
         if let Ty::Array(element) = ty { return Ty::Array(Box::new(self.with_lexical_enclosing(*element))); }
         if !matches!(ty, Ty::Class(_) | Ty::Applied(..)) { return ty; }
         let owner = ty.internal_name();
+        if matches!(ty, Ty::Class(_)) && !self.catalog.class_type_parameters(&owner).is_empty() {
+            return ty;
+        }
         let Some(declaration_outer) = self.catalog.type_enclosing_instance(&owner) else { return ty; };
         let Some(current) = self.current_class_name() else { return ty; };
         let outer_owner = declaration_outer.internal_name();
@@ -322,6 +325,12 @@ impl TypeResolver {
                 // A static nested class still sees member types inherited by
                 // its lexical owner, including concrete enclosing arguments.
                 self.catalog.inner_class(&site.internal_name()).and_then(|info| info.outer_name)
+                    .or_else(|| {
+                        let name = site.internal_name();
+                        (!self.catalog.contains_internal_class(&name))
+                            .then(|| name.rsplit_once('$').map(|(outer, _)| outer.to_owned()))
+                            .flatten()
+                    })
                     .map(|owner| self.catalog.symbolic_type(&owner))
             });
             let Some(outer) = outer else { break; };
@@ -714,7 +723,7 @@ impl TypeResolver {
                 .filter(move |method| method.owner == *owner || !self.catalog.is_interface(&method.owner)))
             .filter(|method| method.access_flags & crate::classfile::ACC_STATIC != 0
                 && self.import_accessible(&method.owner, method.access_flags))
-            .map(|method| self.catalog.instantiate(method, None, args)).collect();
+            .collect();
         self.catalog.select_imported_static_method(methods, args)
     }
 
@@ -855,15 +864,31 @@ impl TypeResolver {
         }
     }
 
+    fn has_nonstatic_chain_to(&self, member: &str, ancestor: &str) -> bool {
+        let mut cur = member;
+        while let Some((outer, _)) = cur.rsplit_once('$') {
+            if outer == ancestor || self.catalog.is_subtype(ancestor, outer) {
+                return true;
+            }
+            if self.member_type_flags(&Ty::class(outer)) & crate::classfile::ACC_STATIC != 0 {
+                return false;
+            }
+            cur = outer;
+        }
+        false
+    }
+
     fn check_static_nested_type(&self, name: &str, line: u16) -> LowerResult<()> {
         let Some(mut owner) = self.current_class.as_deref() else { return Ok(()); };
         let mut static_only = false;
         loop {
             if let Some(member) = self.catalog.member_type(owner, name) {
                 // Resolve.findType rejects a nonstatic member of a generic
-                // enclosing type after lookup crosses a static class boundary.
+                // enclosing type after lookup crosses a static class boundary,
+                // unless an intermediate static qualifier shields it (e.g. G.M).
                 if static_only && self.has_generic_enclosing_type(owner)
                     && self.member_type_flags(&Ty::class(&member)) & crate::classfile::ACC_STATIC == 0
+                    && self.has_nonstatic_chain_to(&member, owner)
                     && member.rsplit_once('$').is_some_and(|(outer, _)| self.has_generic_enclosing_type(outer)) {
                     return Err(LowerError::Semantic {
                         message: format!("non-static member type {name} cannot be referenced from a static context"),

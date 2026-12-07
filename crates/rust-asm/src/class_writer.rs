@@ -1889,6 +1889,22 @@ fn resolve_ldc(node: LdcInsnNode, cp: &mut ConstantPoolBuilder) -> (u8, u16, Ldc
                 },
             )
         }
+        LdcValue::StringUnits(units) => {
+            let index = cp.string_units(&units);
+            let opcode = if index <= 0xFF {
+                opcodes::LDC
+            } else {
+                opcodes::LDC_W
+            };
+            (
+                opcode,
+                index,
+                LdcInsnNode {
+                    insn: opcode.into(),
+                    value: LdcValue::Index(index),
+                },
+            )
+        }
         LdcValue::Type(value) => {
             let index = match value.clone() {
                 Type::Object(obj) => cp.class(&obj),
@@ -3081,6 +3097,12 @@ fn write_constant_pool(out: &mut Vec<u8>, cp: &[CpInfo]) -> Result<(), ClassWrit
                 write_u2(out, bytes.len() as u16);
                 out.extend_from_slice(&bytes);
             }
+            CpInfo::Utf8Units(units) => {
+                let bytes = encode_modified_utf8_units(units);
+                write_u1(out, 1);
+                write_u2(out, bytes.len() as u16);
+                out.extend_from_slice(&bytes);
+            }
             CpInfo::Integer(value) => {
                 write_u1(out, 3);
                 write_u4(out, *value as u32);
@@ -3179,30 +3201,25 @@ fn write_constant_pool(out: &mut Vec<u8>, cp: &[CpInfo]) -> Result<(), ClassWrit
 }
 
 fn encode_modified_utf8(value: &str) -> Vec<u8> {
+    let units: Vec<u16> = value.encode_utf16().collect();
+    encode_modified_utf8_units(&units)
+}
+
+fn encode_modified_utf8_units(units: &[u16]) -> Vec<u8> {
     let mut out = Vec::new();
-    for ch in value.chars() {
-        let code = ch as u32;
-        if code == 0 {
+    for &cu in units {
+        if cu == 0 {
             out.push(0xC0);
             out.push(0x80);
-        } else if code <= 0x7F {
-            out.push(code as u8);
-        } else if code <= 0x7FF {
-            out.push((0xC0 | ((code >> 6) & 0x1F)) as u8);
-            out.push((0x80 | (code & 0x3F)) as u8);
-        } else if code <= 0xFFFF {
-            out.push((0xE0 | ((code >> 12) & 0x0F)) as u8);
-            out.push((0x80 | ((code >> 6) & 0x3F)) as u8);
-            out.push((0x80 | (code & 0x3F)) as u8);
+        } else if cu <= 0x7F {
+            out.push(cu as u8);
+        } else if cu <= 0x7FF {
+            out.push((0xC0 | ((cu >> 6) & 0x1F)) as u8);
+            out.push((0x80 | (cu & 0x3F)) as u8);
         } else {
-            let u = code - 0x10000;
-            let high = 0xD800 + ((u >> 10) & 0x3FF);
-            let low = 0xDC00 + (u & 0x3FF);
-            for cu in [high, low] {
-                out.push((0xE0 | ((cu >> 12) & 0x0F)) as u8);
-                out.push((0x80 | ((cu >> 6) & 0x3F)) as u8);
-                out.push((0x80 | (cu & 0x3F)) as u8);
-            }
+            out.push((0xE0 | ((cu >> 12) & 0x0F)) as u8);
+            out.push((0x80 | ((cu >> 6) & 0x3F)) as u8);
+            out.push((0x80 | (cu & 0x3F)) as u8);
         }
     }
     out

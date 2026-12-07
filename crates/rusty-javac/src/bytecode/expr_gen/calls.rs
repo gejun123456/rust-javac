@@ -1005,12 +1005,18 @@ fn emit_instantiated_result(
     else {
         return;
     };
+    let target_ty = ctx
+        .target_call_result
+        .as_ref()
+        .filter(|(body, id, _)| Some((*body, *id)) == ctx.active_call)
+        .map(|(_, _, ty)| ty)
+        .unwrap_or(&method.return_ty);
     let sig_erasure = signature.return_type.erasure();
-    let target_erasure = method.return_ty.erasure();
+    let target_erasure = target_ty.erasure();
     if sig_erasure != target_erasure
-        && method.return_ty != Ty::Void
+        && *target_ty != Ty::Void
         && !ctx.catalog.is_reference_assignable(&sig_erasure, &target_erasure)
     {
-        crate::bytecode::expr_gen::cast(mw, &signature.return_type, &method.return_ty);
+        crate::bytecode::expr_gen::cast(mw, &signature.return_type, target_ty);
     }
 }

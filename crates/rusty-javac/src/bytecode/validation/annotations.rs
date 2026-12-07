@@ -493,6 +493,7 @@ fn validate_value(
             constant,
         } => catalog.constant_value(strip_class_descriptor(descriptor), constant.as_str()),
         AnnotationValue::String(value) => Some(ConstantValue::String(value.to_string())),
+        AnnotationValue::StringUnits(units) => Some(ConstantValue::StringUnits(units.to_vec())),
         AnnotationValue::Int(value) => Some(ConstantValue::Int(*value as i32)),
         AnnotationValue::Boolean(value) => Some(ConstantValue::Boolean(*value)),
         _ => None,
@@ -526,7 +527,9 @@ fn compatible(value: &ConstantValue, expected: &Ty) -> bool {
         Ty::Double => {
             small_integer.is_some() || matches!(value, V::Long(_) | V::Float(_) | V::Double(_))
         }
-        Ty::Class(name) if name.as_str() == "java/lang/String" => matches!(value, V::String(_)),
+        Ty::Class(name) if name.as_str() == "java/lang/String" => {
+            matches!(value, V::String(_) | V::StringUnits(_))
+        }
         _ => false,
     }
 }

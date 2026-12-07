@@ -833,7 +833,7 @@ pub(super) fn lower_switch_expr(
         .lower_expr_tokens(&tokens_in_first_parens(switch)?)?
         .ok_or(LowerError::UnsupportedExpression)?;
     let selector_ty = body.expr_ty(selector);
-    if selector_ty.erasure() != Ty::object() {
+    if body.active_lambda_params.is_empty() && selector_ty.erasure() != Ty::object() {
         body.body.expr_types.insert(selector, selector_ty.clone());
     }
     let mut ty = None;
@@ -852,7 +852,7 @@ fn lower_switch_stmt(switch: &JavaSyntaxNode, body: &mut BodyBuilder) -> LowerRe
         .lower_expr_tokens(&tokens_in_first_parens(switch)?)?
         .ok_or(LowerError::UnsupportedExpression)?;
     let selector_ty = body.expr_ty(selector);
-    if selector_ty.erasure() != Ty::object() {
+    if body.active_lambda_params.is_empty() && selector_ty.erasure() != Ty::object() {
         body.body.expr_types.insert(selector, selector_ty.clone());
     }
     let mut ty = None;

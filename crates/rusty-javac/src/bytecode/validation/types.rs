@@ -169,6 +169,44 @@ impl Validator {
         }
     }
 
+    fn ternary_numeric_narrowing_ty(&self, body: &Body, scope: &MethodScope, expr: ExprId) -> Option<Ty> {
+        let mut cur = expr;
+        while let Expr::Parens(inner) = body.exprs[cur] {
+            cur = inner;
+        }
+        let Expr::Ternary { then_expr, else_expr, .. } = body.exprs[cur] else {
+            return None;
+        };
+        let branch_narrow_ty = |branch: ExprId| -> Ty {
+            if let Some(narrow) = self.ternary_numeric_narrowing_ty(body, scope, branch) {
+                narrow
+            } else {
+                let ty = self.expr_ty(body, scope, branch);
+                unboxing_type(&ty).unwrap_or(ty)
+            }
+        };
+        let const_int_fits = |branch: ExprId, target: &Ty| -> bool {
+            if self.expr_ty(body, scope, branch) != Ty::Int {
+                return false;
+            }
+            matches!(self.constant(body, scope, branch), Some(ConstantValue::Int(v)) if match target {
+                Ty::Byte => i8::try_from(v).is_ok(),
+                Ty::Short => i16::try_from(v).is_ok(),
+                Ty::Char => u16::try_from(v).is_ok(),
+                _ => false,
+            })
+        };
+        let then_ty = branch_narrow_ty(then_expr);
+        let else_ty = branch_narrow_ty(else_expr);
+        if matches!(then_ty, Ty::Byte | Ty::Short | Ty::Char) && const_int_fits(else_expr, &then_ty) {
+            Some(then_ty)
+        } else if matches!(else_ty, Ty::Byte | Ty::Short | Ty::Char) && const_int_fits(then_expr, &else_ty) {
+            Some(else_ty)
+        } else {
+            None
+        }
+    }
+
     pub(super) fn check_assignment(
         &self,
         body: &Body,
@@ -193,6 +231,12 @@ impl Validator {
             self.check_assignment(body, &else_scope, else_expr, expected)?;
             scope.expr_types.borrow_mut().insert(operand, expected.clone());
             scope.expr_types.borrow_mut().insert(value, expected.clone());
+            return Ok(());
+        }
+        if matches!(unboxing_type(&expected.erasure()).as_ref().unwrap_or(expected), Ty::Byte | Ty::Short | Ty::Char)
+            && let Some(narrow) = self.ternary_numeric_narrowing_ty(body, scope, operand)
+            && self.assignment_allowed(&narrow, expected)
+        {
             return Ok(());
         }
         self.remember_diamond_target(body, scope, value, expected);

@@ -388,6 +388,11 @@ impl MethodWriter {
             .visit_ldc_insn(rust_asm::insn::LdcInsnNode::string(value));
     }
 
+    pub fn visit_ldc_insn_string_units(&mut self, units: &[u16]) {
+        self.inner
+            .visit_ldc_insn(rust_asm::insn::LdcInsnNode::string_units(units.to_vec()));
+    }
+
     pub fn visit_ldc_insn_type(&mut self, type_name: &str) {
         self.inner
             .visit_ldc_insn(rust_asm::insn::LdcInsnNode::typed(
@@ -731,6 +736,7 @@ fn add_extra_attributes(class_node: &mut rust_asm::nodes::ClassNode, extras: Ext
                 ConstantValue::Float(v) => cp.float(*v),
                 ConstantValue::Double(v) => cp.double(*v),
                 ConstantValue::String(v) => cp.string(v),
+                ConstantValue::StringUnits(v) => cp.string_units(v),
             };
             field.attributes.push(AttributeInfo::ConstantValue {
                 constantvalue_index,
@@ -895,6 +901,7 @@ fn write_annotation_value(
                 ConstantValue::Float(v) => cp.float(*v),
                 ConstantValue::Double(v) => cp.double(*v),
                 ConstantValue::String(v) => cp.utf8(v),
+                ConstantValue::StringUnits(v) => cp.utf8_units(v),
             };
             info.extend_from_slice(&index.to_be_bytes());
         }

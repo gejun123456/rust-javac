@@ -74,12 +74,16 @@ impl Validator {
                             true,
                             scope,
                         );
-                        for (argument, formal) in args.iter().zip(&raw.params) {
+                        let actual_arg_types = args
+                            .iter()
+                            .map(|arg| self.expr_ty(body, scope, *arg))
+                            .collect::<Vec<_>>();
+                        for (argument, formal) in args.iter().zip(raw.argument_types(&self.catalog, &actual_arg_types)) {
                             self.remember_diamond_target(
                                 body,
                                 scope,
                                 *argument,
-                                &substitute(formal, &bindings),
+                                &substitute(&formal, &bindings),
                             );
                         }
                     }

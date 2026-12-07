@@ -1684,6 +1684,7 @@ impl Validator {
             | Expr::BoolLiteral(_)
             | Expr::CharLiteral(_)
             | Expr::StringLiteral(_)
+            | Expr::StringLiteralUnits(_)
             | Expr::NullLiteral
             | Expr::ClassName(_) => Ok(()),
             Expr::EnclosingThis(target) => {
@@ -2675,7 +2676,7 @@ impl Validator {
         if selector_ty.is_primitive() && matches!(unboxed_selector, Ty::Boolean | Ty::Long | Ty::Float | Ty::Double | Ty::Void) {
             return Err(BytecodeError::at_line(format!("invalid switch selector type: {selector_ty}"), scope.line).with_code("B0106"));
         }
-        let mut seen_strings: HashSet<String> = HashSet::new();
+        let mut seen_strings: HashSet<Vec<u16>> = HashSet::new();
         let mut seen_enums: HashSet<(String, String)> = HashSet::new();
         let mut seen_ints: HashSet<i64> = HashSet::new();
         let mut seen_default = false;
@@ -2794,8 +2795,13 @@ impl Validator {
                                 )
                                 .with_code("B0106"));
                             }
-                            match self.constant(body, &label_scope, *pattern) {
-                                Some(ConstantValue::String(text)) => {
+                            let key = match self.constant(body, &label_scope, *pattern) {
+                                Some(ConstantValue::String(text)) => Some(text.encode_utf16().collect()),
+                                Some(ConstantValue::StringUnits(units)) => Some(units),
+                                _ => None,
+                            };
+                            match key {
+                                Some(text) => {
                                     if !seen_strings.insert(text) {
                                         return Err(BytecodeError::at_line(
                                             "duplicate case label",
@@ -2804,7 +2810,7 @@ impl Validator {
                                         .with_code("B0106"));
                                     }
                                 }
-                                _ => {
+                                None => {
                                     return Err(BytecodeError::at_line(
                                         "constant string expression required",
                                         scope.line,

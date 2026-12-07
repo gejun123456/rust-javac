@@ -233,6 +233,7 @@ pub enum MemberRef {
 pub enum LdcValue {
     Index(u16),
     String(String),
+    StringUnits(Vec<u16>),
     Type(Type),
     Int(i32),
     Float(f32),
@@ -475,6 +476,13 @@ impl LdcInsnNode {
         Self {
             insn: opcodes::LDC.into(),
             value: LdcValue::String(value.to_string()),
+        }
+    }
+
+    pub fn string_units(units: Vec<u16>) -> Self {
+        Self {
+            insn: opcodes::LDC.into(),
+            value: LdcValue::StringUnits(units),
         }
     }
 

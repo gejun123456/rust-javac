@@ -1119,8 +1119,10 @@ fn read_constant_pool(reader: &mut ByteReader<'_>) -> Result<Vec<CpInfo>, ClassR
             1 => {
                 let len = reader.read_u2()? as usize;
                 let bytes = reader.read_bytes(len)?;
-                let value = decode_modified_utf8(&bytes)?;
-                CpInfo::Utf8(value)
+                match decode_modified_utf8_units(&bytes)? {
+                    Ok(value) => CpInfo::Utf8(value),
+                    Err(units) => CpInfo::Utf8Units(units),
+                }
             }
             3 => {
                 let value = reader.read_u4()? as i32;
@@ -1893,9 +1895,13 @@ fn cp_ldc_constant(cp: &[CpInfo], index: u16) -> Result<LdcConstant, ClassReadEr
         Some(CpInfo::Float(value)) => Ok(LdcConstant::Float(*value)),
         Some(CpInfo::Long(value)) => Ok(LdcConstant::Long(*value)),
         Some(CpInfo::Double(value)) => Ok(LdcConstant::Double(*value)),
-        Some(CpInfo::String { string_index }) => {
-            Ok(LdcConstant::String(cp_utf8(cp, *string_index)?.to_string()))
-        }
+        Some(CpInfo::String { string_index }) => match cp.get(*string_index as usize) {
+            Some(CpInfo::Utf8(value)) => Ok(LdcConstant::String(value.clone())),
+            Some(CpInfo::Utf8Units(units)) => {
+                Ok(LdcConstant::String(String::from_utf16_lossy(units)))
+            }
+            _ => Err(ClassReadError::InvalidIndex(*string_index)),
+        },
         Some(CpInfo::Class { name_index }) => {
             Ok(LdcConstant::Class(cp_utf8(cp, *name_index)?.to_string()))
         }
@@ -1914,7 +1920,7 @@ fn cp_ldc_constant(cp: &[CpInfo], index: u16) -> Result<LdcConstant, ClassReadEr
     }
 }
 
-fn decode_modified_utf8(bytes: &[u8]) -> Result<String, ClassReadError> {
+fn decode_modified_utf8_units(bytes: &[u8]) -> Result<Result<String, Vec<u16>>, ClassReadError> {
     let mut code_units = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
@@ -1954,8 +1960,10 @@ fn decode_modified_utf8(bytes: &[u8]) -> Result<String, ClassReadError> {
         }
     }
 
-    String::from_utf16(&code_units)
-        .map_err(|_| ClassReadError::Utf8Error("invalid utf16".to_string()))
+    Ok(match String::from_utf16(&code_units) {
+        Ok(s) => Ok(s),
+        Err(_) => Err(code_units),
+    })
 }
 
 fn parse_code_instructions(code: &[u8]) -> Result<Vec<Insn>, ClassReadError> {
@@ -2475,6 +2483,10 @@ fn visit_instruction(
                 LdcValue::Index(index) => index,
                 LdcValue::String(value) => {
                     mv.visit_ldc_insn(LdcConstant::String(value));
+                    return Ok(());
+                }
+                LdcValue::StringUnits(units) => {
+                    mv.visit_ldc_insn(LdcConstant::String(String::from_utf16_lossy(&units)));
                     return Ok(());
                 }
                 LdcValue::Type(value) => {

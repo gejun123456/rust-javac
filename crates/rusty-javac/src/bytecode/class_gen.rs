@@ -520,6 +520,7 @@ fn annotation_value_metadata(
             constant,
         } => catalog.constant_value(strip_class_descriptor(descriptor), constant.as_str()),
         AnnotationValue::String(v) => Some(V::String(v.to_string())),
+        AnnotationValue::StringUnits(v) => Some(V::StringUnits(v.to_vec())),
         AnnotationValue::Int(v) => Some(V::Int(*v as i32)),
         AnnotationValue::Boolean(v) => Some(V::Boolean(*v)),
         _ => None,
@@ -529,7 +530,7 @@ fn annotation_value_metadata(
             value = value.cast(ty).expect("annotation constant conversion");
         }
         let tag = match (&value, expected) {
-            (V::String(_), _) => b's',
+            (V::String(_) | V::StringUnits(_), _) => b's',
             (V::Boolean(_), _) => b'Z',
             (V::Char(_), _) => b'C',
             (V::Int(_), Some(Ty::Byte)) => b'B',
@@ -1454,13 +1455,7 @@ fn gen_default_constructor(
     ctx.set_anonymous_info(type_decl.anonymous.as_ref());
     ctx.bridges = bridges.cloned();
     mw.visit_var_insn(opcodes::ALOAD, 0);
-    mw.visit_method_insn(
-        opcodes::INVOKESPECIAL,
-        super_name,
-        INIT_METHOD,
-        "()V",
-        false,
-    );
+    ctx.emit_constructor_invoke(&mut mw, super_name, "()V");
     if emit_instance_field_initializers(&mut mw, &mut ctx, type_decl, initializer_lambdas) {
         mw.visit_insn(opcodes::RETURN);
     }

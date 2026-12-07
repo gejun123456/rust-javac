@@ -90,23 +90,25 @@ pub(crate) fn constant_expr(
 
 pub(crate) fn gen_expr_as(mw: &mut MethodWriter, ctx: &mut CodegenCtx, body: &Body, expr_id: ExprId, expected: &Ty) {
     let actual = expr_ty(ctx, body, expr_id);
-    if !actual.erasure().is_primitive() && !expected.erasure().is_primitive()
-        && !ctx.catalog.type_accessible_from(&actual.erasure(), ctx.class_name.as_str())
-        && ctx.catalog.type_accessible_from(&expected.erasure(), ctx.class_name.as_str())
-    {
+    if !actual.erasure().is_primitive() && !expected.erasure().is_primitive() {
         let mut operand = expr_id;
         while let Expr::Parens(inner) = body.exprs[operand] { operand = inner; }
-        if matches!(body.exprs[operand], Expr::MethodCall { .. }) {
-            // A generic result can have an inaccessible inferred type while
-            // its use only requires Object or an accessible supertype.
-            let previous = ctx.erased_call_result;
-            ctx.erased_call_result = Some((body as *const Body as usize, operand));
+        if (*expected == Ty::object()
+            || ctx.catalog.type_accessible_from(&expected.erasure(), ctx.class_name.as_str()))
+            && matches!(body.exprs[operand], Expr::MethodCall { .. })
+            && !body.signature_polymorphic_results.contains_key(&operand)
+        {
+            // A generic result must be cast at most to its assignment target's
+            // accessible erasure, not to a narrower instantiated type variable.
+            let previous = ctx.target_call_result.replace((body as *const Body as usize, operand, expected.clone()));
             gen_expr(mw, ctx, body, expr_id);
-            ctx.erased_call_result = previous;
-            cast(mw, &Ty::object(), expected);
+            ctx.target_call_result = previous;
             return;
         }
-        if let Expr::Ternary { condition, then_expr, else_expr } = body.exprs[operand] {
+        if !ctx.catalog.type_accessible_from(&actual.erasure(), ctx.class_name.as_str())
+            && ctx.catalog.type_accessible_from(&expected.erasure(), ctx.class_name.as_str())
+            && let Expr::Ternary { condition, then_expr, else_expr } = body.exprs[operand]
+        {
             emit_ternary_as(mw, ctx, body, condition, then_expr, else_expr, expected);
             return;
         }
@@ -128,6 +130,7 @@ pub fn gen_expr(mw: &mut MethodWriter, ctx: &mut CodegenCtx, body: &Body, expr_i
         Expr::BoolLiteral(value) => literals::emit_bool(mw, *value),
         Expr::NullLiteral => mw.visit_insn(opcodes::ACONST_NULL),
         Expr::StringLiteral(value) => mw.visit_ldc_insn_string(value),
+        Expr::StringLiteralUnits(units) => mw.visit_ldc_insn_string_units(units),
         Expr::CharLiteral(value) => literals::emit_int(mw, *value as i64),
         Expr::This | Expr::Super => mw.visit_var_insn(opcodes::ALOAD, 0),
         Expr::EnclosingThis(ty) => values::emit_enclosing_this(mw, ctx, ty),
@@ -464,6 +467,7 @@ pub(crate) fn emit_constant(mw: &mut MethodWriter, value: &crate::hir::constant:
         Boolean(v) => literals::emit_bool(mw, *v),
         Char(v) => literals::emit_int(mw, *v as i64),
         String(v) => mw.visit_ldc_insn_string(v),
+        StringUnits(v) => mw.visit_ldc_insn_string_units(v),
     }
 }
 

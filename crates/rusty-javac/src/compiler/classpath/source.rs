@@ -129,7 +129,7 @@ fn register_parent_nodes(catalog: &mut ClassCatalog, node: &JavaSyntaxNode,
         let owner = enclosing.map(|outer| format!("{outer}${name}"))
             .unwrap_or_else(|| internal_name(package, &name));
         let mut resolver = SourceTypeResolver { catalog: catalog.clone(), package, imports,
-            type_vars: source_type_params(&child), variables: SourceVariableEnvironment::default(), owner: owner.clone() };
+            type_vars: source_type_params(&child), variables: SourceVariableEnvironment::default(), owner: owner.clone(), class_header: false };
         resolver.add_type_parameter_bounds(&child);
         register_declared_parents(catalog, &owner, &child, &resolver);
         for body in child.children().filter(|body| matches!(body.kind(), JavaSyntaxKind::ClassBody | JavaSyntaxKind::EnumBody)) {
@@ -225,6 +225,7 @@ pub(crate) fn register_scoped_type(
             names: variable_ids.iter().map(|(name, id)| (name.to_string(), *id)).collect(),
             bounds: type_vars.iter().filter_map(|(name, bounds)| variable_ids.get(name).map(|id| (*id, bounds.clone()))).collect(),
         },
+        class_header: false,
     };
     resolver.type_vars.extend(source_type_params(node));
     resolver.add_type_parameter_bounds(node);
@@ -299,6 +300,12 @@ fn register_source_type(
             name: owner.clone(), outer_name: Some(outer.to_owned()), inner_name: Some(name),
             access_flags: catalog.class_access_flags(&owner),
         });
+        if base_flags & ACC_STATIC == 0
+            && node.kind() == JavaSyntaxKind::ClassDecl
+            && !catalog.is_interface(outer)
+        {
+            catalog.set_enclosing_instance(&owner, catalog.symbolic_type(outer));
+        }
     }
     let type_vars = source_type_params(node);
     let mut resolver = SourceTypeResolver {
@@ -308,6 +315,7 @@ fn register_source_type(
         type_vars,
         variables: SourceVariableEnvironment::default(),
         owner: owner.clone(),
+        class_header: false,
     };
     resolver.add_type_parameter_bounds(node);
     catalog.insert_class_type_parameters(&owner, source_type_parameter_names(node).into_iter().map(|name| crate::ty::TypeParam {
@@ -443,6 +451,7 @@ fn register_member_nodes(
         type_vars,
         variables,
         owner: owner.to_owned(),
+        class_header: false,
     };
     let mut pending_flags = 0;
 
@@ -618,7 +627,9 @@ fn register_declared_parents(
     if node.kind() == JavaSyntaxKind::AnnotationDecl {
         catalog.insert_parent_type(owner, Ty::class("java/lang/annotation/Annotation"));
     }
-    for parent in declared_parent_types(node, resolver) {
+    let mut header_resolver = resolver.clone();
+    header_resolver.class_header = true;
+    for parent in declared_parent_types(node, &header_resolver) {
         catalog.insert_parent_type(owner, parent);
     }
 }
@@ -685,6 +696,7 @@ struct SourceTypeResolver<'a> {
     type_vars: HashMap<String, Vec<Ty>>,
     variables: SourceVariableEnvironment,
     owner: String,
+    class_header: bool,
 }
 
 impl SourceTypeResolver<'_> {
@@ -817,7 +829,9 @@ impl SourceTypeResolver<'_> {
         let mut cur_owner = self.owner.as_str();
         loop {
             if Some(cur_owner) == local_owner { return local.map(Ty::class); }
-            if let Some(nested) = self.member_path(cur_owner, name) {
+            if !(self.class_header && cur_owner == self.owner)
+                && let Some(nested) = self.member_path(cur_owner, name)
+            {
                 return Some(Ty::class(nested));
             }
             if let Some((outer, _)) = cur_owner.rsplit_once('$') {

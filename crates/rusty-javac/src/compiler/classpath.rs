@@ -16,10 +16,17 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use zip::ZipArchive;
 
+#[derive(Clone, Copy)]
+enum ArchiveKind {
+    Jar,
+    Jmod,
+    CtSym(char),
+}
+
 enum ClasspathItem {
     Archive {
         path: PathBuf,
-        is_jmod: bool,
+        kind: ArchiveKind,
     },
     LooseClass {
         path: PathBuf,
@@ -150,26 +157,37 @@ pub(crate) fn ambiguous_return_on_classpath(classpath: &[String], requested: &st
     (owner == requested).then_some((method, is_static))
 }
 
+fn ct_sym_release_code(java_version: u32) -> Option<char> {
+    match java_version {
+        5..=9 => char::from_digit(java_version, 10),
+        10..=20 => Some((b'A' + (java_version - 10) as u8) as char),
+        _ => None,
+    }
+}
+
 pub(crate) fn build_class_catalog(
     classpath: &[String],
     source_files: &[String],
+    java_version: u32,
 ) -> Result<(ClassCatalog, Vec<Result<JavaSource, String>>), Vec<String>> {
     let trace = std::env::var_os("RUSTY_JAVAC_TRACE").is_some();
 
     let mut ordered_items = Vec::new();
     let mut errors = Vec::new();
-
-    for entry in classpath_entries(classpath) {
-        if trace {
-            eprintln!("TRACE scanning {}", entry.display());
-        }
-        collect_classpath_entry(&entry, &mut ordered_items, &mut errors);
-    }
+    let mut deferred_jmods = Vec::new();
 
     if let Some(java_home) = std::env::var_os("JAVA_HOME") {
         let home = PathBuf::from(java_home);
         let modules = home.join("jmods");
         if modules.is_dir() {
+            let ct_sym = home.join("lib").join("ct.sym");
+            let release_code = ct_sym_release_code(java_version).filter(|_| ct_sym.is_file());
+            if let Some(code) = release_code {
+                ordered_items.push(ClasspathItem::Archive {
+                    path: ct_sym,
+                    kind: ArchiveKind::CtSym(code),
+                });
+            }
             if let Ok(entries) = fs::read_dir(modules) {
                 let mut paths = entries
                     .filter_map(Result::ok)
@@ -178,10 +196,15 @@ pub(crate) fn build_class_catalog(
                     .collect::<Vec<_>>();
                 paths.sort();
                 for path in paths {
-                    ordered_items.push(ClasspathItem::Archive {
+                    let item = ClasspathItem::Archive {
                         path,
-                        is_jmod: true,
-                    });
+                        kind: ArchiveKind::Jmod,
+                    };
+                    if release_code.is_some() {
+                        deferred_jmods.push(item);
+                    } else {
+                        ordered_items.push(item);
+                    }
                 }
             }
         } else {
@@ -200,7 +223,7 @@ pub(crate) fn build_class_catalog(
                 if path.is_file() {
                     ordered_items.push(ClasspathItem::Archive {
                         path,
-                        is_jmod: false,
+                        kind: ArchiveKind::Jar,
                     });
                 }
             }
@@ -214,23 +237,46 @@ pub(crate) fn build_class_catalog(
                 for path in paths {
                     ordered_items.push(ClasspathItem::Archive {
                         path,
-                        is_jmod: false,
+                        kind: ArchiveKind::Jar,
                     });
                 }
             }
         }
     }
 
+    for entry in classpath_entries(classpath) {
+        if trace {
+            eprintln!("TRACE scanning {}", entry.display());
+        }
+        collect_classpath_entry(&entry, &mut ordered_items, &mut errors);
+    }
+    ordered_items.extend(deferred_jmods);
+
+    enum OrderedEntry {
+        Archive(usize),
+        Loose {
+            path: PathBuf,
+            fallback_internal_name: Option<String>,
+        },
+    }
+
     let mut archive_specs = Vec::new();
-    let mut loose_classes = Vec::new();
+    let mut ordered_entries = Vec::new();
     let mut extra_java_paths = Vec::new();
     for item in ordered_items {
         match item {
-            ClasspathItem::Archive { path, is_jmod } => archive_specs.push((path, is_jmod)),
+            ClasspathItem::Archive { path, kind } => {
+                let slot_idx = archive_specs.len();
+                archive_specs.push((path, kind));
+                ordered_entries.push(OrderedEntry::Archive(slot_idx));
+            }
             ClasspathItem::LooseClass {
                 path,
                 fallback_internal_name,
-            } => loose_classes.push((path, fallback_internal_name)),
+            } => ordered_entries.push(OrderedEntry::Loose {
+                path,
+                fallback_internal_name,
+            }),
             ClasspathItem::ClasspathJava { path } => extra_java_paths.push(path),
         }
     }
@@ -273,8 +319,8 @@ pub(crate) fn build_class_catalog(
                     if idx >= archive_specs.len() {
                         break;
                     }
-                    let (ref path, is_jmod) = archive_specs[idx];
-                    let res = scan_archive_index(path, is_jmod);
+                    let (ref path, kind) = archive_specs[idx];
+                    let res = scan_archive_index(path, kind);
                     *archive_slots[idx].lock().unwrap() = Some(res);
                 }
                 loop {
@@ -317,52 +363,62 @@ pub(crate) fn build_class_catalog(
     let mut archives: Vec<ArchiveSlot> = Vec::with_capacity(archive_specs.len());
     let mut lazy_names: Vec<String> = Vec::new();
     let mut classpath_sources: Vec<JavaSource> = Vec::new();
+    let mut scanned_slots: Vec<Option<Result<ScannedArchive, String>>> = archive_slots
+        .into_iter()
+        .map(|slot| Some(slot.into_inner().unwrap().unwrap()))
+        .collect();
 
-    for slot in archive_slots {
-        match slot.into_inner().unwrap().unwrap() {
-            Ok(mut scanned) => {
-                let archive_idx = archives.len();
-                archives.push(ArchiveSlot(Mutex::new(scanned.archive)));
-                lazy_names.reserve(scanned.class_entries.len());
-                for (internal_name, entry_idx) in scanned.class_entries {
+    for entry in ordered_entries {
+        match entry {
+            OrderedEntry::Archive(slot_idx) => match scanned_slots[slot_idx].take().unwrap() {
+                Ok(mut scanned) => {
+                    let archive_idx = archives.len();
+                    archives.push(ArchiveSlot(Mutex::new(scanned.archive)));
+                    lazy_names.reserve(scanned.class_entries.len());
+                    for (internal_name, entry_idx) in scanned.class_entries {
+                        if !locations.contains_key(&internal_name) {
+                            locations.insert(
+                                internal_name.clone(),
+                                ClassLocation::ArchiveEntry {
+                                    archive_idx,
+                                    entry_idx,
+                                },
+                            );
+                            lazy_names.push(internal_name);
+                        }
+                    }
+                    classpath_sources.append(&mut scanned.java_sources);
+                }
+                Err(err) => errors.push(err),
+            },
+            OrderedEntry::Loose {
+                path,
+                fallback_internal_name,
+            } => {
+                if let Some(internal_name) = fallback_internal_name {
                     if !locations.contains_key(&internal_name) {
-                        locations.insert(
-                            internal_name.clone(),
-                            ClassLocation::ArchiveEntry {
-                                archive_idx,
-                                entry_idx,
-                            },
-                        );
+                        locations.insert(internal_name.clone(), ClassLocation::LooseClassFile(path));
                         lazy_names.push(internal_name);
                     }
-                }
-                classpath_sources.append(&mut scanned.java_sources);
-            }
-            Err(err) => errors.push(err),
-        }
-    }
-
-    for (path, fallback_internal_name) in loose_classes {
-        if let Some(internal_name) = fallback_internal_name {
-            if !locations.contains_key(&internal_name) {
-                locations.insert(internal_name.clone(), ClassLocation::LooseClassFile(path));
-                lazy_names.push(internal_name);
-            }
-        } else {
-            match fs::read(&path) {
-                Ok(bytes) => match classfile_meta::parse_class_metadata(&bytes) {
-                    Ok(meta) => {
-                        catalog.insert_class_metadata(meta);
+                } else {
+                    match fs::read(&path) {
+                        Ok(bytes) => match classfile_meta::parse_class_metadata(&bytes) {
+                            Ok(meta) => {
+                                if !locations.contains_key(&meta.internal_name) {
+                                    catalog.insert_class_metadata(meta);
+                                }
+                            }
+                            Err(err) => errors.push(format!(
+                                "failed to read class metadata from {}: {err}",
+                                path.display()
+                            )),
+                        },
+                        Err(err) => errors.push(format!(
+                            "failed to read class file {}: {err}",
+                            path.display()
+                        )),
                     }
-                    Err(err) => errors.push(format!(
-                        "failed to read class metadata from {}: {err}",
-                        path.display()
-                    )),
-                },
-                Err(err) => errors.push(format!(
-                    "failed to read class file {}: {err}",
-                    path.display()
-                )),
+                }
             }
         }
     }
@@ -421,7 +477,7 @@ pub(crate) fn build_class_catalog(
     }
 }
 
-fn scan_archive_index(path: &Path, is_jmod: bool) -> Result<ScannedArchive, String> {
+fn scan_archive_index(path: &Path, kind: ArchiveKind) -> Result<ScannedArchive, String> {
     let file = fs::File::open(path)
         .map_err(|error| format!("failed to open jar {}: {}", path.display(), error))?;
     let mut archive = ZipArchive::new(BufReader::new(file))
@@ -434,7 +490,7 @@ fn scan_archive_index(path: &Path, is_jmod: bool) -> Result<ScannedArchive, Stri
         let Some(raw_name) = archive.name_for_index(index) else {
             continue;
         };
-        if let Some(internal_name) = internal_name_from_entry(raw_name, is_jmod) {
+        if let Some(internal_name) = internal_name_from_entry(raw_name, kind) {
             class_entries.push((internal_name, index));
         } else if raw_name.ends_with(".java") {
             java_indices.push((index, raw_name.replace('\\', "/")));
@@ -474,16 +530,28 @@ fn scan_archive_index(path: &Path, is_jmod: bool) -> Result<ScannedArchive, Stri
     })
 }
 
-fn internal_name_from_entry(raw_name: &str, is_jmod: bool) -> Option<String> {
+fn internal_name_from_entry(raw_name: &str, kind: ArchiveKind) -> Option<String> {
     let entry_name = if raw_name.contains('\\') {
         Cow::Owned(raw_name.replace('\\', "/"))
     } else {
         Cow::Borrowed(raw_name)
     };
-    let rel = if is_jmod {
-        entry_name.strip_prefix("classes/")?
-    } else {
-        entry_name.as_ref()
+    if let ArchiveKind::CtSym(code) = kind {
+        let (versions, rest) = entry_name.split_once('/')?;
+        if !versions.chars().any(|c| c == code) {
+            return None;
+        }
+        let (_module, rel) = rest.split_once('/')?;
+        if !rel.ends_with(".sig") || rel.ends_with("module-info.sig") {
+            return None;
+        }
+        let stripped = rel.strip_suffix(".sig")?;
+        return (!stripped.is_empty()).then(|| stripped.to_string());
+    }
+    let rel = match kind {
+        ArchiveKind::Jmod => entry_name.strip_prefix("classes/")?,
+        ArchiveKind::Jar => entry_name.as_ref(),
+        ArchiveKind::CtSym(_) => unreachable!(),
     };
     if !rel.ends_with(".class")
         || rel.ends_with("module-info.class")
@@ -513,11 +581,11 @@ fn collect_classpath_entry(path: &Path, items: &mut Vec<ClasspathItem>, errors: 
             }),
             Some("jar") => items.push(ClasspathItem::Archive {
                 path: path.to_path_buf(),
-                is_jmod: false,
+                kind: ArchiveKind::Jar,
             }),
             Some("jmod") => items.push(ClasspathItem::Archive {
                 path: path.to_path_buf(),
-                is_jmod: true,
+                kind: ArchiveKind::Jmod,
             }),
             Some("java") => items.push(ClasspathItem::ClasspathJava {
                 path: path.to_path_buf(),
@@ -559,11 +627,11 @@ fn collect_directory(
                         }),
                         Some("jar") => items.push(ClasspathItem::Archive {
                             path,
-                            is_jmod: false,
+                            kind: ArchiveKind::Jar,
                         }),
                         Some("jmod") => items.push(ClasspathItem::Archive {
                             path,
-                            is_jmod: true,
+                            kind: ArchiveKind::Jmod,
                         }),
                         Some("java") => items.push(ClasspathItem::ClasspathJava { path }),
                         _ => {}

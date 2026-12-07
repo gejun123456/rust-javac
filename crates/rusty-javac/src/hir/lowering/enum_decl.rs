@@ -133,6 +133,7 @@ pub(super) fn lower_enum_decl(
         generic_signature
     };
 
+    let object_methods = catalog.declared_methods("java/lang/Object");
     let abstract_enum = methods
         .iter()
         .any(|method| method.access_flags & crate::classfile::ACC_ABSTRACT != 0)
@@ -142,11 +143,28 @@ pub(super) fn lower_enum_decl(
                 .iter()
                 .flat_map(|owner| catalog.declared_methods(owner.as_str()))
                 .any(|method| {
-                    method.access_flags & crate::classfile::ACC_ABSTRACT != 0
-                        && !methods.iter().any(|own| {
-                            own.name == method.name.as_str()
-                                && own.access_flags & crate::classfile::ACC_ABSTRACT == 0
-                        })
+                    if method.access_flags & crate::classfile::ACC_ABSTRACT == 0 {
+                        return false;
+                    }
+                    let implemented_by_own = methods.iter().any(|own| {
+                        own.name == method.name.as_str()
+                            && own.access_flags & crate::classfile::ACC_ABSTRACT == 0
+                    });
+                    let implemented_by_object = object_methods.iter().any(|obj| {
+                        obj.name == method.name
+                            && obj.access_flags
+                                & (crate::classfile::ACC_PUBLIC
+                                    | crate::classfile::ACC_ABSTRACT
+                                    | crate::classfile::ACC_STATIC)
+                                == crate::classfile::ACC_PUBLIC
+                            && obj.params.len() == method.params.len()
+                            && obj
+                                .params
+                                .iter()
+                                .zip(&method.params)
+                                .all(|(a, b)| a.erasure() == b.erasure())
+                    });
+                    !implemented_by_own && !implemented_by_object
                 })
         });
     let permitted_subclasses = has_constant_classes.then(|| constant_classes.iter().map(|decl| crate::ty::Ty::Class(decl.name)).collect());
@@ -324,11 +342,11 @@ fn argument_token_groups(node: &JavaSyntaxNode) -> Vec<Vec<ExprToken>> {
 
     for token in tokens {
         match token.kind {
-            JavaSyntaxKind::LParen => {
+            JavaSyntaxKind::LParen | JavaSyntaxKind::LBrace | JavaSyntaxKind::LBrack => {
                 depth += 1;
                 current.push(token);
             }
-            JavaSyntaxKind::RParen => {
+            JavaSyntaxKind::RParen | JavaSyntaxKind::RBrace | JavaSyntaxKind::RBrack => {
                 depth = depth.saturating_sub(1);
                 current.push(token);
             }

@@ -67,6 +67,7 @@
     "var_foreach_inference": 3,
     "diamond_conditional_inputs": 3,
     "generic_capture_regressions": 10,
-    "strict_containment_regressions": 2
+    "strict_containment_regressions": 2,
+    "oss_semantic_regressions": 15
   }
 }

@@ -81,11 +81,8 @@ impl<'a> Cursor<'a> {
     }
 }
 
-fn decode_utf8(raw: &[u8]) -> Result<Cow<'_, str>, String> {
-    if let Ok(s) = std::str::from_utf8(raw) {
-        return Ok(Cow::Borrowed(s));
-    }
-    // Modified UTF-8 fallback (handles 0xC0 0x80 and CESU-8 surrogate pairs).
+fn decode_mutf8_units(raw: &[u8]) -> Result<Vec<u16>, String> {
+    // Modified UTF-8 fallback (handles 0xC0 0x80 and CESU-8 surrogate pairs/lone surrogates).
     let mut units = Vec::with_capacity(raw.len());
     let mut i = 0;
     while i < raw.len() {
@@ -108,7 +105,31 @@ fn decode_utf8(raw: &[u8]) -> Result<Cow<'_, str>, String> {
             return Err("invalid modified UTF-8 in constant pool".to_string());
         }
     }
+    Ok(units)
+}
+
+fn decode_utf8(raw: &[u8]) -> Result<Cow<'_, str>, String> {
+    if let Ok(s) = std::str::from_utf8(raw) {
+        return Ok(Cow::Borrowed(s));
+    }
+    let units = decode_mutf8_units(raw)?;
     Ok(Cow::Owned(String::from_utf16_lossy(&units)))
+}
+
+fn cp_constant_string(cp: &[CpEntry<'_>], index: u16) -> Result<ConstantValue, String> {
+    match cp.get(index as usize) {
+        Some(CpEntry::Utf8(bytes)) => {
+            if let Ok(s) = std::str::from_utf8(bytes) {
+                return Ok(ConstantValue::String(s.to_owned()));
+            }
+            let units = decode_mutf8_units(bytes)?;
+            Ok(match String::from_utf16(&units) {
+                Ok(s) => ConstantValue::String(s),
+                Err(_) => ConstantValue::StringUnits(units),
+            })
+        }
+        _ => Err(format!("constant pool entry {index} is not Utf8")),
+    }
 }
 
 fn cp_utf8<'a>(cp: &[CpEntry<'a>], index: u16) -> Result<Cow<'a, str>, String> {
@@ -354,7 +375,7 @@ pub(crate) fn parse_class_metadata(bytes: &[u8]) -> Result<LoadedClassMetadata, 
                     Some(CpEntry::Long(v)) => Some(ConstantValue::Long(v)),
                     Some(CpEntry::Double(v)) => Some(ConstantValue::Double(v)),
                     Some(CpEntry::String(index)) => {
-                        Some(ConstantValue::String(cp_utf8(&cp, index)?.into_owned()))
+                        Some(cp_constant_string(&cp, index)?)
                     }
                     _ => None,
                 };
