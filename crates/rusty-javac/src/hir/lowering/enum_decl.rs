@@ -430,6 +430,7 @@ fn default_enum_constructor(id: u32) -> MethodDecl {
     let params = enum_synthetic_params();
     MethodDecl {
         annotations: Vec::new(),
+        type_annotations: Vec::new(),
         annotation_default: None,
         id: HirId(id),
         name: Ustr::from("<init>"),
@@ -457,6 +458,7 @@ fn enum_synthetic_params() -> Vec<ParamDecl> {
             metadata_flags: 0,
             is_final: false,
             annotations: Vec::new(),
+            type_annotations: Vec::new(),
             name: Ustr::from("$name"),
             ty: Ty::string(),
         },
@@ -465,6 +467,7 @@ fn enum_synthetic_params() -> Vec<ParamDecl> {
             metadata_flags: 0,
             is_final: false,
             annotations: Vec::new(),
+            type_annotations: Vec::new(),
             name: Ustr::from("$ordinal"),
             ty: Ty::Int,
         },
@@ -490,6 +493,7 @@ fn enum_values_method(owner: &str, id: u32) -> MethodDecl {
     let return_ty = Ty::Array(Box::new(Ty::class(owner)));
     MethodDecl {
         annotations: Vec::new(),
+        type_annotations: Vec::new(),
         annotation_default: None,
         id: HirId(id),
         name: Ustr::from("values"),
@@ -512,11 +516,13 @@ fn enum_value_of_method(owner: &str, id: u32) -> MethodDecl {
         metadata_flags: 0,
         is_final: false,
         annotations: Vec::new(),
+        type_annotations: Vec::new(),
         name: Ustr::from("name"),
         ty: Ty::string(),
     }];
     MethodDecl {
         annotations: Vec::new(),
+        type_annotations: Vec::new(),
         annotation_default: None,
         id: HirId(id),
         name: Ustr::from("valueOf"),

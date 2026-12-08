@@ -77,7 +77,19 @@ pub(super) fn lower_object(
                 .map(|t| Ustr::from(t.text()))
         })
         .collect::<Vec<_>>();
-    captured_locals.retain(|capture| !own_fields.contains(&capture.name));
+    captured_locals.retain(|capture| {
+        !own_fields.contains(&capture.name)
+            && body
+                .type_resolver
+                .catalog
+                .resolve_field_from(
+                    &base_type,
+                    capture.name.as_str(),
+                    body.type_resolver.current_class_name().unwrap_or(""),
+                )
+                .filter(|f| f.access_flags & crate::classfile::ACC_PRIVATE == 0)
+                .is_none()
+    });
     let mut super_required = std::collections::HashSet::new();
     if let Some(super_info) = body
         .type_resolver
@@ -159,12 +171,18 @@ pub(super) fn lower_object(
         params: super_params.clone(),
         arg_offset: own_outer_prefix + usize::from(super_enclosing.is_some()),
     };
+    let mut member_resolver = body
+        .type_resolver
+        .for_anonymous_class(class_name.as_str(), &super_name);
+    member_resolver.lexical_locals.extend(
+        captured_locals
+            .iter()
+            .map(|cap| (cap.source_name.unwrap_or(cap.name), cap.ty.clone())),
+    );
     let mut members = lower_members(
         class_body.syntax(),
         &[],
-        &body
-            .type_resolver
-            .for_anonymous_class(class_name.as_str(), &super_name),
+        &member_resolver,
         body.enclosing_static_owner,
         MemberOptions {
             constant_locals: body.visible_constants(),
@@ -244,7 +262,7 @@ pub(super) fn lower_object(
         constructor_params.insert(own_outer_prefix, ParamDecl {
             metadata_name: Some(Ustr::from("x0")),
             metadata_flags: 0,
-            is_final: false, annotations: vec![], name: Ustr::from("$superOuter"), ty: body.expr_ty(expr),
+            is_final: false, annotations: vec![], type_annotations: vec![], name: Ustr::from("$superOuter"), ty: body.expr_ty(expr),
         });
     }
     constructor_params.extend(captured_outer_param);
@@ -253,6 +271,7 @@ pub(super) fn lower_object(
         metadata_flags: 0,
         is_final: false,
         annotations: Vec::new(),
+        type_annotations: Vec::new(),
         name: capture.name,
         ty: capture.ty.clone(),
     }));
@@ -452,6 +471,7 @@ fn anonymous_constructor_params(
             metadata_flags: 0,
             is_final: false,
             annotations: Vec::new(),
+            type_annotations: Vec::new(),
             name: outer_this.field_name,
             ty: outer_this.ty.clone(),
         });
@@ -465,6 +485,7 @@ fn anonymous_constructor_params(
                 metadata_flags: 0,
                 is_final: false,
                 annotations: Vec::new(),
+                type_annotations: Vec::new(),
                 name: Ustr::from(&format!("arg{index}")),
                 ty: ty.clone(),
             }),
@@ -483,6 +504,7 @@ pub(super) fn anonymous_constructor(
     );
     MethodDecl {
         annotations: Vec::new(),
+        type_annotations: Vec::new(),
         annotation_default: None,
         id: HirId(0),
         name: Ustr::from("<init>"),

@@ -72,6 +72,14 @@ impl TypeDecl {
             )
         }
     }
+
+    pub(crate) fn declared_ty_in(&self, catalog: &crate::call_resolver::ClassCatalog) -> Ty {
+        let member = self.declared_ty();
+        match catalog.type_enclosing_instance(self.name.as_str()) {
+            Some(outer) => Ty::enclosed(outer, member),
+            None => member,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,8 +100,17 @@ pub enum AnnotationLocation {
 
 #[derive(Debug, Clone)]
 pub struct SupertypeAnnotationTarget {
+    pub target: u8,
     pub index: u16,
     pub path: Vec<(u8, u8)>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TypeAnnotationEntry {
+    pub target: u8,
+    pub parameter: u16,
+    pub path: Vec<(u8, u8)>,
+    pub annotations: Vec<AnnotationUse>,
 }
 
 #[derive(Debug, Clone)]
@@ -274,6 +291,7 @@ pub enum AnnotationValue {
 #[derive(Debug, Clone)]
 pub struct MethodDecl {
     pub annotations: Vec<AnnotationUse>,
+    pub type_annotations: Vec<TypeAnnotationEntry>,
     pub annotation_default: Option<AnnotationValue>,
     pub id: HirId,
     pub name: Ustr,
@@ -296,6 +314,7 @@ pub struct ParamDecl {
     pub metadata_flags: u16,
     pub is_final: bool,
     pub annotations: Vec<AnnotationUse>,
+    pub type_annotations: Vec<(Vec<(u8, u8)>, Vec<AnnotationUse>)>,
     pub name: Ustr,
     pub ty: Ty,
 }

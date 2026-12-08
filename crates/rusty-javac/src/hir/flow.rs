@@ -2,17 +2,16 @@ use crate::hir::*;
 
 #[derive(Clone, Copy)]
 enum BreakTarget {
-    AnyLabel,
     Loop(Option<ustr::Ustr>),
 }
 
-/// A constant-true loop cannot complete normally unless a break can leave it.
+/// A constant-true loop cannot complete normally unless an unlabeled break can leave it.
 pub(crate) fn is_endless_loop(body: &Body, id: StmtId) -> bool {
-    is_endless_loop_impl(body, id, true, BreakTarget::AnyLabel)
+    is_endless_loop_impl(body, id, true, BreakTarget::Loop(None))
 }
 
 pub(crate) fn is_endless_loop_for_reachability(body: &Body, id: StmtId) -> bool {
-    is_endless_loop_impl(body, id, false, BreakTarget::AnyLabel)
+    is_endless_loop_impl(body, id, false, BreakTarget::Loop(None))
 }
 
 pub(crate) fn loop_cannot_complete(body: &Body, id: StmtId, label: Option<ustr::Ustr>) -> bool {
@@ -36,7 +35,68 @@ fn is_endless_loop_impl(body: &Body, id: StmtId, fold_if: bool, target: BreakTar
 }
 
 pub(crate) fn breaks_target(body: &Body, id: StmtId) -> bool {
-    breaks_loop(body, id, 0, false, BreakTarget::AnyLabel)
+    breaks_loop(body, id, 0, false, BreakTarget::Loop(None))
+}
+
+pub(crate) fn continues_loop(body: &Body, id: StmtId, label: Option<ustr::Ustr>) -> bool {
+    continues_loop_impl(body, id, 0, label)
+}
+
+fn continues_loop_impl(
+    body: &Body,
+    id: StmtId,
+    nesting: usize,
+    target: Option<ustr::Ustr>,
+) -> bool {
+    match &body.stmts[id] {
+        Stmt::Continue(label) => match label {
+            None => nesting == 0,
+            Some(label) => target == Some(*label),
+        },
+        Stmt::Block(block) | Stmt::Synchronized(_, block) => block
+            .stmts
+            .iter()
+            .any(|id| continues_loop_impl(body, *id, nesting, target)),
+        Stmt::If {
+            then_branch,
+            else_branch,
+            ..
+        } => {
+            continues_loop_impl(body, *then_branch, nesting, target)
+                || else_branch.is_some_and(|id| continues_loop_impl(body, id, nesting, target))
+        }
+        Stmt::While { body: inner, .. }
+        | Stmt::Do { body: inner, .. }
+        | Stmt::For { body: inner, .. }
+        | Stmt::ForEach { body: inner, .. } => {
+            continues_loop_impl(body, *inner, nesting + 1, target)
+        }
+        Stmt::Labeled { body: inner, .. } => continues_loop_impl(body, *inner, nesting, target),
+        Stmt::Switch { cases, .. } => cases.iter().any(|case| {
+            let (SwitchCase::Case { body: stmts, .. } | SwitchCase::Default { body: stmts, .. }) =
+                case;
+            stmts
+                .iter()
+                .any(|id| continues_loop_impl(body, *id, nesting, target))
+        }),
+        Stmt::Try(stmt) => {
+            if let Some(finally) = &stmt.finally
+                && finally.stmts.iter().any(|id| statement_abrupt(body, *id))
+            {
+                return finally
+                    .stmts
+                    .iter()
+                    .any(|id| continues_loop_impl(body, *id, nesting, target));
+            }
+            stmt.body
+                .stmts
+                .iter()
+                .chain(stmt.catches.iter().flat_map(|c| &c.body.stmts))
+                .chain(stmt.finally.iter().flat_map(|b| &b.stmts))
+                .any(|id| continues_loop_impl(body, *id, nesting, target))
+        }
+        _ => false,
+    }
 }
 
 pub(crate) fn label_can_break(body: &Body, id: StmtId, label: ustr::Ustr) -> bool {
@@ -54,7 +114,6 @@ fn breaks_loop(
         Stmt::Break(label) => match label {
             None => nesting == 0,
             Some(label) => match target {
-                BreakTarget::AnyLabel => true,
                 BreakTarget::Loop(target) => target == Some(*label),
             },
         },

@@ -156,26 +156,44 @@ impl Compiler {
             .map(|_| Mutex::new(None))
             .collect();
 
+        let mut lower_order: Vec<usize> = (0..parsed_sources.len()).collect();
+        lower_order.sort_by_key(|&idx| {
+            std::cmp::Reverse(
+                parsed_sources[idx]
+                    .as_ref()
+                    .map(|src| src.source.len())
+                    .unwrap_or(0),
+            )
+        });
+        let lower_timings: Mutex<Vec<(f64, String)>> = Mutex::new(Vec::new());
         let next_idx = AtomicUsize::new(0);
         std::thread::scope(|scope| {
             for _ in 0..worker_count {
                 let next_idx = &next_idx;
                 let parsed_sources = &parsed_sources;
+                let lower_order = &lower_order;
                 let lower_slots = &lower_slots;
+                let lower_timings = &lower_timings;
                 let catalog = &catalog;
                 scope.spawn(move || {
                     loop {
-                        let idx = next_idx.fetch_add(1, Ordering::Relaxed);
-                        if idx >= parsed_sources.len() {
+                        let pos = next_idx.fetch_add(1, Ordering::Relaxed);
+                        if pos >= lower_order.len() {
                             break;
                         }
+                        let idx = lower_order[pos];
+                        let t0 = profile.then(std::time::Instant::now);
                         let res = match &parsed_sources[idx] {
                             Ok(src) => {
                                 if trace {
                                     eprintln!("TRACE lowering {}", src.label);
                                 }
-                                plan_parsed_source(&src.label, &src.source, &src.parse, catalog)
-                                    .map(|plan| (src.label.clone(), src.source.clone(), plan))
+                                let r = plan_parsed_source(&src.label, &src.source, &src.parse, catalog)
+                                    .map(|plan| (src.label.clone(), src.source.clone(), plan));
+                                if let Some(t0) = t0 {
+                                    lower_timings.lock().unwrap().push((t0.elapsed().as_secs_f64() * 1000.0, src.label.clone()));
+                                }
+                                r
                             }
                             Err(err) => Err(vec![err.clone()]),
                         };
@@ -186,9 +204,14 @@ impl Compiler {
         });
         drop(parsed_sources);
         if profile {
+            let mut times = lower_timings.into_inner().unwrap();
+            let cpu_ms: f64 = times.iter().map(|(ms, _)| *ms).sum();
+            times.sort_by(|a, b| b.0.total_cmp(&a.0));
             eprintln!(
-                "PROFILE\tlower\t{:.3}",
-                profile_stage.elapsed().as_secs_f64() * 1000.0
+                "PROFILE\tlower\t{:.3}\tcpu_sum={:.1}\ttop3={:?}",
+                profile_stage.elapsed().as_secs_f64() * 1000.0,
+                cpu_ms,
+                times.iter().take(3).map(|(ms, f)| format!("{:.1}ms:{}", ms, Path::new(f).file_name().and_then(|n| n.to_str()).unwrap_or(f))).collect::<Vec<_>>()
             );
             profile_stage = std::time::Instant::now();
         }
@@ -279,24 +302,31 @@ impl Compiler {
         let debug_locals = self.config.debug_locals;
         let emit_parameter_names = self.config.emit_parameter_names;
 
+        let mut compile_order: Vec<usize> = (0..compile_jobs.len()).collect();
+        compile_order.sort_by_key(|&idx| std::cmp::Reverse(compile_jobs[idx].1.len()));
+        let compile_timings: Mutex<Vec<(f64, String)>> = Mutex::new(Vec::new());
         let next_compile_idx = AtomicUsize::new(0);
         std::thread::scope(|scope| {
             for _ in 0..compile_threads {
                 let next_idx = &next_compile_idx;
                 let compile_jobs = &compile_jobs;
+                let compile_order = &compile_order;
                 let compile_slots = &compile_slots;
+                let compile_timings = &compile_timings;
                 let catalog = &catalog;
                 let output_dir = &self.config.output_dir;
                 scope.spawn(move || {
                     loop {
-                        let idx = next_idx.fetch_add(1, Ordering::Relaxed);
-                        if idx >= compile_jobs.len() {
+                        let pos = next_idx.fetch_add(1, Ordering::Relaxed);
+                        if pos >= compile_order.len() {
                             break;
                         }
+                        let idx = compile_order[pos];
                         let (ref filename, ref source, ref plan) = compile_jobs[idx];
                         if trace {
                             eprintln!("TRACE compiling {filename}");
                         }
+                        let t0 = profile.then(std::time::Instant::now);
                         let res = compile_plan(filename, source, catalog, plan, java_version, debug_locals, emit_parameter_names)
                             .and_then(|artifacts| {
                                 for artifact in artifacts {
@@ -304,6 +334,9 @@ impl Compiler {
                                 }
                                 Ok(())
                             });
+                        if let Some(t0) = t0 {
+                            compile_timings.lock().unwrap().push((t0.elapsed().as_secs_f64() * 1000.0, filename.clone()));
+                        }
                         *compile_slots[idx].lock().unwrap() = Some(res);
                     }
                 });
@@ -311,9 +344,14 @@ impl Compiler {
         });
 
         if profile {
+            let mut times = compile_timings.into_inner().unwrap();
+            let cpu_ms: f64 = times.iter().map(|(ms, _)| *ms).sum();
+            times.sort_by(|a, b| b.0.total_cmp(&a.0));
             eprintln!(
-                "PROFILE\tvalidate_codegen_write\t{:.3}",
-                profile_stage.elapsed().as_secs_f64() * 1000.0
+                "PROFILE\tvalidate_codegen_write\t{:.3}\tcpu_sum={:.1}\ttop3={:?}",
+                profile_stage.elapsed().as_secs_f64() * 1000.0,
+                cpu_ms,
+                times.iter().take(3).map(|(ms, f)| format!("{:.1}ms:{}", ms, Path::new(f).file_name().and_then(|n| n.to_str()).unwrap_or(f))).collect::<Vec<_>>()
             );
             eprintln!(
                 "PROFILE\ttotal\t{:.3}",

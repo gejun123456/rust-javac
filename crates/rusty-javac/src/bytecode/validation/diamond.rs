@@ -179,6 +179,54 @@ impl Validator {
                     );
                 }
             }
+            // Propagate constraints from declared class parameter bounds using
+            // already-bound diamond parameters (e.g., `ELEMENT_ASSERT extends AbstractAssert<ELEMENT_ASSERT, ELEMENT>`).
+            for _ in 0..parameters.len() {
+                let before = bindings.len();
+                for parameter in &parameters {
+                    let Some(actual) = bindings.get(&parameter.id).cloned() else {
+                        continue;
+                    };
+                    for bound in &parameter.bounds {
+                        if *bound == Ty::object() {
+                            continue;
+                        }
+                        if let Ty::TypeVar(var_id, var_bounds) = &actual
+                            && !actual.is_capture()
+                        {
+                            let effective = if var_bounds.is_empty() {
+                                self.catalog
+                                    .declared_variable_bounds(*var_id)
+                                    .unwrap_or_default()
+                            } else {
+                                var_bounds.clone()
+                            };
+                            for ub in &effective {
+                                self.diamond_constraints(
+                                    bound,
+                                    ub,
+                                    &names,
+                                    &mut bindings,
+                                    false,
+                                    scope,
+                                );
+                            }
+                        } else {
+                            self.diamond_constraints(
+                                bound,
+                                &actual,
+                                &names,
+                                &mut bindings,
+                                false,
+                                scope,
+                            );
+                        }
+                    }
+                }
+                if bindings.len() == before {
+                    break;
+                }
+            }
             let mut inferred_arguments = Vec::new();
             let mut constructor_arguments = Vec::new();
             for parameter in &parameters {

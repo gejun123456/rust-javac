@@ -550,8 +550,12 @@ fn execute_instruction(
                 opcodes::LALOAD => FrameType::Long,
                 opcodes::FALOAD => FrameType::Float,
                 opcodes::DALOAD => FrameType::Double,
-                opcodes::AALOAD => array_element_type(&array_ref)
-                    .unwrap_or_else(|| FrameType::Object("java/lang/Object".to_string())),
+                opcodes::AALOAD => if matches!(array_ref, FrameType::Null) {
+                    FrameType::Null
+                } else {
+                    array_element_type(&array_ref)
+                        .unwrap_or_else(|| FrameType::Object("java/lang/Object".to_string()))
+                },
                 _ => FrameType::Top,
             };
             stack.push(ty);

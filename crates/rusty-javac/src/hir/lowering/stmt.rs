@@ -696,10 +696,23 @@ fn lower_try_resource(
     resource: &JavaSyntaxNode,
     body: &mut BodyBuilder,
 ) -> LowerResult<TryResource> {
-    let declared_ty = resource
+    let Some(declared_ty) = resource
         .children()
         .find(|child| child.kind() == JavaSyntaxKind::Type)
-        .ok_or(LowerError::MissingType)?;
+    else {
+        // Java 9+ effectively-final variable or field-access resource: `try (out) { ... }`
+        let tokens = expr_tokens(resource);
+        let init_expr = body
+            .lower_expr_tokens(&tokens)?
+            .ok_or(LowerError::UnsupportedExpression)?;
+        let ty = body.expr_ty(init_expr);
+        let name = Ustr::from(&format!("$resource_{}", init_expr.into_raw().into_u32()));
+        return Ok(TryResource {
+            ty,
+            name,
+            initializer: Some(init_expr),
+        });
+    };
     let is_var = is_var_type(&declared_ty);
     let explicit_ty = if is_var {
         None

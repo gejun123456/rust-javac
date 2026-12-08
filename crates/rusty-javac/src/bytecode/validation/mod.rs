@@ -713,6 +713,45 @@ impl Validator {
                     }
                     if let Some(initializer) = resource.initializer {
                         self.validate_expr(body, &mut try_scope, initializer)?;
+                        if resource.name.as_str().starts_with("$resource_") {
+                            let mut expr_id = initializer;
+                            while let Expr::Parens(inner) = body.exprs[expr_id] {
+                                expr_id = inner;
+                            }
+                            let mut bad_resource = false;
+                            match &body.exprs[expr_id] {
+                                Expr::Ident(ident) => {
+                                    if !try_scope.locals.contains_key(ident) {
+                                        let this_ty = self.catalog.symbolic_type(self.class_name.as_str());
+                                        let field = self.catalog.resolve_field(&this_ty, ident.as_str())
+                                            .or_else(|| self.catalog.enclosing_field(self.class_name.as_str(), ident.as_str()))
+                                            .or_else(|| self.enclosing_static_owner.and_then(|o| self.catalog.resolve_lexical_static_field(o.as_str(), ident.as_str())));
+                                        if field.is_none_or(|f| f.access_flags & crate::classfile::ACC_FINAL == 0) {
+                                            bad_resource = true;
+                                        }
+                                    }
+                                }
+                                Expr::FieldAccess { target, field } => {
+                                    let field_ref = if let Expr::ClassName(owner) = body.exprs[*target] {
+                                        self.catalog.resolve_static_field(owner.as_str(), field.as_str())
+                                    } else {
+                                        let target_ty = self.expr_ty(body, &try_scope, *target);
+                                        self.catalog.resolve_field(&target_ty, field.as_str())
+                                    };
+                                    if field_ref.is_none_or(|f| f.access_flags & crate::classfile::ACC_FINAL == 0) {
+                                        bad_resource = true;
+                                    }
+                                }
+                                _ => bad_resource = true,
+                            }
+                            if bad_resource {
+                                return Err(BytecodeError::at_line(
+                                    "variable used as a try-with-resources resource neither final nor effectively final",
+                                    line,
+                                )
+                                .with_code("B0106"));
+                            }
+                        }
                     }
                     if !self
                         .catalog
@@ -817,6 +856,7 @@ impl Validator {
                         metadata_flags: 0,
                         is_final: false,
                         annotations: Vec::new(),
+                        type_annotations: Vec::new(),
                         name: catch.var_name,
                         ty: catch.exception_type.clone(),
                     }];
@@ -1331,7 +1371,8 @@ impl Validator {
                     access::qualifier(&self.catalog, class, &self.expr_ty(body, scope, expr), scope.line)?;
                 }
                 validate_type_arguments(class, &self.catalog)?;
-                if let Ty::Applied(_, arguments) = class
+                if !body.diamond_creations.contains(&expr_id)
+                    && let Ty::Applied(_, arguments) = class
                     && arguments
                         .iter()
                         .any(|ty| matches!(ty, Ty::Wildcard(_) | Ty::WildcardSuper(_)))
@@ -1416,10 +1457,12 @@ impl Validator {
                     let class = &inference_site;
                     let arg_types: Vec<Ty> =
                         args.iter().map(|a| crate::hir::infer::invocation_argument_ty(&ValidationTypeEnv {validator:self,scope}, body, *a)).collect();
-                    if let Some(ctor) = self
-                        .catalog
-                        .resolve_constructor_for_type(class, &arg_types)
-                    {
+                    if let Some(ctor) = self.catalog.resolve_constructor_for_type_from(
+                        class,
+                        &arg_types,
+                        self.class_name.as_str(),
+                        anonymous.as_ref().is_some_and(|info| !info.is_local),
+                    ) {
                         access::constructor(&self.catalog, self.class_name.as_str(), &ctor,
                             anonymous.as_ref().is_some_and(|info| !info.is_local), scope.line)?;
                         if !body.explicit_type_arguments.contains_key(&expr_id)
@@ -1886,7 +1929,7 @@ impl Validator {
             || self.outer_fields.contains_key(&name)
             || self.enclosing_static_owner.is_some_and(|owner| {
                 self.catalog
-                    .resolve_static_field(owner.as_str(), name.as_str())
+                    .resolve_lexical_static_field(owner.as_str(), name.as_str())
                     .is_some()
             })
         {
@@ -2158,7 +2201,7 @@ impl Validator {
         }
         if allow_static && !self.catalog.has_method_named(self.class_name.as_str(), method.as_str()) {
             if let Some(owner) = self.enclosing_static_owner {
-                let receiver = Ty::Class(owner);
+                let receiver = self.catalog.symbolic_type(owner.as_str());
                 match self.catalog.lookup_unqualified_method(&receiver, method.as_str(), arg_types) {
                     Ok(Some(m)) => return check(m, &receiver, false),
                     Err(()) => return Err(missing()),
@@ -2422,10 +2465,11 @@ impl TypeEnvironment for ValidationTypeEnv<'_> {
     }
 
     fn field_ty(&self, name: Ustr) -> Option<Ty> {
+        let this_ty = self.this_ty();
         if let Some(field) = self
             .validator
             .catalog
-            .resolve_field(&Ty::Class(self.validator.class_name), name.as_str())
+            .resolve_field(&this_ty, name.as_str())
         {
             return Some(field.ty);
         }
@@ -2450,7 +2494,7 @@ impl TypeEnvironment for ValidationTypeEnv<'_> {
                 self.validator.enclosing_static_owner.and_then(|owner| {
                     self.validator
                         .catalog
-                        .resolve_static_field(owner.as_str(), name.as_str())
+                        .resolve_lexical_static_field(owner.as_str(), name.as_str())
                         .map(|field| field.ty)
                 })
             })
@@ -2478,10 +2522,11 @@ impl TypeEnvironment for ValidationTypeEnv<'_> {
             {
                 return Some(sig.return_type.clone());
             }
+            let super_ty = self.super_ty();
             return self
                 .validator
                 .catalog
-                .resolve_instance_method(&Ty::Class(self.validator.super_name), name, args)
+                .resolve_instance_method(&super_ty, name, args)
                 .map(|method| method.return_ty);
         }
         self.validator
@@ -3012,16 +3057,28 @@ fn block_definitely_returns(body: &Body, block: &Block) -> bool {
 }
 
 fn stmt_definitely_returns(body: &Body, stmt_id: StmtId) -> bool {
+    stmt_definitely_returns_labeled(body, stmt_id, None)
+}
+
+fn stmt_definitely_returns_labeled(
+    body: &Body,
+    stmt_id: StmtId,
+    enclosing_label: Option<Ustr>,
+) -> bool {
     if crate::hir::flow::is_endless_loop_for_reachability(body, stmt_id) {
         return true;
     }
     match &body.stmts[stmt_id] {
         Stmt::Return(_) | Stmt::Throw(_) => true,
         Stmt::Block(block) | Stmt::Synchronized(_, block) => block_definitely_returns(body, block),
-        Stmt::Do { body: inner, .. } => stmt_definitely_returns(body, *inner),
+        Stmt::Do { body: inner, .. } => {
+            stmt_definitely_returns(body, *inner)
+                && !crate::hir::flow::breaks_target(body, *inner)
+                && !crate::hir::flow::continues_loop(body, *inner, enclosing_label)
+        }
         Stmt::Labeled { label, body: inner } => {
             !crate::hir::flow::label_can_break(body, *inner, *label)
-                && stmt_definitely_returns(body, *inner)
+                && stmt_definitely_returns_labeled(body, *inner, Some(*label))
         }
         Stmt::If {
             then_branch,
@@ -3272,7 +3329,13 @@ fn collect_non_effectively_final(
                 scopes.push(HashMap::new());
                 for r in &try_stmt.resources {
                     if let Some(init) = r.initializer {
-                        visit_expr(body, init, scopes, tracker, in_closure);
+                        visit_expr(
+                            body,
+                            init,
+                            scopes,
+                            tracker,
+                            in_closure || r.name.as_str().starts_with("$resource_"),
+                        );
                     }
                     tracker.declare(scopes, r.name, true);
                 }

@@ -163,21 +163,64 @@ impl<'a> Constraints<'a> {
                 );
                 return Ok(());
             }
+            (Ty::Wildcard(Some(actual)), Ty::Wildcard(Some(formal))) => {
+                self.add((**actual).clone(), (**formal).clone(), equal);
+                return Ok(());
+            }
+            (Ty::WildcardSuper(actual), Ty::WildcardSuper(formal)) => {
+                self.add((**formal).clone(), (**actual).clone(), equal);
+                return Ok(());
+            }
             (_, Ty::Applied(owner, formals)) => {
-                let view = if sub.internal_name() == owner.as_str() {
-                    Some(sub.clone())
-                } else if !equal {
-                    self.catalog.resolve_supertype_application_from(&sub, owner)
-                } else {
-                    None
+                let view = match &sub {
+                    Ty::Applied(sub_owner, _) if sub_owner == owner => Some(sub.clone()),
+                    Ty::TypeVar(_, bounds) | Ty::Intersection(bounds) if !equal => {
+                        bounds.iter().find_map(|bound| {
+                            if matches!(bound, Ty::WildcardSuper(_)) {
+                                return None;
+                            }
+                            if let Ty::Applied(b_owner, _) = bound
+                                && b_owner == owner
+                            {
+                                Some(bound.clone())
+                            } else {
+                                self.catalog.resolve_supertype_application_from(bound, owner)
+                            }
+                        })
+                    }
+                    _ if !equal => self.catalog.resolve_supertype_application_from(&sub, owner),
+                    _ => None,
                 };
                 if let Some(Ty::Applied(_, actuals)) = view
                     && actuals.len() == formals.len()
                 {
                     for (actual, formal) in actuals.iter().zip(formals) {
-                        match formal {
-                            Ty::Wildcard(None) if !equal => {}
-                            Ty::Wildcard(Some(upper))
+                        match (actual, formal) {
+                            (_, Ty::Wildcard(None)) if !equal => {}
+                            (Ty::Wildcard(Some(act_upper)), Ty::Wildcard(Some(upper)))
+                                if !equal =>
+                            {
+                                self.add((**act_upper).clone(), (**upper).clone(), false)
+                            }
+                            (Ty::TypeVar(_, bounds), Ty::Wildcard(Some(upper)))
+                                if !equal && actual.is_capture() =>
+                            {
+                                let mut uppers = bounds
+                                    .iter()
+                                    .filter(|b| !matches!(b, Ty::WildcardSuper(_)))
+                                    .cloned()
+                                    .collect::<Vec<_>>();
+                                if uppers.len() > 1 {
+                                    uppers.retain(|b| *b != Ty::object());
+                                }
+                                let act = match uppers.len() {
+                                    0 => Ty::object(),
+                                    1 => uppers.into_iter().next().unwrap(),
+                                    _ => Ty::Intersection(uppers),
+                                };
+                                self.add(act, (**upper).clone(), false)
+                            }
+                            (actual, Ty::Wildcard(Some(upper)))
                                 if !equal
                                     && !matches!(
                                         actual,
@@ -186,7 +229,24 @@ impl<'a> Constraints<'a> {
                             {
                                 self.add(actual.clone(), (**upper).clone(), false)
                             }
-                            Ty::WildcardSuper(lower)
+                            (Ty::WildcardSuper(act_lower), Ty::WildcardSuper(lower))
+                                if !equal =>
+                            {
+                                self.add((**lower).clone(), (**act_lower).clone(), false)
+                            }
+                            (Ty::TypeVar(_, bounds), Ty::WildcardSuper(lower))
+                                if !equal && actual.is_capture() =>
+                            {
+                                if let Some(act_lower) = bounds.iter().find_map(|b| match b {
+                                    Ty::WildcardSuper(inner) => Some(inner.as_ref()),
+                                    _ => None,
+                                }) {
+                                    self.add((**lower).clone(), act_lower.clone(), false)
+                                } else {
+                                    self.add((**lower).clone(), actual.clone(), false)
+                                }
+                            }
+                            (actual, Ty::WildcardSuper(lower))
                                 if !equal
                                     && !matches!(
                                         actual,
@@ -320,8 +380,25 @@ impl<'a> Constraints<'a> {
                     .iter()
                     .map(|ty| self.substitute(ty, active))
                     .collect::<Option<Vec<_>>>()?;
+                let mut deduped = Vec::with_capacity(uppers.len());
+                for ty in uppers {
+                    if !deduped.contains(&ty) {
+                        deduped.push(ty);
+                    }
+                }
+                uppers = deduped;
                 if uppers.len() > 1 {
                     uppers.retain(|ty| *ty != Ty::object());
+                }
+                if uppers.len() > 1 {
+                    let snapshot = uppers.clone();
+                    uppers.retain(|ty| {
+                        !snapshot.iter().any(|other| {
+                            other != ty
+                                && self.catalog.is_rigid_reference_assignable(other, ty)
+                                && self.catalog.generic_arguments_assignable(other, ty, false)
+                        })
+                    });
                 }
                 match uppers.len() {
                     0 => Some(Ty::object()),
@@ -442,10 +519,25 @@ impl ClassCatalog {
             .collect::<Vec<_>>();
         // Hidden enclosing/captured arguments need their source-parameter view;
         // leave those constructors to the existing resolver for now.
-        if self.local_class(&owner).is_some()
-            || !declarations
+        fn has_wildcard_super(ty: &Ty) -> bool {
+            match ty {
+                Ty::WildcardSuper(_) => true,
+                Ty::Applied(_, args) | Ty::Intersection(args) => args.iter().any(has_wildcard_super),
+                Ty::Enclosed(outer, member) => has_wildcard_super(outer) || has_wildcard_super(member),
+                Ty::Array(ty) | Ty::Wildcard(Some(ty)) => has_wildcard_super(ty),
+                _ => false,
+            }
+        }
+        let has_own_params = declarations
+            .iter()
+            .any(|m| !self.declared_function_type_parameters(m).is_empty());
+        let has_poly_arg = poly.iter().any(Option::is_some);
+        let has_contravariant_ctor = target.is_some()
+            && declarations
                 .iter()
-                .any(|m| !self.declared_function_type_parameters(m).is_empty())
+                .any(|m| m.params.iter().any(has_wildcard_super));
+        if self.local_class(&owner).is_some()
+            || (!has_own_params && !has_poly_arg && !has_contravariant_ctor)
         {
             return None;
         }

@@ -38,7 +38,7 @@ pub(crate) fn emit_name(mw: &mut MethodWriter, ctx: &mut CodegenCtx, name: Ustr)
         }
     } else if let Some(field) = ctx
         .catalog
-        .resolve_field(&Ty::Class(ctx.class_name), name.as_str())
+        .resolve_field(&ctx.catalog.symbolic_type(ctx.class_name.as_str()), name.as_str())
     {
         let is_static = field.access_flags & crate::classfile::ACC_STATIC != 0;
         if !is_static {
@@ -120,7 +120,7 @@ pub(crate) fn emit_name(mw: &mut MethodWriter, ctx: &mut CodegenCtx, name: Ustr)
         } else if let Some(owner) = ctx.enclosing_static_owner
             && let Some(field_ref) = ctx
                 .catalog
-                .resolve_static_field(owner.as_str(), name.as_str())
+                .resolve_lexical_static_field(owner.as_str(), name.as_str())
         {
             ctx.emit_get_field(
                 mw,
@@ -140,7 +140,7 @@ pub(crate) fn emit_name(mw: &mut MethodWriter, ctx: &mut CodegenCtx, name: Ustr)
         }
     } else if let Some(field) = ctx
         .catalog
-        .resolve_field(&Ty::Class(ctx.class_name), name.as_str())
+        .resolve_field(&ctx.catalog.symbolic_type(ctx.class_name.as_str()), name.as_str())
     {
         let is_static = field.access_flags & crate::classfile::ACC_STATIC != 0;
         if !is_static {

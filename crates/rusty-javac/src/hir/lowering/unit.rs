@@ -481,6 +481,7 @@ pub(super) fn lower_nested_type(
                         metadata_flags: 0,
                         is_final: false,
                         annotations: vec![],
+                        type_annotations: vec![],
                         name: outer.field_name,
                         ty: outer.ty.clone(),
                     },
@@ -790,6 +791,7 @@ pub(super) fn lower_local_type(
                     metadata_flags: 0,
                     is_final: false,
                     annotations: vec![],
+                    type_annotations: vec![],
                     name: outer.field_name,
                     ty: outer.ty.clone(),
                 },
@@ -800,6 +802,7 @@ pub(super) fn lower_local_type(
             metadata_flags: 0,
             is_final: false,
             annotations: vec![],
+            type_annotations: vec![],
             name: cap.name,
             ty: cap.ty.clone(),
         }));

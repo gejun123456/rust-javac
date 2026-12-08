@@ -442,8 +442,8 @@ fn gen_type_decl(
     } else {
         lambda::emit_deserializer(writer, serialization_lambdas);
     }
-    gen_bridge_methods(writer, type_decl, &super_name, &interfaces, catalog);
-    super::visibility_bridges::emit(writer, type_decl, catalog);
+    let mut emitted_methods = gen_bridge_methods(writer, type_decl, &super_name, &interfaces, catalog);
+    super::visibility_bridges::emit(writer, type_decl, catalog, &mut emitted_methods);
 }
 
 fn strip_class_descriptor(descriptor: &str) -> &str {
@@ -662,9 +662,25 @@ fn emit_supertype_annotations(writer: &mut ClassFileWriter, declaration: &TypeDe
         for group in &declaration.scoped_annotation_groups {
             let Some(target) = &group.supertype_target else { continue; };
             for annotation in pack_repeatable_annotations(&group.annotations, catalog) {
-                if catalog.annotation_retention(strip_class_descriptor(&annotation.descriptor)) == retention {
-                    values.push(TypeAnnotationMetadata {target: 0x10, parameter: target.index, array_depth: 0,
-                        path: target.path.clone(), annotation: annotation_metadata(&annotation, catalog, declaration.name.as_str())});
+                let name = strip_class_descriptor(&annotation.descriptor);
+                let is_type_use_or_param = target.target == 0x10
+                    || (matches!(target.target, 0x00 | 0x01)
+                        && catalog.annotation_targets(name).is_some_and(|targets| {
+                            targets
+                                .iter()
+                                .any(|t| t == "TYPE_PARAMETER" || t == "TYPE_USE")
+                        }))
+                    || catalog
+                        .annotation_targets(name)
+                        .is_some_and(|targets| targets.iter().any(|t| t == "TYPE_USE"));
+                if catalog.annotation_retention(name) == retention && is_type_use_or_param {
+                    values.push(TypeAnnotationMetadata {
+                        target: target.target,
+                        parameter: target.index,
+                        array_depth: 0,
+                        path: target.path.clone(),
+                        annotation: annotation_metadata(&annotation, catalog, declaration.name.as_str()),
+                    });
                 }
             }
         }
@@ -949,6 +965,35 @@ fn gen_method(
         } else {
             Vec::new()
         };
+        for entry in &method.type_annotations {
+            for annotation in pack_repeatable_annotations(&entry.annotations, catalog) {
+                let name = strip_class_descriptor(&annotation.descriptor);
+                let allowed_target = if matches!(entry.target, 0x00 | 0x01) {
+                    catalog.annotation_targets(name).is_some_and(|targets| {
+                        targets
+                            .iter()
+                            .any(|t| t == "TYPE_PARAMETER" || t == "TYPE_USE")
+                    })
+                } else {
+                    catalog
+                        .annotation_targets(name)
+                        .is_some_and(|targets| targets.iter().any(|t| t == "TYPE_USE"))
+                };
+                if catalog.annotation_retention(name) == retention && allowed_target {
+                    values.push(crate::classfile::writer::TypeAnnotationMetadata {
+                        target: entry.target,
+                        parameter: entry.parameter,
+                        array_depth: 0,
+                        path: entry.path.clone(),
+                        annotation: annotation_metadata(
+                            &annotation,
+                            catalog,
+                            type_decl.name.as_str(),
+                        ),
+                    });
+                }
+            }
+        }
         for (index, param) in method.params.iter().enumerate() {
             values.extend(type_annotation_entries(
                 &param.annotations,
@@ -959,6 +1004,28 @@ fn gen_method(
                 catalog,
                 type_decl.name.as_str(),
             ));
+            for (path, annotations) in &param.type_annotations {
+                for annotation in pack_repeatable_annotations(annotations, catalog) {
+                    let name = strip_class_descriptor(&annotation.descriptor);
+                    if catalog.annotation_retention(name) == retention
+                        && catalog
+                            .annotation_targets(name)
+                            .is_some_and(|targets| targets.iter().any(|t| t == "TYPE_USE"))
+                    {
+                        values.push(crate::classfile::writer::TypeAnnotationMetadata {
+                            target: 0x16,
+                            parameter: index as u16,
+                            array_depth: 0,
+                            path: path.clone(),
+                            annotation: annotation_metadata(
+                                &annotation,
+                                catalog,
+                                type_decl.name.as_str(),
+                            ),
+                        });
+                    }
+                }
+            }
         }
         if !values.is_empty() {
             writer.visit_annotation_attribute(
@@ -1570,7 +1637,7 @@ fn gen_bridge_methods(
     super_name: &str,
     interfaces: &[String],
     catalog: &ClassCatalog,
-) {
+) -> std::collections::HashSet<(String, String)> {
     let mut existing: std::collections::HashSet<(String, String)> = type_decl
         .methods
         .iter()
@@ -1604,12 +1671,13 @@ fn gen_bridge_methods(
                 {
                     continue;
                 }
+                let owner_ty = type_decl.declared_ty_in(catalog);
                 let inherited =
-                    catalog.instantiate(super_m.clone(), Some(&type_decl.declared_ty()), &[]);
+                    catalog.instantiate(super_m.clone(), Some(&owner_ty), &[]);
                 let reordered = generic_override_equivalent(
                     method,
                     &super_m,
-                    &type_decl.declared_ty(),
+                    &owner_ty,
                     catalog,
                 );
                 if !reordered
@@ -1659,9 +1727,9 @@ fn gen_bridge_methods(
         }
     }
     if type_decl.kind == TypeDeclKind::Interface {
-        return;
+        return existing;
     }
-    let owner_ty = type_decl.declared_ty();
+    let owner_ty = type_decl.declared_ty_in(catalog);
     let hierarchy = catalog
         .lookup_order(type_decl.name.as_str())
         .into_iter()
@@ -1749,6 +1817,7 @@ fn gen_bridge_methods(
             catalog,
         );
     }
+    existing
 }
 
 fn generic_override_equivalent(

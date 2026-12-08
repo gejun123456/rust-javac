@@ -422,6 +422,13 @@ fn lower_constructor_decl(
         &method_type_params,
         resolver,
     )?;
+    let method_type_annotations = super::super_annotations::collect_method_type_annotations(
+        constructor,
+        None,
+        0,
+        &type_vars,
+        resolver,
+    )?;
     let mut params = lower_method_params(constructor, &type_vars, resolver, false)?;
     let mut throws = lower_throws(constructor, &type_vars, resolver)?;
     let mut signature = MethodSig::new(
@@ -474,6 +481,7 @@ fn lower_constructor_decl(
         inner_types,
         method: MethodDecl {
             annotations: Vec::new(),
+            type_annotations: method_type_annotations,
             annotation_default: None,
             id: HirId(method_index + 1),
             name: Ustr::from("<init>"),
@@ -522,6 +530,7 @@ fn lower_method_decl(
         .map(|ty| lower_type_with_vars(ty.syntax(), &type_vars, resolver))
         .transpose()?
         .unwrap_or(Ty::Void);
+    let mut return_extra_dims = 0usize;
     for _ in method
         .syntax()
         .children_with_tokens()
@@ -535,7 +544,15 @@ fn lower_method_decl(
         .filter(|t| t.kind() == JavaSyntaxKind::LBrack)
     {
         return_type = Ty::Array(Box::new(return_type));
+        return_extra_dims += 1;
     }
+    let method_type_annotations = super::super_annotations::collect_method_type_annotations(
+        method.syntax(),
+        method.return_type().as_ref().map(|t| t.syntax()),
+        return_extra_dims,
+        &type_vars,
+        resolver,
+    )?;
     let mut params = lower_method_params(method.syntax(), &type_vars, resolver,
         access_flags & crate::classfile::ACC_STATIC != 0)?;
     let mut throws = lower_throws(method.syntax(), &type_vars, resolver)?;
@@ -600,6 +617,7 @@ fn lower_method_decl(
     Ok(LoweredMethod {
         method: MethodDecl {
             annotations: Vec::new(),
+            type_annotations: method_type_annotations,
             annotation_default,
             id: HirId(method_index + 1),
             name: Ustr::from(name.text()),
@@ -735,6 +753,10 @@ fn lower_method_params(
                 resolver.package.as_ref(),
                 resolver,
             )?;
+            let type_annotations =
+                super::super_annotations::collect_formal_param_type_annotations(
+                    &param, &ty, resolver,
+                )?;
             Ok(ParamDecl {
                 metadata_name: None,
                 metadata_flags: 0,
@@ -745,6 +767,7 @@ fn lower_method_params(
                         .any(|t| t.kind() == JavaSyntaxKind::FinalKw)
                 }),
                 annotations,
+                type_annotations,
                 name: Ustr::from(name.text()),
                 ty: resolved_ty,
             })

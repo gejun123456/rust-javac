@@ -171,6 +171,8 @@ pub(crate) fn build_class_catalog(
     java_version: u32,
 ) -> Result<(ClassCatalog, Vec<Result<JavaSource, String>>), Vec<String>> {
     let trace = std::env::var_os("RUSTY_JAVAC_TRACE").is_some();
+    let profile = std::env::var_os("RUSTY_JAVAC_PROFILE").is_some();
+    let mut prof_t = std::time::Instant::now();
 
     let mut ordered_items = Vec::new();
     let mut errors = Vec::new();
@@ -298,6 +300,20 @@ pub(crate) fn build_class_catalog(
         .map(|_| Mutex::new(None))
         .collect();
 
+    let mut archive_order: Vec<usize> = (0..archive_specs.len()).collect();
+    archive_order.sort_by_key(|&idx| {
+        let name = archive_specs[idx]
+            .0
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("");
+        match name {
+            "ct.sym" => 0u8,
+            "java.base.jmod" => 1u8,
+            "java.desktop.jmod" => 2u8,
+            _ => 3u8,
+        }
+    });
     let next_archive = AtomicUsize::new(0);
     let next_primary = AtomicUsize::new(0);
     let next_extra = AtomicUsize::new(0);
@@ -308,6 +324,7 @@ pub(crate) fn build_class_catalog(
             let next_primary = &next_primary;
             let next_extra = &next_extra;
             let archive_specs = &archive_specs;
+            let archive_order = &archive_order;
             let archive_slots = &archive_slots;
             let primary_slots = &primary_slots;
             let extra_java_paths = &extra_java_paths;
@@ -315,10 +332,11 @@ pub(crate) fn build_class_catalog(
 
             scope.spawn(move || {
                 loop {
-                    let idx = next_archive.fetch_add(1, Ordering::Relaxed);
-                    if idx >= archive_specs.len() {
+                    let pos = next_archive.fetch_add(1, Ordering::Relaxed);
+                    if pos >= archive_order.len() {
                         break;
                     }
+                    let idx = archive_order[pos];
                     let (ref path, kind) = archive_specs[idx];
                     let res = scan_archive_index(path, kind);
                     *archive_slots[idx].lock().unwrap() = Some(res);
@@ -357,6 +375,15 @@ pub(crate) fn build_class_catalog(
             });
         }
     });
+    if profile {
+        eprintln!(
+            "PROFILE\tcatalog_scan_parse\t{:.3}\tarchives={}\tsources={}",
+            prof_t.elapsed().as_secs_f64() * 1000.0,
+            archive_specs.len(),
+            source_files.len()
+        );
+        prof_t = std::time::Instant::now();
+    }
 
     let mut catalog = ClassCatalog::platform();
     let mut locations: HashMap<String, ClassLocation> = HashMap::new();
@@ -445,7 +472,23 @@ pub(crate) fn build_class_catalog(
         }
     }
 
+    let lazy_count = lazy_names.len();
+    if profile {
+        eprintln!(
+            "PROFILE\tcatalog_merge_locations\t{:.3}\tlazy_classes={}",
+            prof_t.elapsed().as_secs_f64() * 1000.0,
+            lazy_count
+        );
+        prof_t = std::time::Instant::now();
+    }
     catalog.insert_lazy_classes_bulk(lazy_names);
+    if profile {
+        eprintln!(
+            "PROFILE\tcatalog_insert_lazy_bulk\t{:.3}",
+            prof_t.elapsed().as_secs_f64() * 1000.0
+        );
+        prof_t = std::time::Instant::now();
+    }
     catalog.set_metadata_provider(Arc::new(LazyClasspathProvider {
         archives,
         locations,
@@ -468,6 +511,13 @@ pub(crate) fn build_class_catalog(
     if !primary_refs.is_empty() {
         source::register_members_refs(&mut catalog, &mut errors, &primary_refs);
     }
+    if profile {
+        eprintln!(
+            "PROFILE\tcatalog_register_source_members\t{:.3}\tsource_types={}",
+            prof_t.elapsed().as_secs_f64() * 1000.0,
+            source_type_names.len()
+        );
+    }
     catalog.mark_classes_loaded(source_type_names);
 
     if errors.is_empty() {
@@ -480,7 +530,7 @@ pub(crate) fn build_class_catalog(
 fn scan_archive_index(path: &Path, kind: ArchiveKind) -> Result<ScannedArchive, String> {
     let file = fs::File::open(path)
         .map_err(|error| format!("failed to open jar {}: {}", path.display(), error))?;
-    let mut archive = ZipArchive::new(BufReader::new(file))
+    let mut archive = ZipArchive::new(BufReader::with_capacity(64 * 1024, file))
         .map_err(|error| format!("failed to read jar {}: {}", path.display(), error))?;
 
     let mut class_entries = Vec::with_capacity(archive.len());

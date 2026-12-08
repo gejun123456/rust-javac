@@ -6,8 +6,9 @@ use crate::ty::descriptor::{descriptor_to_ty, method_descriptor_to_sig};
 use crate::ty::{MethodSig, Ty};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 use std::sync::{Arc, Mutex, RwLock};
-use ustr::Ustr;
+use ustr::{Ustr, UstrMap, UstrSet};
 
 mod constructors;
 pub(crate) use constructors::{ConstructorPolyArgument, ConstructorInference};
@@ -119,9 +120,176 @@ pub struct ClassCatalog {
     calling_class: Option<Ustr>,
 }
 
+#[derive(Default)]
+pub(crate) struct SourceHeaderBatch {
+    pub(crate) internal_classes: Vec<String>,
+    pub(crate) interfaces: Vec<String>,
+    pub(crate) class_flags: Vec<(String, u16)>,
+    pub(crate) inner_classes: Vec<InnerClassMetadata>,
+    pub(crate) type_parameters: Vec<(String, Vec<Ustr>)>,
+}
+
+#[derive(Default)]
+pub(crate) struct SourceTypeSigBatch {
+    pub(crate) enclosing_instances: Vec<(String, String)>,
+    pub(crate) class_type_parameters: Vec<(String, Vec<crate::ty::TypeParam>)>,
+    pub(crate) parent_types: Vec<(String, Ty)>,
+}
+
+#[derive(Default)]
+pub(crate) struct SourceMemberBatch {
+    pub(crate) record_components: Vec<(String, Option<Vec<RecordComponentMetadata>>)>,
+    pub(crate) fields: Vec<(String, String, String, Ty, u16)>,
+    pub(crate) methods: Vec<(
+        String,
+        MethodSig,
+        u16,
+        bool,
+        String,
+        Option<Vec<(Option<Ustr>, u16)>>,
+        Vec<Ty>,
+    )>,
+}
+
+fn is_cacheable_concrete_ty(ty: &Ty) -> bool {
+    match ty {
+        Ty::Void
+        | Ty::Boolean
+        | Ty::Byte
+        | Ty::Char
+        | Ty::Short
+        | Ty::Int
+        | Ty::Long
+        | Ty::Float
+        | Ty::Double
+        | Ty::Class(_)
+        | Ty::Null => true,
+        Ty::Array(inner) => is_cacheable_concrete_ty(inner),
+        Ty::Applied(_, args) => !args.is_empty() && args.iter().all(is_cacheable_concrete_ty),
+        _ => false,
+    }
+}
+
+#[derive(Default)]
+struct CatalogThreadCache {
+    catalog_ptr: usize,
+    epoch: u64,
+    loaded: UstrSet,
+    lookup_order: UstrMap<Arc<[Ustr]>>,
+    is_interface: UstrMap<bool>,
+    class_type_params: UstrMap<Arc<[crate::ty::TypeParam]>>,
+    has_all_class_type_params: UstrMap<bool>,
+    method_decls: HashMap<(Ustr, Ustr, Option<Ustr>), Arc<[MethodRef]>>,
+    methods_on_owner: HashMap<(Ustr, Ustr), Option<Arc<[MethodRef]>>>,
+    declared_methods: UstrMap<Arc<[MethodRef]>>,
+    method_type_params: HashMap<(Ustr, Ustr, Ustr), Arc<[crate::ty::TypeParam]>>,
+    generic_method_names: UstrMap<bool>,
+    resolved_instance: HashMap<(Option<Ustr>, Ty, Ustr, Vec<Ty>), Option<MethodRef>>,
+    resolved_static: HashMap<(Option<Ustr>, Ustr, Ustr, Vec<Ty>), Option<MethodRef>>,
+}
+
+impl CatalogThreadCache {
+    #[inline]
+    fn sync(&mut self, ptr: usize, epoch: u64) {
+        if self.catalog_ptr != ptr || self.epoch != epoch {
+            self.catalog_ptr = ptr;
+            self.epoch = epoch;
+            self.loaded.clear();
+            self.lookup_order.clear();
+            self.is_interface.clear();
+            self.class_type_params.clear();
+            self.has_all_class_type_params.clear();
+            self.method_decls.clear();
+            self.methods_on_owner.clear();
+            self.declared_methods.clear();
+            self.method_type_params.clear();
+            self.generic_method_names.clear();
+            self.resolved_instance.clear();
+            self.resolved_static.clear();
+        }
+    }
+}
+
+thread_local! {
+    static CATALOG_CACHE: std::cell::RefCell<CatalogThreadCache> = Default::default();
+}
+
+#[derive(Debug)]
+struct TrackedRwLock<T> {
+    lock: RwLock<T>,
+    epoch: AtomicU64,
+}
+
+impl<T: Default> Default for TrackedRwLock<T> {
+    fn default() -> Self {
+        Self::new(T::default())
+    }
+}
+
+impl<T> TrackedRwLock<T> {
+    fn new(value: T) -> Self {
+        Self {
+            lock: RwLock::new(value),
+            epoch: AtomicU64::new(1),
+        }
+    }
+
+    #[inline]
+    fn epoch(&self) -> u64 {
+        self.epoch.load(AtomicOrdering::Acquire)
+    }
+
+    #[inline]
+    fn read(
+        &self,
+    ) -> Result<std::sync::RwLockReadGuard<'_, T>, std::sync::PoisonError<std::sync::RwLockReadGuard<'_, T>>> {
+        self.lock.read()
+    }
+
+    #[inline]
+    fn write(
+        &self,
+    ) -> Result<TrackedWriteGuard<'_, T>, std::sync::PoisonError<std::sync::RwLockWriteGuard<'_, T>>> {
+        let guard = self.lock.write()?;
+        Ok(TrackedWriteGuard {
+            _bump: EpochBump(&self.epoch),
+            guard,
+        })
+    }
+}
+
+struct EpochBump<'a>(&'a AtomicU64);
+
+impl Drop for EpochBump<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_add(1, AtomicOrdering::Release);
+    }
+}
+
+struct TrackedWriteGuard<'a, T> {
+    // Drop order: `_bump` runs before `guard` releases the write lock.
+    _bump: EpochBump<'a>,
+    guard: std::sync::RwLockWriteGuard<'a, T>,
+}
+
+impl<T> std::ops::Deref for TrackedWriteGuard<'_, T> {
+    type Target = T;
+    #[inline]
+    fn deref(&self) -> &T {
+        &self.guard
+    }
+}
+
+impl<T> std::ops::DerefMut for TrackedWriteGuard<'_, T> {
+    #[inline]
+    fn deref_mut(&mut self) -> &mut T {
+        &mut self.guard
+    }
+}
+
 #[derive(Debug)]
 struct CatalogInner {
-    state: RwLock<CatalogState>,
+    state: TrackedRwLock<CatalogState>,
     provider: RwLock<Option<Arc<dyn ClassMetadataProvider>>>,
     load_stripes: [Mutex<()>; 64],
 }
@@ -129,7 +297,7 @@ struct CatalogInner {
 impl Default for CatalogInner {
     fn default() -> Self {
         Self {
-            state: RwLock::new(CatalogState::default()),
+            state: TrackedRwLock::new(CatalogState::default()),
             provider: RwLock::new(None),
             load_stripes: std::array::from_fn(|_| Mutex::new(())),
         }
@@ -144,6 +312,7 @@ struct CatalogState {
     source_parameter_metadata: HashSet<(String, String, String)>,
     retain_binary_parameter_metadata: bool,
     generic_methods: HashSet<(String, String, String)>,
+    generic_method_names: UstrSet,
     enclosing_instances: HashMap<String, Ty>,
     local_classes: HashMap<String, crate::hir::AnonymousObject>,
     class_flags: HashMap<String, u16>,
@@ -207,11 +376,16 @@ impl CatalogState {
 
     fn scope_method_signature(&self, owner: &str, signature: &mut MethodSig) {
         let mut scope = self.class_variable_scope(owner);
+        if scope.is_empty() && signature.type_params.is_empty() {
+            return;
+        }
         for parameter in &signature.type_params { scope.remove(&parameter.name); }
-        signature.params = signature.params.iter().map(|ty| crate::ty::generic::with_variable_scope(ty, &scope)).collect();
-        signature.return_type = crate::ty::generic::with_variable_scope(&signature.return_type, &scope);
-        for parameter in &mut signature.type_params {
-            parameter.bounds = parameter.bounds.iter().map(|bound| crate::ty::generic::with_variable_scope(bound, &scope)).collect();
+        if !scope.is_empty() {
+            signature.params = signature.params.iter().map(|ty| crate::ty::generic::with_variable_scope(ty, &scope)).collect();
+            signature.return_type = crate::ty::generic::with_variable_scope(&signature.return_type, &scope);
+            for parameter in &mut signature.type_params {
+                parameter.bounds = parameter.bounds.iter().map(|bound| crate::ty::generic::with_variable_scope(bound, &scope)).collect();
+            }
         }
         crate::ty::generic::canonical_method_signature(owner, signature);
     }
@@ -227,30 +401,33 @@ impl CatalogState {
         let Some(internal_name) = normalize_internal_name(internal_name) else {
             return;
         };
+        self.insert_normalized_internal_class(internal_name);
+    }
+
+    fn insert_normalized_internal_class(&mut self, internal_name: String) {
         if self.classes.contains_key(&internal_name) {
             return;
         }
         let interned = Ustr::from(&internal_name);
-        self.classes.insert(internal_name.clone(), interned);
         if let Some((package, simple_name)) = internal_name.rsplit_once('/') {
-            self.packages.insert(package.to_string());
+            if !self.packages.contains(package) {
+                self.packages.insert(package.to_string());
+            }
             self.insert_simple_name(simple_name, interned);
         } else {
             self.insert_simple_name(&internal_name, interned);
         }
+        self.classes.insert(internal_name, interned);
     }
 
     fn insert_simple_name(&mut self, simple_name: &str, internal_name: Ustr) {
-        match self.simple_names.get(simple_name) {
-            Some(SimpleName::Unique(existing)) if *existing == internal_name => {}
-            Some(_) => {
-                self.simple_names
-                    .insert(simple_name.to_string(), SimpleName::Ambiguous);
+        if let Some(slot) = self.simple_names.get_mut(simple_name) {
+            if !matches!(slot, SimpleName::Unique(existing) if *existing == internal_name) {
+                *slot = SimpleName::Ambiguous;
             }
-            None => {
-                self.simple_names
-                    .insert(simple_name.to_string(), SimpleName::Unique(internal_name));
-            }
+        } else {
+            self.simple_names
+                .insert(simple_name.to_string(), SimpleName::Unique(internal_name));
         }
     }
 
@@ -321,16 +498,12 @@ impl CatalogState {
         descriptor: String,
     ) {
         self.scope_method_signature(owner, &mut sig);
-        self.method_type_parameters.insert(
-            (owner.to_owned(), sig.name.to_string(), descriptor.clone()),
-            sig.type_params.clone(),
-        );
         if !sig.type_params.is_empty() {
-            self.generic_methods.insert((
-                owner.to_owned(),
-                sig.name.to_string(),
-                descriptor.clone(),
-            ));
+            self.generic_method_names.insert(sig.name);
+            let key = (owner.to_owned(), sig.name.to_string(), descriptor.clone());
+            self.method_type_parameters
+                .insert(key.clone(), sig.type_params.clone());
+            self.generic_methods.insert(key);
         }
         let opcode = if access_flags & ACC_STATIC != 0 {
             rust_asm::opcodes::INVOKESTATIC
@@ -526,25 +699,89 @@ impl ClassCatalog {
         params
     }
 
-    fn declared_function_type_parameters(&self, method: &MethodRef) -> Vec<crate::ty::TypeParam> {
-        self.inner.state.read().unwrap().method_type_parameters
-            .get(&(method.owner.clone(), method.name.clone(), method.descriptor.clone()))
-            .cloned().unwrap_or_default()
+    #[inline]
+    fn cache_key(&self) -> (usize, u64) {
+        (Arc::as_ptr(&self.inner) as usize, self.inner.state.epoch())
     }
 
-    pub(crate) fn method_type_param_names(&self, method: &MethodRef) -> Vec<crate::ty::TypeVariableId> {
-        self.inner
+    #[inline]
+    fn calling_package_key(&self) -> Option<Ustr> {
+        self.calling_class.map(|caller| {
+            let pkg = caller
+                .as_str()
+                .rsplit_once('/')
+                .map(|(package, _)| package)
+                .unwrap_or("");
+            Ustr::from(pkg)
+        })
+    }
+
+    pub(crate) fn has_any_generic_method_named(&self, name: Ustr) -> bool {
+        let (ptr, epoch) = self.cache_key();
+        if let Some(hit) = CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr, epoch);
+            c.generic_method_names.get(&name).copied()
+        }) {
+            return hit;
+        }
+        let has = self
+            .inner
+            .state
+            .read()
+            .unwrap()
+            .generic_method_names
+            .contains(&name);
+        let (ptr2, epoch2) = self.cache_key();
+        CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr2, epoch2);
+            c.generic_method_names.insert(name, has);
+        });
+        has
+    }
+
+    fn declared_function_type_parameters_arc(&self, method: &MethodRef) -> Arc<[crate::ty::TypeParam]> {
+        let (ptr, epoch) = self.cache_key();
+        let key = (
+            Ustr::from(&method.owner),
+            Ustr::from(&method.name),
+            Ustr::from(&method.descriptor),
+        );
+        if let Some(hit) = CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr, epoch);
+            c.method_type_params.get(&key).cloned()
+        }) {
+            return hit;
+        }
+        let params: Arc<[crate::ty::TypeParam]> = self
+            .inner
             .state
             .read()
             .unwrap()
             .method_type_parameters
-            .get(&(
-                method.owner.clone(),
-                method.name.clone(),
-                method.descriptor.clone(),
-            ))
-            .map(|params| params.iter().map(|p| p.id).collect())
-            .unwrap_or_default()
+            .get(&(method.owner.clone(), method.name.clone(), method.descriptor.clone()))
+            .map(|v| Arc::from(v.as_slice()))
+            .unwrap_or_else(|| Arc::from(&[][..]));
+        let (ptr2, epoch2) = self.cache_key();
+        CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr2, epoch2);
+            c.method_type_params.insert(key, Arc::clone(&params));
+        });
+        params
+    }
+
+    fn declared_function_type_parameters(&self, method: &MethodRef) -> Vec<crate::ty::TypeParam> {
+        self.declared_function_type_parameters_arc(method).to_vec()
+    }
+
+    pub(crate) fn method_type_param_names(&self, method: &MethodRef) -> Vec<crate::ty::TypeVariableId> {
+        self.declared_function_type_parameters_arc(method)
+            .iter()
+            .map(|p| p.id)
+            .collect()
     }
 
     pub(crate) fn declaration_variable_bounds(&self, id: crate::ty::TypeVariableId) -> Option<Vec<Ty>> {
@@ -733,7 +970,6 @@ impl ClassCatalog {
                 // An upper bound is not a subtype of its still-unknown variable.
                 // In particular glb(Object, R) must retain R for later inference.
                 if let Ty::TypeVar(name, _) = parent
-                    && !parent.is_capture()
                     && !inherits_variable(child, *name, &mut HashSet::new())
                 { return false; }
                 self.is_reference_assignable(child, parent)
@@ -801,14 +1037,29 @@ impl ClassCatalog {
         *self.inner.provider.write().unwrap() = Some(provider);
     }
 
-    pub fn insert_lazy_classes_bulk(&self, names: impl IntoIterator<Item = String>) {
+    pub fn insert_lazy_classes_bulk(&self, names: Vec<String>) {
         let mut state = self.inner.state.write().unwrap();
+        let count = names.len();
+        state.classes.reserve(count);
+        state.lazy_classes.reserve(count);
+        state.simple_names.reserve(count);
         for name in names {
-            if let Some(normalized) = normalize_internal_name(&name) {
-                state.insert_internal_class(&normalized);
-                if !state.loaded_classes.contains(&normalized) {
-                    state.lazy_classes.insert(normalized);
-                }
+            let normalized = if !name.is_empty()
+                && !name.contains('.')
+                && name.trim() == name
+            {
+                name
+            } else if let Some(n) = normalize_internal_name(&name) {
+                n
+            } else {
+                continue;
+            };
+            let need_lazy = !state.loaded_classes.contains(&normalized);
+            if need_lazy {
+                state.insert_normalized_internal_class(normalized.clone());
+                state.lazy_classes.insert(normalized);
+            } else {
+                state.insert_normalized_internal_class(normalized);
             }
         }
     }
@@ -927,11 +1178,29 @@ impl ClassCatalog {
     }
 
     fn ensure_loaded(&self, internal_name: &str) {
+        let (ptr, epoch) = self.cache_key();
+        if let Some(u) = Ustr::from_existing(internal_name) {
+            let already = CATALOG_CACHE.with(|c| {
+                let mut c = c.borrow_mut();
+                c.sync(ptr, epoch);
+                c.loaded.contains(&u)
+            });
+            if already {
+                return;
+            }
+        }
         {
             let state = self.inner.state.read().unwrap();
             if state.loaded_classes.contains(internal_name)
                 || !state.lazy_classes.contains(internal_name)
             {
+                let (ptr2, epoch2) = self.cache_key();
+                let u = Ustr::from(internal_name);
+                CATALOG_CACHE.with(|c| {
+                    let mut c = c.borrow_mut();
+                    c.sync(ptr2, epoch2);
+                    c.loaded.insert(u);
+                });
                 return;
             }
         }
@@ -1026,21 +1295,44 @@ impl ClassCatalog {
             .unwrap_or(0)
     }
 
-    pub fn declared_methods(&self, owner: &str) -> Vec<MethodRef> {
+    pub(crate) fn declared_methods_arc(&self, owner: &str) -> Arc<[MethodRef]> {
         self.ensure_loaded(owner);
-        self.inner
+        let (ptr, epoch) = self.cache_key();
+        let owner_u = Ustr::from(owner);
+        if let Some(hit) = CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr, epoch);
+            c.declared_methods.get(&owner_u).cloned()
+        }) {
+            return hit;
+        }
+        let methods: Arc<[MethodRef]> = self
+            .inner
             .state
             .read()
             .unwrap()
             .methods
             .get(owner)
             .map(|methods| {
-                methods
-                    .values()
-                    .flat_map(|overloads| overloads.iter().cloned())
-                    .collect()
+                Arc::from(
+                    methods
+                        .values()
+                        .flat_map(|overloads| overloads.iter().cloned())
+                        .collect::<Vec<_>>(),
+                )
             })
-            .unwrap_or_default()
+            .unwrap_or_else(|| Arc::from(&[][..]));
+        let (ptr2, epoch2) = self.cache_key();
+        CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr2, epoch2);
+            c.declared_methods.insert(owner_u, Arc::clone(&methods));
+        });
+        methods
+    }
+
+    pub fn declared_methods(&self, owner: &str) -> Vec<MethodRef> {
+        self.declared_methods_arc(owner).to_vec()
     }
 
     pub(crate) fn set_record_components(&self, owner: &str, components: Option<Vec<RecordComponentMetadata>>) {
@@ -1138,6 +1430,193 @@ impl ClassCatalog {
             let entry = state.parent_types.entry(normalized).or_default();
             if !entry.contains(&parent) {
                 entry.push(parent);
+            }
+        }
+    }
+
+    pub(crate) fn apply_source_header_batch(&mut self, batch: SourceHeaderBatch) {
+        let mut state = self.inner.state.write().unwrap();
+        for name in batch.internal_classes {
+            state.insert_internal_class(&name);
+            if let Some(norm) = normalize_internal_name(&name) {
+                state.load_errors.remove(&norm);
+                state.loaded_classes.insert(norm);
+            }
+        }
+        for iface in batch.interfaces {
+            state.mark_interface(&iface);
+        }
+        for (owner, flags) in batch.class_flags {
+            if let Some(norm) = normalize_internal_name(&owner) {
+                state.class_flags.insert(norm, flags);
+            }
+        }
+        for inner in batch.inner_classes {
+            state.inner_classes.insert(inner.name.clone(), inner);
+        }
+        for (owner, params) in batch.type_parameters {
+            state.type_parameters.insert(owner, params);
+        }
+    }
+
+    pub(crate) fn insert_parents_bulk(&mut self, entries: Vec<(String, String)>) -> bool {
+        if entries.is_empty() {
+            return false;
+        }
+        let mut state = self.inner.state.write().unwrap();
+        let mut changed = false;
+        for (owner_s, parent_s) in entries {
+            let Some(owner) = normalize_internal_name(&owner_s) else {
+                continue;
+            };
+            let Some(parent) = normalize_internal_name(&parent_s) else {
+                continue;
+            };
+            if owner == parent {
+                state.cyclic_classes.insert(owner);
+                continue;
+            }
+            let parent_u = Ustr::from(&parent);
+            let parents = state.parents.entry(owner).or_default();
+            if !parents.contains(&parent_u) {
+                parents.push(parent_u);
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    pub(crate) fn apply_source_type_sig_batch(&mut self, batch: SourceTypeSigBatch) {
+        let mut state = self.inner.state.write().unwrap();
+        // Apply outer class type parameters & enclosing instances in declaration order
+        // so symbolic_type(outer) sees outer's type parameters and enclosing instance.
+        let mut enclosing_by_inner: HashMap<String, String> =
+            batch.enclosing_instances.into_iter().collect();
+        for (owner, mut parameters) in batch.class_type_parameters {
+            if let Some(outer) = enclosing_by_inner.remove(&owner) {
+                let params = state
+                    .class_type_parameters
+                    .get(&outer)
+                    .cloned()
+                    .unwrap_or_default();
+                let member = if params.is_empty() {
+                    Ty::class(&outer)
+                } else {
+                    let bounds = params.iter().map(|p| (p.id, p.bounds.clone())).collect();
+                    Ty::Applied(
+                        Ustr::from(&outer),
+                        params
+                            .into_iter()
+                            .map(|p| {
+                                crate::ty::generic::hydrate(
+                                    &Ty::TypeVar(p.id, p.bounds),
+                                    &bounds,
+                                )
+                            })
+                            .collect(),
+                    )
+                };
+                let outer_sym = match state.enclosing_instances.get(&outer).cloned() {
+                    Some(grand_outer) => Ty::enclosed(grand_outer, member),
+                    None => member,
+                };
+                if let Some(norm) = normalize_internal_name(&owner) {
+                    state.enclosing_instances.insert(norm, outer_sym);
+                }
+            }
+            if parameters.is_empty() {
+                state.type_parameters.insert(owner.clone(), Vec::new());
+                state.class_type_parameters.insert(owner, Vec::new());
+            } else {
+                let mut scope = state.class_variable_scope(&owner);
+                for (index, parameter) in parameters.iter_mut().enumerate() {
+                    parameter.id =
+                        crate::ty::TypeVariableId::class(&owner, index as u16, parameter.name);
+                    scope.insert(parameter.name, parameter.id);
+                }
+                for parameter in &mut parameters {
+                    parameter.bounds = parameter
+                        .bounds
+                        .iter()
+                        .map(|bound| crate::ty::generic::with_variable_scope(bound, &scope))
+                        .collect();
+                }
+                state.type_parameters.insert(
+                    owner.clone(),
+                    parameters.iter().map(|p| p.name).collect(),
+                );
+                state.class_type_parameters.insert(owner, parameters);
+            }
+        }
+        for (owner_s, parent) in batch.parent_types {
+            let parent_name = parent.internal_name();
+            state.insert_parent(&owner_s, &parent_name);
+            if let Some(normalized) = normalize_internal_name(&owner_s) {
+                let entry = state.parent_types.entry(normalized).or_default();
+                if !entry.contains(&parent) {
+                    entry.push(parent);
+                }
+            }
+        }
+    }
+
+    pub(crate) fn insert_source_method_full(
+        &mut self,
+        owner: &str,
+        sig: MethodSig,
+        access_flags: u16,
+        is_interface: bool,
+        descriptor: String,
+        parameters: Vec<(Option<Ustr>, u16)>,
+        throws: Vec<Ty>,
+    ) {
+        let mut state = self.inner.state.write().unwrap();
+        let name_str = sig.name.to_string();
+        let key = (owner.to_owned(), name_str.clone(), descriptor.clone());
+        state.source_parameter_metadata.insert(key.clone());
+        state.method_parameters.insert(key.clone(), parameters);
+        state.insert_method_with_descriptor(owner, sig, access_flags, is_interface, descriptor.clone());
+        if !throws.is_empty() {
+            let throws = state.scope_method_throws(owner, &name_str, &descriptor, throws);
+            state.method_throws.insert(key, throws);
+        }
+    }
+
+    pub(crate) fn apply_source_member_batches(&mut self, batches: Vec<SourceMemberBatch>) {
+        let mut state = self.inner.state.write().unwrap();
+        for batch in batches {
+            for (owner, components) in batch.record_components {
+                if let Some(norm) = normalize_internal_name(&owner) {
+                    if let Some(components) = components {
+                        state.record_components.insert(norm, components);
+                    } else {
+                        state.record_components.remove(&norm);
+                    }
+                }
+            }
+            for (owner, name, descriptor, ty, flags) in batch.fields {
+                state.insert_field(&owner, &name, &descriptor, ty, flags);
+            }
+            for (owner, sig, flags, is_interface, descriptor, parameters, throws) in batch.methods {
+                let name_str = sig.name.to_string();
+                if let Some(parameters) = parameters {
+                    let key = (owner.clone(), name_str.clone(), descriptor.clone());
+                    state.source_parameter_metadata.insert(key.clone());
+                    state.method_parameters.insert(key, parameters);
+                }
+                state.insert_method_with_descriptor(
+                    &owner,
+                    sig,
+                    flags,
+                    is_interface,
+                    descriptor.clone(),
+                );
+                if !throws.is_empty() {
+                    let throws = state.scope_method_throws(&owner, &name_str, &descriptor, throws);
+                    state
+                        .method_throws
+                        .insert((owner, name_str, descriptor), throws);
+                }
             }
         }
     }
@@ -1444,26 +1923,51 @@ impl ClassCatalog {
             .insert(owner.to_owned(), parameters);
     }
 
-    pub(crate) fn class_type_parameters(&self, owner: &str) -> Vec<crate::ty::TypeParam> {
+    pub(crate) fn class_type_parameters_arc(&self, owner: &str) -> Arc<[crate::ty::TypeParam]> {
         self.ensure_loaded(owner);
-        let state = self.inner.state.read().unwrap();
-        state
-            .class_type_parameters
-            .get(owner)
-            .cloned()
-            .unwrap_or_else(|| {
-                state
-                    .type_parameters
-                    .get(owner)
-                    .into_iter()
-                    .flatten().enumerate()
-                    .map(|(index, name)| crate::ty::TypeParam {
-                        name: *name,
-                    id: crate::ty::TypeVariableId::class(owner, index as u16, *name),
-                        bounds: vec![],
-                    })
-                    .collect()
-            })
+        let (ptr, epoch) = self.cache_key();
+        let owner_u = Ustr::from(owner);
+        if let Some(hit) = CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr, epoch);
+            c.class_type_params.get(&owner_u).cloned()
+        }) {
+            return hit;
+        }
+        let params: Arc<[crate::ty::TypeParam]> = {
+            let state = self.inner.state.read().unwrap();
+            state
+                .class_type_parameters
+                .get(owner)
+                .map(|v| Arc::from(v.as_slice()))
+                .unwrap_or_else(|| {
+                    Arc::from(
+                        state
+                            .type_parameters
+                            .get(owner)
+                            .into_iter()
+                            .flatten()
+                            .enumerate()
+                            .map(|(index, name)| crate::ty::TypeParam {
+                                name: *name,
+                                id: crate::ty::TypeVariableId::class(owner, index as u16, *name),
+                                bounds: vec![],
+                            })
+                            .collect::<Vec<_>>(),
+                    )
+                })
+        };
+        let (ptr2, epoch2) = self.cache_key();
+        CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr2, epoch2);
+            c.class_type_params.insert(owner_u, Arc::clone(&params));
+        });
+        params
+    }
+
+    pub(crate) fn class_type_parameters(&self, owner: &str) -> Vec<crate::ty::TypeParam> {
+        self.class_type_parameters_arc(owner).to_vec()
     }
 
     pub(crate) fn type_enclosing_instance(&self, owner: &str) -> Option<Ty> {
@@ -1607,9 +2111,40 @@ impl ClassCatalog {
             .get(&owner)
             .cloned()
             .unwrap_or_default();
-        if matches!(ty, Ty::Enclosed(..)) {
+        if let Ty::Enclosed(current_outer, _) = ty {
             let bindings = self.type_bindings_for_member(ty, &owner);
-            return parents.iter().map(|parent| crate::ty::generic::substitute(parent, &bindings)).collect();
+            return parents
+                .iter()
+                .map(|parent| {
+                    let sub = crate::ty::generic::substitute(parent, &bindings);
+                    let parent_name = sub.internal_name();
+                    let needs_outer = match &sub {
+                        Ty::Enclosed(outer, _) => {
+                            matches!(outer.as_ref(), Ty::Class(_))
+                                && !self.class_type_parameters(&outer.internal_name()).is_empty()
+                        }
+                        _ => true,
+                    };
+                    if needs_outer
+                        && let Some(parent_outer) = self.type_enclosing_instance(&parent_name)
+                    {
+                        let parent_outer_name = parent_outer.internal_name();
+                        if current_outer.internal_name() != owner
+                            && self.is_subtype(&current_outer.internal_name(), &parent_outer_name)
+                        {
+                            let projected = self
+                                .resolve_supertype_application_from(current_outer, &parent_outer_name)
+                                .unwrap_or_else(|| Ty::class(&parent_outer_name));
+                            let member = match sub {
+                                Ty::Enclosed(_, member) => *member,
+                                other => other,
+                            };
+                            return Ty::enclosed(projected, member);
+                        }
+                    }
+                    sub
+                })
+                .collect();
         }
         match ty {
             Ty::Applied(_, args) => {
@@ -1640,7 +2175,18 @@ impl ClassCatalog {
             )
         };
         match self.type_enclosing_instance(owner) {
-            Some(outer) => Ty::enclosed(outer, member),
+            Some(outer) => {
+                let outer = match &outer {
+                    Ty::Class(outer_name)
+                        if outer_name.as_str() != owner
+                            && !self.all_class_type_parameters(outer_name.as_str()).is_empty() =>
+                    {
+                        self.symbolic_type(outer_name.as_str())
+                    }
+                    _ => outer,
+                };
+                Ty::enclosed(outer, member)
+            }
             None => member,
         }
     }
@@ -1747,7 +2293,33 @@ impl ClassCatalog {
 
     pub(crate) fn symbolic_super_type(&self, owner: &str, parent: &str) -> Ty {
         let symbolic = self.symbolic_type(owner);
-        self.resolve_supertype_application_from(&symbolic, parent).unwrap_or_else(|| Ty::class(parent))
+        let result = self
+            .resolve_supertype_application_from(&symbolic, parent)
+            .unwrap_or_else(|| Ty::class(parent));
+        let needs_outer = match &result {
+            Ty::Enclosed(outer, _) => {
+                matches!(outer.as_ref(), Ty::Class(_))
+                    && !self.class_type_parameters(&outer.internal_name()).is_empty()
+            }
+            _ => true,
+        };
+        if needs_outer
+            && let Some(parent_outer) = self.type_enclosing_instance(parent)
+            && let Ty::Enclosed(current_outer, _) = &symbolic
+        {
+            let parent_outer_name = parent_outer.internal_name();
+            if self.is_subtype(&current_outer.internal_name(), &parent_outer_name) {
+                let projected = self
+                    .resolve_supertype_application_from(current_outer, &parent_outer_name)
+                    .unwrap_or_else(|| Ty::class(&parent_outer_name));
+                let member = match result {
+                    Ty::Enclosed(_, member) => *member,
+                    other => other,
+                };
+                return Ty::enclosed(projected, member);
+            }
+        }
+        result
     }
 
     pub(crate) fn with_explicit_type_arguments(
@@ -1871,9 +2443,30 @@ impl ClassCatalog {
     // A raw instance member has an erased invocation type, including any
     // method variables. Its unchecked invocation cannot fail fresh variable
     // bounds validation. Static members retain their own type parameters.
+    pub(crate) fn has_all_class_type_parameters(&self, owner: &str) -> bool {
+        self.ensure_loaded(owner);
+        let (ptr, epoch) = self.cache_key();
+        let owner_u = Ustr::from(owner);
+        if let Some(hit) = CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr, epoch);
+            c.has_all_class_type_params.get(&owner_u).copied()
+        }) {
+            return hit;
+        }
+        let has = !self.all_class_type_parameters(owner).is_empty();
+        let (ptr2, epoch2) = self.cache_key();
+        CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr2, epoch2);
+            c.has_all_class_type_params.insert(owner_u, has);
+        });
+        has
+    }
+
     pub(crate) fn raw_instance_invocation(&self, receiver: &Ty, method: &MethodRef) -> bool {
         if method.access_flags & ACC_STATIC != 0
-            || self.all_class_type_parameters(&method.owner).is_empty() { return false; }
+            || !self.has_all_class_type_parameters(&method.owner) { return false; }
         // An explicitly applied construction with empty arguments represents
         // diamond inference, not a raw constructor invocation.
         if method.name == "<init>" && matches!(receiver.member_type(), Ty::Applied(..)) {
@@ -2069,8 +2662,56 @@ impl ClassCatalog {
             return result;
         }
         DEFERRED_APPLICABILITY.with(|state| state.borrow_mut().results.insert(key.clone(), None));
+        fn target_is_proper(ty: &Ty, proper: &HashSet<crate::ty::TypeVariableId>) -> bool {
+            match ty {
+                Ty::TypeVar(id, _) => ty.is_capture() || proper.contains(id),
+                Ty::Enclosed(outer, member) => target_is_proper(outer, proper) && target_is_proper(member, proper),
+                Ty::Applied(_, args) | Ty::Intersection(args) => args.iter().all(|a| target_is_proper(a, proper)),
+                Ty::Array(ty) | Ty::Wildcard(Some(ty)) | Ty::WildcardSuper(ty) => target_is_proper(ty, proper),
+                Ty::DeferredInvocation(_) | Ty::Functional(_) | Ty::MethodReference(..) | Ty::Conditional(..) => false,
+                _ => true,
+            }
+        }
         let result = if let Some(result) = &call.pertinent_result {
-            conversion_score(self, target, result).map(|_| (**result).clone())
+            let strict_ok = !call.assignment_context
+                || !proper.is_some_and(|p| target_is_proper(target, p))
+                || self.generic_arguments_assignable(result, target, false);
+            (conversion_score(self, target, result).is_some() && strict_ok)
+                .then(|| (**result).clone())
+                .or_else(|| {
+                    call.assignment_context
+                        .then(|| {
+                            self.methods_on_owner(call.owner.as_str(), call.name.as_str()).and_then(
+                                |methods| {
+                                    let reference = methods
+                                        .into_iter()
+                                        .find(|method| method.descriptor == call.descriptor.as_str())?;
+                                    let boxed = boxing_type(target);
+                                    let infer = |target: &Ty| {
+                                        if let Some(proper) = proper {
+                                            self.method_return_for_target_with_scope(
+                                                &reference,
+                                                &call.receiver,
+                                                &call.arguments,
+                                                target,
+                                                None,
+                                                proper,
+                                            )
+                                        } else {
+                                            self.method_return_for_target(
+                                                &reference,
+                                                &call.receiver,
+                                                &call.arguments,
+                                                target,
+                                            )
+                                        }
+                                    };
+                                    infer(boxed.as_ref().unwrap_or(target))
+                                },
+                            )
+                        })
+                        .flatten()
+                })
         } else {
             self.methods_on_owner(call.owner.as_str(), call.name.as_str()).and_then(|methods| {
                 let reference = methods.into_iter().find(|method| method.descriptor == call.descriptor.as_str())?;
@@ -2097,11 +2738,21 @@ impl ClassCatalog {
 
     pub(crate) fn method_return_for_target_with_scope(&self, method: &MethodRef, receiver: &Ty, arguments: &[Ty], target: &Ty,
         original: Option<&Ty>, proper: &HashSet<crate::ty::TypeVariableId>) -> Option<Ty> {
-        self.method_return_for_target_constraints(method, receiver, arguments, target, original, Some(proper))
+        self.method_for_target_constraints(method, receiver, arguments, target, original, Some(proper)).map(|(_, result)| result)
+    }
+
+    pub(crate) fn method_for_target_with_scope(&self, method: &MethodRef, receiver: &Ty, arguments: &[Ty], target: &Ty,
+        original: Option<&Ty>, proper: &HashSet<crate::ty::TypeVariableId>) -> Option<(Vec<Ty>, Ty)> {
+        self.method_for_target_constraints(method, receiver, arguments, target, original, Some(proper))
     }
 
     fn method_return_for_target_constraints(&self, method: &MethodRef, receiver: &Ty, arguments: &[Ty], target: &Ty,
         original: Option<&Ty>, declared_proper: Option<&HashSet<crate::ty::TypeVariableId>>) -> Option<Ty> {
+        self.method_for_target_constraints(method, receiver, arguments, target, original, declared_proper).map(|(_, result)| result)
+    }
+
+    fn method_for_target_constraints(&self, method: &MethodRef, receiver: &Ty, arguments: &[Ty], target: &Ty,
+        original: Option<&Ty>, declared_proper: Option<&HashSet<crate::ty::TypeVariableId>>) -> Option<(Vec<Ty>, Ty)> {
         let parameters = self.function_type_parameters(receiver, method);
         if parameters.is_empty() { return None; }
         let mut raw = self.methods_on_owner(&method.owner, &method.name)?.into_iter()
@@ -2279,7 +2930,98 @@ impl ClassCatalog {
         {
             let mut bounded = inferred.clone(); bounded.insert(*name, upper.clone()); candidates.push(bounded);
         }
-        let mut exact = inferred.clone(); exact.extend(targets); candidates.push(exact);
+        let mut exact = inferred.clone(); exact.extend(targets.clone());
+        // If a sibling poly call (DeferredInvocation) bound a method type variable
+        // to an unnameable capture while another argument is a lambda or method
+        // reference whose formal type mentions that variable (e.g.
+        // `compose(not(in(c)), Entry::getKey)`), try widening the capture variable
+        // to its declared upper bound (usually Object) first, subject to verifying
+        // the poly call accepts that wider target.
+        let mut poly_capture_vars = HashSet::new();
+        let raw_arg_types = raw.argument_types(self, arguments);
+        let has_functional_arg = arguments
+            .iter()
+            .any(|arg| matches!(arg, Ty::Functional(_) | Ty::MethodReference(..)));
+        if has_functional_arg {
+            fn mentions_var(ty: &Ty, var: crate::ty::TypeVariableId) -> bool {
+                match ty {
+                    Ty::TypeVar(id, _) => *id == var,
+                    Ty::Enclosed(outer, member) => mentions_var(outer, var) || mentions_var(member, var),
+                    Ty::Applied(_, args) | Ty::Intersection(args) => args.iter().any(|a| mentions_var(a, var)),
+                    Ty::Array(elem) | Ty::Wildcard(Some(elem)) | Ty::WildcardSuper(elem) => mentions_var(elem, var),
+                    _ => false,
+                }
+            }
+            for (formal, actual) in raw_arg_types.iter().zip(arguments) {
+                if matches!(actual, Ty::DeferredInvocation(_)) {
+                    let mut local = HashMap::new();
+                    self.bind_type_args(formal, actual, &mut local);
+                    for (id, ty) in local {
+                        if variables.contains(&id)
+                            && !targets.contains_key(&id)
+                            && ty.is_capture()
+                            && raw_arg_types.iter().zip(arguments).any(|(other_formal, other_actual)| {
+                                matches!(other_actual, Ty::Functional(_) | Ty::MethodReference(..))
+                                    && mentions_var(other_formal, id)
+                            })
+                        {
+                            poly_capture_vars.insert(id);
+                        }
+                    }
+                    for parameter in &parameters {
+                        let id = parameter.id;
+                        if !exact.contains_key(&id)
+                            && mentions_var(formal, id)
+                            && raw_arg_types.iter().zip(arguments).any(|(other_formal, other_actual)| {
+                                matches!(other_actual, Ty::Functional(_) | Ty::MethodReference(..))
+                                    && mentions_var(other_formal, id)
+                            })
+                        {
+                            poly_capture_vars.insert(id);
+                        }
+                    }
+                }
+            }
+        }
+        if !poly_capture_vars.is_empty() {
+            let mut widened_cap = exact.clone();
+            for id in &poly_capture_vars {
+                let bound = parameters
+                    .iter()
+                    .find(|p| p.id == *id)
+                    .and_then(|p| p.bounds.iter().find(|b| **b != Ty::object()).cloned())
+                    .unwrap_or_else(Ty::object);
+                widened_cap.insert(*id, bound);
+            }
+            candidates.push(widened_cap);
+        }
+        candidates.push(exact);
+        fn collect_contravariant_vars(formal: &Ty, target: &Ty, out: &mut HashSet<crate::ty::TypeVariableId>) {
+            match (formal, target) {
+                (Ty::TypeVar(id, _), Ty::WildcardSuper(_)) => { out.insert(*id); }
+                (Ty::Applied(owner, args), Ty::Applied(other, targets)) if owner == other => {
+                    for (a, t) in args.iter().zip(targets) {
+                        collect_contravariant_vars(a, t, out);
+                    }
+                }
+                (Ty::Enclosed(o, m), Ty::Enclosed(to, tm)) => {
+                    collect_contravariant_vars(o, to, out);
+                    collect_contravariant_vars(m, tm, out);
+                }
+                _ => {}
+            }
+        }
+        let mut contravariant_vars = HashSet::new();
+        collect_contravariant_vars(match_return, target, &mut contravariant_vars);
+        contravariant_vars.retain(|id| targets.contains_key(id));
+        if !contravariant_vars.is_empty() {
+            let mut widened = inferred.clone();
+            widened.extend(targets);
+            for id in contravariant_vars {
+                widened.insert(id, Ty::object());
+            }
+            candidates.push(widened);
+        }
         fn closed(ty: &Ty) -> bool {
             match ty {
                 Ty::TypeVar(..) | Ty::DeferredInvocation(_) => false,
@@ -2390,7 +3132,7 @@ impl ClassCatalog {
                     && (!mentions_proper_variable(check_formal, &proper)
                         || matches!(actual, Ty::Functional(_) | Ty::MethodReference(..))
                         || self.is_rigid_reference_assignable(actual, check_formal))
-            }) { return Some(result); }
+            }) { return Some((candidate.params, result)); }
         }
         None
     }
@@ -2440,8 +3182,10 @@ impl ClassCatalog {
                 }
                 continue;
             }
+            let mut enclosing_outer: Option<Ty> = None;
             while let Ty::Enclosed(outer, member) = ty {
                 bindings.extend(self.type_bindings_for_member(&outer, &outer.internal_name()));
+                enclosing_outer = Some(*outer);
                 ty = *member;
             }
             let owner = ty.internal_name();
@@ -2504,6 +3248,20 @@ impl ClassCatalog {
                                 )
                             }));
                         }
+                    }
+                } else if !raw
+                    && let Some(parent_outer) = self.type_enclosing_instance(&parent_name)
+                {
+                    let parent_outer_name = parent_outer.internal_name();
+                    let current_outer = enclosing_outer.clone().or_else(|| {
+                        self.type_enclosing_instance(&owner)
+                            .map(|outer| crate::ty::generic::substitute(&outer, &bindings))
+                    });
+                    if let Some(current_outer) = current_outer
+                        && self.is_subtype(&current_outer.internal_name(), &parent_outer_name)
+                    {
+                        next_bindings
+                            .extend(self.type_bindings_for_member(&current_outer, &parent_outer_name));
                     }
                 }
                 let parent = if raw {
@@ -2692,15 +3450,117 @@ impl ClassCatalog {
                     .collect(),
             );
         }
+        let unbound_bounds: HashMap<_, Vec<Ty>> = parameters
+            .iter()
+            .filter(|p| !bindings.contains_key(&p.id) && !p.bounds.is_empty())
+            .map(|p| {
+                (
+                    p.id,
+                    p.bounds
+                        .iter()
+                        .map(|b| crate::ty::generic::substitute(b, &bindings))
+                        .collect(),
+                )
+            })
+            .collect();
+        fn refresh_typevar_bounds(
+            ty: &Ty,
+            unbound_bounds: &HashMap<crate::ty::TypeVariableId, Vec<Ty>>,
+        ) -> Ty {
+            match ty {
+                Ty::TypeVar(id, _) if !ty.is_capture() => match unbound_bounds.get(id) {
+                    Some(bounds) => Ty::TypeVar(*id, bounds.clone()),
+                    None => ty.clone(),
+                },
+                Ty::Applied(owner, args) => Ty::Applied(
+                    *owner,
+                    args.iter()
+                        .map(|a| refresh_typevar_bounds(a, unbound_bounds))
+                        .collect(),
+                ),
+                Ty::Enclosed(outer, member) => Ty::enclosed(
+                    refresh_typevar_bounds(outer, unbound_bounds),
+                    refresh_typevar_bounds(member, unbound_bounds),
+                ),
+                Ty::Array(inner) => Ty::Array(Box::new(refresh_typevar_bounds(inner, unbound_bounds))),
+                Ty::Wildcard(Some(inner)) => {
+                    Ty::Wildcard(Some(Box::new(refresh_typevar_bounds(inner, unbound_bounds))))
+                }
+                Ty::WildcardSuper(inner) => {
+                    Ty::WildcardSuper(Box::new(refresh_typevar_bounds(inner, unbound_bounds)))
+                }
+                Ty::Intersection(bounds) => Ty::Intersection(
+                    bounds
+                        .iter()
+                        .map(|b| refresh_typevar_bounds(b, unbound_bounds))
+                        .collect(),
+                ),
+                _ => ty.clone(),
+            }
+        }
         method.params = method
             .params
             .iter()
-            .map(|ty| crate::ty::generic::substitute(ty, &bindings))
+            .map(|ty| {
+                let sub = crate::ty::generic::substitute(ty, &bindings);
+                if unbound_bounds.is_empty() {
+                    sub
+                } else {
+                    refresh_typevar_bounds(&sub, &unbound_bounds)
+                }
+            })
             .collect();
-        if self.has_unchecked_arguments(&method, args) {
+        let has_unchecked_bound = parameters.iter().any(|parameter| {
+            if receiver_bindings.contains_key(&parameter.id) {
+                return false;
+            }
+            let Some(bound_arg) = bindings.get(&parameter.id) else {
+                return false;
+            };
+            parameter.bounds.iter().any(|bound| {
+                let expected_bound = crate::ty::generic::substitute(bound, &bindings);
+                self.is_reference_assignable(bound_arg, &expected_bound)
+                    && self.generic_arguments_assignable(bound_arg, &expected_bound, false)
+                    && !self.generic_arguments_assignable_without_unchecked(
+                        bound_arg,
+                        &expected_bound,
+                        false,
+                    )
+            })
+        });
+        if self.has_unchecked_arguments(&method, args) || has_unchecked_bound {
             method.return_ty = method.return_ty.erasure();
         }
         method
+    }
+
+    fn is_raw_unchecked_conversion(&self, actual: &Ty, expected: &Ty) -> bool {
+        let expected = match expected {
+            Ty::Wildcard(Some(bound)) => bound.as_ref(),
+            other => other,
+        };
+        let Ty::Applied(_, parameters) = expected else {
+            return false;
+        };
+        if parameters
+            .iter()
+            .all(|param| matches!(param, Ty::Wildcard(None)))
+        {
+            return false;
+        }
+        let Ty::Class(owner) = actual else {
+            return false;
+        };
+        self.ensure_loaded(owner.as_str());
+        let raw = self
+            .inner
+            .state
+            .read()
+            .unwrap()
+            .type_parameters
+            .get(owner.as_str())
+            .is_some_and(|params| !params.is_empty());
+        raw && self.is_reference_assignable(actual, expected)
     }
 
     fn has_unchecked_arguments(&self, method: &MethodRef, args: &[Ty]) -> bool {
@@ -2717,28 +3577,19 @@ impl ClassCatalog {
             .iter()
             .zip(args)
             .any(|(expected, actual)| {
-                let Ty::Applied(_, parameters) = expected else {
-                    return false;
-                };
-                if parameters
-                    .iter()
-                    .all(|param| matches!(param, Ty::Wildcard(None)))
-                {
-                    return false;
+                if self.is_raw_unchecked_conversion(actual, expected) {
+                    return true;
                 }
-                let Ty::Class(owner) = actual else {
-                    return false;
-                };
-                self.ensure_loaded(owner.as_str());
-                let raw = self
-                    .inner
-                    .state
-                    .read()
-                    .unwrap()
-                    .type_parameters
-                    .get(owner.as_str())
-                    .is_some_and(|params| !params.is_empty());
-                raw && self.is_reference_assignable(actual, expected)
+                if let Ty::Functional(shape) = actual
+                    && let Some(results) = &shape.result_types
+                    && let Some(sam) = self.functional_method_for_type(expected)
+                    && sam.return_ty != Ty::Void
+                {
+                    return results
+                        .iter()
+                        .any(|r| self.is_raw_unchecked_conversion(r, &sam.return_ty));
+                }
+                false
             })
     }
 
@@ -2765,14 +3616,22 @@ impl ClassCatalog {
             return;
         }
         if let Ty::Functional(shape) = actual {
-            if shape.structural
-                && let Some(results) = &shape.result_types
-                && let Some(method) = self.functional_method_for_type(expected)
-                && method.return_ty != Ty::Void
-            {
-                for result in results {
-                    if *result != Ty::Void {
-                        self.bind_type_args(&method.return_ty, result, bindings);
+            if let Some(method) = self.functional_method_for_type(expected) {
+                if let Some(param_types) = &shape.param_types
+                    && param_types.len() == method.params.len()
+                {
+                    for (formal, actual_param) in method.params.iter().zip(param_types.iter()) {
+                        self.bind_type_args(formal, actual_param, bindings);
+                    }
+                }
+                if shape.structural
+                    && let Some(results) = &shape.result_types
+                    && method.return_ty != Ty::Void
+                {
+                    for result in results {
+                        if *result != Ty::Void {
+                            self.bind_type_args(&method.return_ty, result, bindings);
+                        }
                     }
                 }
             }
@@ -2809,8 +3668,37 @@ impl ClassCatalog {
             return;
         }
         if let Ty::Wildcard(Some(bound)) = expected {
+            let unwrapped;
             let actual = match actual {
                 Ty::Wildcard(Some(bound)) => bound.as_ref(),
+                Ty::TypeVar(_, bounds) if actual.is_capture() => {
+                    let mut uppers = bounds
+                        .iter()
+                        .filter(|b| !matches!(b, Ty::WildcardSuper(_)) && **b != Ty::object())
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    if uppers.len() > 1 {
+                        let snapshot = uppers.clone();
+                        uppers.retain(|b| {
+                            !snapshot.iter().any(|other| {
+                                other != b
+                                    && self.is_reference_assignable(other, b)
+                                    && self.generic_arguments_assignable(other, b, false)
+                            })
+                        });
+                    }
+                    match uppers.len() {
+                        0 => actual,
+                        1 => {
+                            unwrapped = uppers.into_iter().next().unwrap();
+                            &unwrapped
+                        }
+                        _ => {
+                            unwrapped = Ty::Intersection(uppers);
+                            &unwrapped
+                        }
+                    }
+                }
                 other => other,
             };
             self.bind_type_args(bound, actual, bindings);
@@ -2841,8 +3729,15 @@ impl ClassCatalog {
                 let mut provisional = bindings.clone(); provisional.insert(*name, value.clone());
                 for upper in declared_bounds {
                     let upper = crate::ty::generic::substitute(upper, &provisional);
-                    if !self.is_reference_assignable(&value, &upper)
-                        || !self.generic_arguments_assignable(&value, &upper, false) {
+                    if value.is_capture()
+                        && upper != Ty::object()
+                        && self.is_rigid_reference_assignable(&upper, &value)
+                        && self.generic_arguments_assignable(&upper, &value, false)
+                    {
+                        value = upper;
+                    } else if !self.is_reference_assignable(&value, &upper)
+                        || !self.generic_arguments_assignable(&value, &upper, false)
+                    {
                         match &mut value {
                             Ty::Intersection(bounds) => { if !bounds.contains(&upper) { bounds.push(upper); } }
                             _ => value = Ty::Intersection(vec![value, upper]),
@@ -2851,6 +3746,16 @@ impl ClassCatalog {
                 }
                 bindings.insert(*name, value);
             } else {
+                let actual = match actual {
+                    Ty::TypeVar(_, bounds) if actual.is_capture() => bounds
+                        .iter()
+                        .find_map(|b| match b {
+                            Ty::WildcardSuper(inner) => Some(inner.as_ref()),
+                            _ => None,
+                        })
+                        .unwrap_or(actual),
+                    other => other,
+                };
                 self.bind_type_args(bound, actual, bindings);
             }
             return;
@@ -2858,14 +3763,53 @@ impl ClassCatalog {
         let Ty::Applied(exp_owner, _) = expected else {
             return;
         };
-        if let Some(upper) = self.invocation_capture_view(actual) {
-            // Solve a parameterized formal against the captured upper view;
-            // a nested wildcard itself is never an invariant variable binding.
+        if let Some(upper_raw) = Self::invocation_capture_upper(actual) {
+            // Solve a parameterized formal against the captured upper view when
+            // any formal argument slot is invariant (a nested wildcard itself is
+            // never an invariant variable binding). When every formal slot is a
+            // wildcard (e.g. `Entry<? extends K, ? extends List<? extends V>>`),
+            // bind directly against the uncaptured upper bound so we do not
+            // invent fresh InvocationUpper captures that `actual` is not a subtype of.
+            let needs_capture = matches!(
+                expected,
+                Ty::Applied(_, args)
+                    if args.iter().any(|arg| !matches!(arg, Ty::Wildcard(_) | Ty::WildcardSuper(_)))
+            );
+            let upper = if needs_capture {
+                self.invocation_capture_view(actual).unwrap_or(upper_raw)
+            } else {
+                upper_raw
+            };
             match upper {
                 Ty::Intersection(bounds) => {
                     for bound in bounds { self.bind_type_args(expected, &bound, bindings); }
                 }
                 upper => self.bind_type_args(expected, &upper, bindings),
+            }
+            return;
+        }
+        if let Ty::TypeVar(id, bounds) = actual {
+            let resolved;
+            let effective = if bounds.is_empty() && !actual.is_capture() {
+                resolved = self.declared_variable_bounds(*id).unwrap_or_default();
+                resolved.as_slice()
+            } else {
+                bounds.as_slice()
+            };
+            for bound in effective {
+                if !matches!(bound, Ty::WildcardSuper(_))
+                    && !matches!(bound, Ty::TypeVar(other, _) if other == id)
+                {
+                    self.bind_type_args(expected, bound, bindings);
+                }
+            }
+            return;
+        }
+        if let Ty::Intersection(bounds) = actual {
+            for bound in bounds {
+                if !matches!(bound, Ty::WildcardSuper(_)) {
+                    self.bind_type_args(expected, bound, bindings);
+                }
             }
             return;
         }
@@ -2952,7 +3896,39 @@ impl ClassCatalog {
                 }
             }).collect::<Vec<_>>()
         } else { Vec::new() };
-        self.incorporate_method_bounds(parameters, bindings);
+        fn invariant_variables(ty: &Ty, names: &mut HashSet<crate::ty::TypeVariableId>) {
+            match ty {
+                Ty::TypeVar(name, _) => { names.insert(*name); }
+                Ty::Enclosed(outer, member) => {
+                    invariant_variables(outer, names);
+                    invariant_variables(member, names);
+                }
+                Ty::Applied(_, args) => {
+                    for arg in args {
+                        match arg {
+                            // `? extends T` at the top level of an applied formal is a covariant lower bound on T, not an invariant equality.
+                            Ty::Wildcard(Some(inner)) if matches!(inner.as_ref(), Ty::TypeVar(..)) => {}
+                            _ => invariant_variables(arg, names),
+                        }
+                    }
+                }
+                Ty::Intersection(args) => {
+                    for arg in args { invariant_variables(arg, names); }
+                }
+                Ty::Array(inner) | Ty::Wildcard(Some(inner)) | Ty::WildcardSuper(inner) => {
+                    invariant_variables(inner, names);
+                }
+                _ => {}
+            }
+        }
+        let mut invariant_eqs = HashSet::new();
+        for formal in method.argument_types(self, args) {
+            let formal = crate::ty::generic::substitute(&formal, receiver_bindings);
+            if !matches!(formal, Ty::TypeVar(..)) {
+                invariant_variables(&formal, &mut invariant_eqs);
+            }
+        }
+        self.incorporate_method_bounds(parameters, bindings, &invariant_eqs);
         for (name, lower) in lower_bounds {
             if let Some(inferred) = bindings.get(&name) {
                 bindings.insert(name, self.least_upper_bound(inferred, &lower));
@@ -3012,38 +3988,57 @@ impl ClassCatalog {
         }
     }
 
-    fn incorporate_method_bounds(&self, parameters: &[crate::ty::TypeParam], bindings: &mut HashMap<crate::ty::TypeVariableId, Ty>) {
-        fn witnesses<'a>(actual: &'a Ty, output: &mut Vec<&'a Ty>) {
+    fn incorporate_method_bounds(
+        &self,
+        parameters: &[crate::ty::TypeParam],
+        bindings: &mut HashMap<crate::ty::TypeVariableId, Ty>,
+        equalities: &HashSet<crate::ty::TypeVariableId>,
+    ) {
+        fn witnesses<'a>(catalog: &ClassCatalog, actual: &Ty, output: &mut Vec<Ty>) {
             match actual {
-                Ty::TypeVar(_, bounds) | Ty::Intersection(bounds) => {
-                    for bound in bounds.iter().filter(|bound| !matches!(bound, Ty::WildcardSuper(_))) {
-                        witnesses(bound, output);
+                Ty::TypeVar(id, bounds) => {
+                    let resolved;
+                    let effective = if bounds.is_empty() && !actual.is_capture() {
+                        resolved = catalog.declared_variable_bounds(*id).unwrap_or_default();
+                        resolved.as_slice()
+                    } else {
+                        bounds.as_slice()
+                    };
+                    for bound in effective.iter().filter(|bound| !matches!(bound, Ty::WildcardSuper(_))) {
+                        witnesses(catalog, bound, output);
                     }
                 }
-                _ => output.push(actual),
+                Ty::Intersection(bounds) => {
+                    for bound in bounds.iter().filter(|bound| !matches!(bound, Ty::WildcardSuper(_))) {
+                        witnesses(catalog, bound, output);
+                    }
+                }
+                _ => output.push(actual.clone()),
             }
         }
         // A known I <: Box<T> contributes Box's argument constraint to an
-        // otherwise unsolved T. Each pass only fills missing method variables;
-        // it preserves argument equalities and terminates after at most N adds.
-        loop {
+        // otherwise unsolved T, or widens a tentative covariant capture bound
+        // (e.g. CAP <: ELEMENT from List<? extends ELEMENT>) to the exact
+        // equality ELEMENT required by another parameter's declared bound.
+        for _ in 0..=parameters.len() {
             let missing = parameters.iter().filter(|parameter| !bindings.contains_key(&parameter.id))
                 .map(|parameter| parameter.id).collect::<HashSet<_>>();
-            if missing.is_empty() { break; }
             let mut proposals = HashMap::new();
             for parameter in parameters {
                 let Some(actual) = bindings.get(&parameter.id) else { continue; };
                 for formal in &parameter.bounds {
                     if matches!(formal, Ty::Applied(..)) {
-                        let mut bounds = Vec::new();witnesses(actual, &mut bounds);
-                        for bound in bounds { self.bind_type_args(formal, bound, &mut proposals); }
+                        let mut bounds = Vec::new();
+                        witnesses(self, actual, &mut bounds);
+                        for bound in &bounds { self.bind_type_args(formal, bound, &mut proposals); }
                     } else {
                         if let Ty::TypeVar(name, _) = formal
                             && let Some(dependent) = parameters.iter().find(|parameter| parameter.id == *name)
                         {
                             // S <: T and T <: A<T> use S's A-projection first.
                             // For C extends B implements A<B>, T is B, not C.
-                            let mut bounds = Vec::new();witnesses(actual, &mut bounds);
+                            let mut bounds = Vec::new();
+                            witnesses(self, actual, &mut bounds);
                             for required in dependent.bounds.iter().filter(|bound| matches!(bound, Ty::Applied(..))) {
                                 for bound in &bounds { self.bind_type_args(required, bound, &mut proposals); }
                             }
@@ -3059,10 +4054,26 @@ impl ClassCatalog {
                     }
                 }
             }
-            proposals.retain(|name, ty| missing.contains(name)
-                && !matches!(ty, Ty::TypeVar(other, _) if name == other));
-            if proposals.is_empty() { break; }
-            bindings.extend(proposals);
+            let mut changed = false;
+            for (name, ty) in proposals {
+                if matches!(&ty, Ty::TypeVar(other, _) if &name == other) {
+                    continue;
+                }
+                if missing.contains(&name) {
+                    bindings.insert(name, ty);
+                    changed = true;
+                } else if !equalities.contains(&name)
+                    && let Some(prev) = bindings.get(&name)
+                    && prev.is_capture()
+                    && *prev != ty
+                    && self.is_reference_assignable(prev, &ty)
+                    && self.generic_arguments_assignable(prev, &ty, false)
+                {
+                    bindings.insert(name, ty);
+                    changed = true;
+                }
+            }
+            if !changed { break; }
         }
     }
 
@@ -3125,7 +4136,7 @@ impl ClassCatalog {
                 }
                 Ty::Enclosed(_, member) => ancestors(catalog, member, names),
                 Ty::Wildcard(Some(bound)) => ancestors(catalog, bound, names),
-                Ty::Class(owner) | Ty::Applied(owner, _) => names.extend(catalog.lookup_order(owner.as_str())),
+                Ty::Class(owner) | Ty::Applied(owner, _) => names.extend(catalog.lookup_order_arc(owner.as_str()).iter().copied()),
                 _ => names.push(Ustr::from(OBJECT_CLASS)),
             }
         }
@@ -3217,9 +4228,18 @@ impl ClassCatalog {
                 left.iter()
                     .zip(right)
                     .map(|(left, right)| {
-                        if left == right || (!left.is_capture() && !right.is_capture() && matches!(right, Ty::TypeVar(..))) {
+                        if left == right
+                            || (!left.is_capture()
+                                && !right.is_capture()
+                                && !matches!(left, Ty::TypeVar(..))
+                                && matches!(right, Ty::TypeVar(..)))
+                        {
                             left.clone()
-                        } else if !left.is_capture() && !right.is_capture() && matches!(left, Ty::TypeVar(..)) {
+                        } else if !left.is_capture()
+                            && !right.is_capture()
+                            && !matches!(right, Ty::TypeVar(..))
+                            && matches!(left, Ty::TypeVar(..))
+                        {
                             right.clone()
                         } else if let (Ty::WildcardSuper(l), Ty::WildcardSuper(r)) = (left, right) {
                             if self.is_rigid_reference_assignable(l, r) {
@@ -3393,21 +4413,39 @@ impl ClassCatalog {
 
     pub fn is_interface(&self, internal_name: &str) -> bool {
         self.ensure_loaded(internal_name);
-        self.inner
+        let (ptr, epoch) = self.cache_key();
+        let key = Ustr::from(internal_name);
+        if let Some(hit) = CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr, epoch);
+            c.is_interface.get(&key).copied()
+        }) {
+            return hit;
+        }
+        let is_iface = self
+            .inner
             .state
             .read()
             .unwrap()
             .interfaces
-            .contains(internal_name)
+            .contains(internal_name);
+        let (ptr2, epoch2) = self.cache_key();
+        CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr2, epoch2);
+            c.is_interface.insert(key, is_iface);
+        });
+        is_iface
     }
 
     pub fn is_subtype(&self, sub: &str, sup: &str) -> bool {
         if sub == sup || sup == OBJECT_CLASS {
             return true;
         }
-        self.lookup_order(sub)
-            .iter()
-            .any(|parent| parent.as_str() == sup)
+        let Some(sup_u) = Ustr::from_existing(sup) else {
+            return false;
+        };
+        self.lookup_order_arc(sub).contains(&sup_u)
     }
 
     pub fn has_inheritance_cycle(&self, root: &str) -> bool {
@@ -3661,7 +4699,7 @@ impl ClassCatalog {
     }
 
     pub fn functional_interface_method(&self, internal_name: &str) -> Option<MethodRef> {
-        let mut methods = self.abstract_interface_methods(&Ty::class(internal_name))?;
+        let mut methods = self.abstract_interface_methods(&self.symbolic_type(internal_name))?;
         if methods.len() == 1 {
             methods.pop()
         } else {
@@ -3670,7 +4708,7 @@ impl ClassCatalog {
     }
 
     pub(crate) fn has_incompatible_abstract_returns(&self, owner: &str) -> bool {
-        self.abstract_interface_methods(&Ty::class(owner)).is_none()
+        self.abstract_interface_methods(&self.symbolic_type(owner)).is_none()
     }
 
     pub(crate) fn return_type_substitutable(&self, child: &Ty, parent: &Ty) -> bool {
@@ -4069,10 +5107,13 @@ impl ClassCatalog {
                     bounds.as_slice()
                 };
                 if !effective.is_empty() {
-                    return effective
+                    let mut field = effective
                         .iter()
                         .filter(|bound| !matches!(bound, Ty::WildcardSuper(_)))
-                        .find_map(|bound| self.resolve_field(bound, name));
+                        .find_map(|bound| self.resolve_field(bound, name))?;
+                    let rehydrate = HashMap::from([(*id, effective.to_vec())]);
+                    field.ty = crate::ty::generic::hydrate(&field.ty, &rehydrate);
+                    return Some(field);
                 }
             }
             Ty::Intersection(bounds) if !bounds.is_empty() => {
@@ -4104,7 +5145,16 @@ impl ClassCatalog {
 
     pub(crate) fn resolve_field_from(&self, receiver: &Ty, name: &str, from: &str) -> Option<FieldRef> {
         match receiver {
-            Ty::TypeVar(_, bounds) | Ty::Intersection(bounds) if !bounds.is_empty() => {
+            Ty::TypeVar(id, bounds) if !bounds.is_empty() => {
+                let mut field = bounds
+                    .iter()
+                    .filter(|bound| !matches!(bound, Ty::WildcardSuper(_)))
+                    .find_map(|bound| self.resolve_field_from(bound, name, from))?;
+                let rehydrate = HashMap::from([(*id, bounds.clone())]);
+                field.ty = crate::ty::generic::hydrate(&field.ty, &rehydrate);
+                return Some(field);
+            }
+            Ty::Intersection(bounds) if !bounds.is_empty() => {
                 return bounds.iter().find_map(|bound| self.resolve_field_from(bound, name, from));
             }
             Ty::Wildcard(Some(bound)) => return self.resolve_field_from(bound, name, from),
@@ -4182,7 +5232,7 @@ impl ClassCatalog {
     pub(crate) fn lookup_unqualified_method(&self, receiver: &Ty, name: &str,
         args: &[Ty]) -> Result<Option<MethodRef>, ()> {
         let owner = receiver.internal_name();
-        let declarations = self.lookup_method_declarations(&owner, name);
+        let declarations = self.lookup_method_declarations_arc(&owner, name);
         let has_static = declarations.iter().any(|method| method.access_flags & ACC_STATIC != 0);
         let has_instance = declarations.iter().any(|method| method.access_flags & ACC_STATIC == 0);
         if !has_static || !has_instance {
@@ -4193,13 +5243,13 @@ impl ClassCatalog {
         }
         // The complete declaration set is overloaded, even when arity removes
         // all but one candidate. A per-kind erasure fallback cannot select it.
-        let candidates = declarations.into_iter()
+        let candidates = declarations.iter()
             .filter(|method| if method.is_varargs { args.len() >= method.params.len().saturating_sub(1) }
                 else { args.len() == method.params.len() })
             .filter_map(|method| {
                 let is_static = method.access_flags & ACC_STATIC != 0;
-                let declaration = if is_static { method }
-                    else { self.inherited_method_type(method, receiver) };
+                let declaration = if is_static { method.clone() }
+                    else { self.inherited_method_type(method.clone(), receiver) };
                 let invocation = self.instantiate(declaration.clone(), (!is_static).then_some(receiver), args);
                 let score = method_match_score(self, &invocation, args)?;
                 if self.inferred_type_argument_error(&invocation, receiver, args).is_some() { return None; }
@@ -4222,6 +5272,35 @@ impl ClassCatalog {
         name: &str,
         args: &[Ty],
     ) -> Option<MethodRef> {
+        let cacheable = is_cacheable_concrete_ty(receiver) && args.iter().all(is_cacheable_concrete_ty);
+        if cacheable {
+            let (ptr, epoch) = self.cache_key();
+            let key = (self.calling_class, receiver.clone(), Ustr::from(name), args.to_vec());
+            if let Some(hit) = CATALOG_CACHE.with(|c| {
+                let mut c = c.borrow_mut();
+                c.sync(ptr, epoch);
+                c.resolved_instance.get(&key).cloned()
+            }) {
+                return hit;
+            }
+            let resolved = self.resolve_instance_method_uncached(receiver, name, args);
+            let (ptr2, epoch2) = self.cache_key();
+            CATALOG_CACHE.with(|c| {
+                let mut c = c.borrow_mut();
+                c.sync(ptr2, epoch2);
+                c.resolved_instance.insert(key, resolved.clone());
+            });
+            return resolved;
+        }
+        self.resolve_instance_method_uncached(receiver, name, args)
+    }
+
+    fn resolve_instance_method_uncached(
+        &self,
+        receiver: &Ty,
+        name: &str,
+        args: &[Ty],
+    ) -> Option<MethodRef> {
         let effective_bounds = match receiver {
             Ty::TypeVar(id, bounds) if bounds.is_empty() && !receiver.is_capture() => {
                 Some(self.declared_variable_bounds(*id).unwrap_or_default())
@@ -4230,10 +5309,23 @@ impl ClassCatalog {
             _ => None,
         };
         if let Some(bounds) = effective_bounds {
+            let capture_id = match receiver {
+                Ty::TypeVar(id, _) if id.is_capture() => Some(*id),
+                _ => None,
+            };
             let mut methods = bounds
                 .iter()
                 .filter(|bound| !matches!(bound, Ty::WildcardSuper(_)))
-                .filter_map(|bound| self.resolve_instance_method(bound, name, args));
+                .filter_map(|bound| {
+                    let bound = if let Some(id) = capture_id
+                        && matches!(bound, Ty::Applied(_, args) if args.iter().any(|a| matches!(a, Ty::Wildcard(_) | Ty::WildcardSuper(_))))
+                    {
+                        self.capture_type_at_site(bound.clone(), CaptureSite::InvocationUpper(id))
+                    } else {
+                        bound.clone()
+                    };
+                    self.resolve_instance_method(&bound, name, args)
+                });
             let mut result = methods
                 .next()
                 .or_else(|| self.resolve_instance_method(&Ty::object(), name, args))?;
@@ -4247,6 +5339,13 @@ impl ClassCatalog {
                     Ustr::from("java/lang/Class"),
                     vec![Ty::Wildcard(Some(Box::new(receiver.erasure())))],
                 );
+            }
+            if let Ty::TypeVar(id, _) = receiver && !bounds.is_empty() {
+                let rehydrate = HashMap::from([(*id, bounds.clone())]);
+                result.return_ty = crate::ty::generic::hydrate(&result.return_ty, &rehydrate);
+                for param in &mut result.params {
+                    *param = crate::ty::generic::hydrate(param, &rehydrate);
+                }
             }
             return Some(result);
         }
@@ -4271,14 +5370,18 @@ impl ClassCatalog {
             Ty::Array(_) => Ty::object().internal_name(),
             _ => return None,
         };
-        let declarations = self.lookup_method_declarations(&owner, name).into_iter()
-            .filter(|method| method.access_flags & ACC_STATIC == 0).collect::<Vec<_>>();
+        let all_declarations = self.lookup_method_declarations_arc(&owner, name);
+        let non_static_count = all_declarations
+            .iter()
+            .filter(|method| method.access_flags & ACC_STATIC == 0)
+            .count();
         let standalone_arguments;
         let args = if args.iter().any(Ty::contains_deferred_invocation)
             && !args.iter().any(|ty| matches!(ty, Ty::DeferredInvocation(call)
                 if call.assignment_context || matches!(call.standalone.as_ref(), Ty::TypeVar(..))))
-            && declarations.iter().filter(|method| method.params.len() == args.len()
-                || method.is_varargs && args.len() >= method.params.len().saturating_sub(1)).count() <= 1
+            && all_declarations.iter().filter(|method| method.access_flags & ACC_STATIC == 0
+                && (method.params.len() == args.len()
+                    || method.is_varargs && args.len() >= method.params.len().saturating_sub(1))).count() <= 1
         {
             standalone_arguments = args.iter().map(Ty::standalone_type).collect::<Vec<_>>();
             standalone_arguments.as_slice()
@@ -4286,12 +5389,13 @@ impl ClassCatalog {
 
         // A sole candidate retains validation's precise bounds diagnostic.
         // With alternatives, eliminate an impossible witness before choosing.
-        let overloaded = declarations.len() > 1;
-        let candidates = declarations.into_iter()
-            .filter(|method| if method.is_varargs { args.len() >= method.params.len().saturating_sub(1) }
-                else { args.len() == method.params.len() })
+        let overloaded = non_static_count > 1;
+        let candidates = all_declarations.iter()
+            .filter(|method| method.access_flags & ACC_STATIC == 0
+                && if method.is_varargs { args.len() >= method.params.len().saturating_sub(1) }
+                   else { args.len() == method.params.len() })
             .filter_map(|method| {
-                let mut method = self.instantiate(method, Some(receiver), args);
+                let mut method = self.instantiate(method.clone(), Some(receiver), args);
                 if name == "getClass" && args.is_empty() && method.owner == "java/lang/Object" {
                     let erased_recv = receiver.erasure();
                     if matches!(erased_recv, Ty::Class(_) | Ty::Array(_)) {
@@ -4341,6 +5445,30 @@ impl ClassCatalog {
     }
 
     pub fn resolve_static_method(&self, owner: &str, name: &str, args: &[Ty]) -> Option<MethodRef> {
+        let cacheable = args.iter().all(is_cacheable_concrete_ty);
+        if cacheable {
+            let (ptr, epoch) = self.cache_key();
+            let key = (self.calling_class, Ustr::from(owner), Ustr::from(name), args.to_vec());
+            if let Some(hit) = CATALOG_CACHE.with(|c| {
+                let mut c = c.borrow_mut();
+                c.sync(ptr, epoch);
+                c.resolved_static.get(&key).cloned()
+            }) {
+                return hit;
+            }
+            let resolved = self.resolve_static_method_uncached(owner, name, args);
+            let (ptr2, epoch2) = self.cache_key();
+            CATALOG_CACHE.with(|c| {
+                let mut c = c.borrow_mut();
+                c.sync(ptr2, epoch2);
+                c.resolved_static.insert(key, resolved.clone());
+            });
+            return resolved;
+        }
+        self.resolve_static_method_uncached(owner, name, args)
+    }
+
+    fn resolve_static_method_uncached(&self, owner: &str, name: &str, args: &[Ty]) -> Option<MethodRef> {
         let standalone_arguments;
         let args = if args.iter().any(Ty::contains_deferred_invocation)
             && !args.iter().any(|ty| matches!(ty, Ty::DeferredInvocation(call) if call.assignment_context))
@@ -4351,14 +5479,67 @@ impl ClassCatalog {
             standalone_arguments.as_slice()
         } else { args };
         let candidates = self
-            .lookup_order(owner)
-            .into_iter()
-            .filter(|candidate| candidate == owner || !self.is_interface(candidate))
+            .lookup_order_arc(owner)
+            .iter()
+            .copied()
+            .filter(|candidate| candidate.as_str() == owner || !self.is_interface(candidate.as_str()))
             .filter_map(|owner| self.best_static_method_on_owner(owner.as_str(), name, args))
             .collect::<Vec<_>>();
         select_best_method_candidate(self, candidates)
             .map(|candidate| self.instantiate(candidate.method, None, args))
             .or_else(|| self.unique_erased_method(owner, name, args, None, true))
+    }
+
+    fn constructor_accessible(&self, from: &str, ctor: &MethodRef, subclass: bool) -> bool {
+        let flags = ctor.access_flags;
+        if flags & crate::classfile::ACC_PUBLIC != 0 {
+            return true;
+        }
+        let same_package = from.rsplit_once('/').map(|(package, _)| package)
+            == ctor.owner.rsplit_once('/').map(|(package, _)| package);
+        if flags & crate::classfile::ACC_PRIVATE != 0 {
+            self.type_nest_host(from) == self.type_nest_host(&ctor.owner)
+        } else {
+            same_package || (flags & crate::classfile::ACC_PROTECTED != 0 && subclass)
+        }
+    }
+
+    pub(crate) fn resolve_constructor_for_type_from(
+        &self,
+        site: &Ty,
+        args: &[Ty],
+        from: &str,
+        subclass: bool,
+    ) -> Option<MethodRef> {
+        let owner = site.internal_name();
+        if !matches!(site, Ty::Applied(..) | Ty::Enclosed(..))
+            && self.all_class_type_parameters(&owner).is_empty()
+        {
+            self.ensure_loaded(&owner);
+            if self.local_class(&owner).is_none()
+                && let Some(methods) = self.methods_on_owner(&owner, "<init>")
+            {
+                let accessible = methods
+                    .into_iter()
+                    .filter(|method| {
+                        method.access_flags & (ACC_STATIC | crate::classfile::ACC_BRIDGE | ACC_SYNTHETIC) == 0
+                            && self.constructor_accessible(from, method, subclass)
+                    })
+                    .filter_map(|method| {
+                        method_match_score(self, &method, args).map(|score| MethodCandidate {
+                            method,
+                            score,
+                            reference_args: args.iter().map(functional_argument).collect(),
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                if let Some(best) = select_best_method_candidate(self, accessible) {
+                    return Some(best.method);
+                }
+            }
+            return self.resolve_constructor(&owner, args);
+        }
+        self.resolve_constructor_for_type(site, args)
     }
 
     pub(crate) fn resolve_constructor_for_type(&self, site: &Ty, args: &[Ty]) -> Option<MethodRef> {
@@ -4503,7 +5684,28 @@ impl ClassCatalog {
         }
         self.incorporate_invocation_bounds(&parameters, &constructor, args, &HashMap::new(), &mut bindings);
         let variables = parameters.iter().map(|parameter| parameter.id).collect::<Vec<_>>();
-        let bindings = resolve_inference_bindings(&bindings, &variables);
+        let mut bindings = resolve_inference_bindings(&bindings, &variables);
+        // Resolve unconstrained F-bounded class parameters (e.g. `SELF extends Foo<SELF>`)
+        // to `?` so standalone diamond creations like `new RecursiveComparisonAssert<>(...).foo()`
+        // do not fall back to raw types.
+        for parameter in &parameters {
+            if bindings.contains_key(&parameter.id) {
+                continue;
+            }
+            let mentions_self = |ty: &Ty| -> bool {
+                let mut found = false;
+                let _ = crate::ty::generic::map_variable_ids(ty, &mut |id| {
+                    if id == parameter.id {
+                        found = true;
+                    }
+                    id
+                });
+                found
+            };
+            if parameter.bounds.iter().any(mentions_self) {
+                bindings.insert(parameter.id, Ty::Wildcard(None));
+            }
+        }
         let result = crate::ty::generic::substitute(&result, &bindings);
         fn unresolved(ty: &Ty, variables: &[crate::ty::TypeVariableId], proper: &HashSet<crate::ty::TypeVariableId>) -> bool {
             match ty {
@@ -4665,27 +5867,106 @@ impl ClassCatalog {
         None
     }
 
+    pub(crate) fn lookup_method_declarations_arc(&self, owner: &str, name: &str) -> Arc<[MethodRef]> {
+        self.ensure_loaded(owner);
+        let (ptr, epoch) = self.cache_key();
+        let key = (Ustr::from(owner), Ustr::from(name), self.calling_package_key());
+        if let Some(hit) = CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr, epoch);
+            c.method_decls.get(&key).cloned()
+        }) {
+            return hit;
+        }
+        let owner_pkg = owner.rsplit_once('/').map(|(package, _)| package);
+        let methods = self
+            .methods_in_hierarchy(owner, name)
+            .into_iter()
+            .filter(|method| {
+                method.access_flags & crate::classfile::ACC_BRIDGE == 0
+                    && (method.owner == owner
+                        || (method.access_flags & ACC_PRIVATE == 0
+                            && !(method.access_flags & ACC_STATIC != 0 && method.is_interface)
+                            && (method.access_flags
+                                & (crate::classfile::ACC_PUBLIC | crate::classfile::ACC_PROTECTED)
+                                != 0
+                                || method.owner.rsplit_once('/').map(|(package, _)| package)
+                                    == owner_pkg)))
+            })
+            .collect::<Vec<_>>();
+        let deduped: Arc<[MethodRef]> = if methods.len() <= 1 {
+            Arc::from(methods)
+        } else {
+            let params_descs = methods
+                .iter()
+                .map(|m| m.descriptor.split_once(')').map(|(p, _)| p))
+                .collect::<Vec<_>>();
+            let mut out = Vec::with_capacity(methods.len());
+            for (i, method) in methods.iter().enumerate() {
+                let p_i = params_descs[i];
+                let hidden = methods.iter().enumerate().any(|(j, other)| {
+                    j != i
+                        && params_descs[j] == p_i
+                        && other.owner != method.owner
+                        && !(other.is_interface && !method.is_interface)
+                        && self.is_subtype(&other.owner, &method.owner)
+                });
+                if !hidden {
+                    out.push(method.clone());
+                }
+            }
+            Arc::from(out)
+        };
+        let (ptr2, epoch2) = self.cache_key();
+        CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr2, epoch2);
+            c.method_decls.insert(key, Arc::clone(&deduped));
+        });
+        deduped
+    }
+
     pub(crate) fn lookup_method_declarations(&self, owner: &str, name: &str) -> Vec<MethodRef> {
-        let methods = self.methods_in_hierarchy(owner, name).into_iter().filter(|method| {
-            method.access_flags & crate::classfile::ACC_BRIDGE == 0
-                && (method.owner == owner || (method.access_flags & ACC_PRIVATE == 0
-                && !(method.access_flags & ACC_STATIC != 0 && method.is_interface)
-                && (method.access_flags & (crate::classfile::ACC_PUBLIC | crate::classfile::ACC_PROTECTED) != 0
-                    || method.owner.rsplit_once('/').map(|(package, _)| package)
-                        == owner.rsplit_once('/').map(|(package, _)| package))))
-        }).collect::<Vec<_>>();
-        methods.iter().filter(|method| !methods.iter().any(|other| {
-            other.owner != method.owner && self.is_subtype(&other.owner, &method.owner)
-                // Interface declarations do not hide inherited class methods,
-                // including Object implementations such as equals(Object).
-                && !(other.is_interface && !method.is_interface)
-                && other.descriptor.split_once(')').map(|(parameters, _)| parameters)
-                    == method.descriptor.split_once(')').map(|(parameters, _)| parameters)
-        })).cloned().collect()
+        self.lookup_method_declarations_arc(owner, name).to_vec()
     }
 
     pub(crate) fn has_method_named(&self, owner: &str, name: &str) -> bool {
-        !self.lookup_method_declarations(owner, name).is_empty()
+        !self.lookup_method_declarations_arc(owner, name).is_empty()
+    }
+
+    pub(crate) fn resolve_lexical_static_field(&self, start_owner: &str, name: &str) -> Option<FieldRef> {
+        let mut current = start_owner.to_owned();
+        let mut seen = HashSet::new();
+        loop {
+            if !seen.insert(current.clone()) {
+                return None;
+            }
+            if let Some(field) = self.resolve_static_field(&current, name) {
+                return Some(field);
+            }
+            let Some(outer) = self.inner_class(&current).and_then(|info| info.outer_name) else {
+                return None;
+            };
+            current = outer;
+        }
+    }
+
+    pub(crate) fn qualified_this_receiver(&self, owner: &str, declaration: &str) -> Ty {
+        let mut current = self.symbolic_type(owner);
+        let mut seen = HashSet::new();
+        loop {
+            if !seen.insert(current.internal_name()) {
+                break;
+            }
+            if current.internal_name() == declaration {
+                return current;
+            }
+            let Some(outer) = self.enclosing_instance(&current.internal_name()) else {
+                break;
+            };
+            current = outer;
+        }
+        self.symbolic_type(declaration)
     }
 
     pub(crate) fn lexical_receiver(&self, owner: &str, declaration: &str) -> Ty {
@@ -4717,7 +5998,19 @@ impl ClassCatalog {
                 break;
             }
             if self.has_method_named(&current.internal_name(), name) {
-                return self.lookup_unqualified_method(&current, name, args).ok().flatten();
+                fn has_applied(ty: &Ty) -> bool {
+                    match ty {
+                        Ty::Applied(..) => true,
+                        Ty::Enclosed(outer, member) => has_applied(outer) || has_applied(member),
+                        _ => false,
+                    }
+                }
+                let receiver_ty = if !has_applied(&current) {
+                    self.symbolic_type(&current.internal_name())
+                } else {
+                    current
+                };
+                return self.lookup_unqualified_method(&receiver_ty, name, args).ok().flatten();
             }
             receiver = self.enclosing_instance(&current.internal_name());
         }
@@ -4769,10 +6062,10 @@ impl ClassCatalog {
     }
 
     pub fn methods_in_hierarchy(&self, owner: &str, name: &str) -> Vec<MethodRef> {
-        let order = self.lookup_order(owner);
+        let order = self.lookup_order_arc(owner);
         let state = self.inner.state.read().unwrap();
         let mut out = Vec::new();
-        for ancestor in order {
+        for ancestor in order.iter() {
             if let Some(by_name) = state.methods.get(ancestor.as_str())
                 && let Some(methods) = by_name.get(name)
             {
@@ -4782,14 +6075,36 @@ impl ClassCatalog {
         out
     }
 
-    pub(crate) fn methods_on_owner(&self, owner: &str, name: &str) -> Option<Vec<MethodRef>> {
+    pub(crate) fn methods_on_owner_arc(&self, owner: &str, name: &str) -> Option<Arc<[MethodRef]>> {
         self.ensure_loaded(owner);
-        let state = self.inner.state.read().unwrap();
-        state
-            .methods
-            .get(owner)
-            .and_then(|by_name| by_name.get(name))
-            .cloned()
+        let (ptr, epoch) = self.cache_key();
+        let key = (Ustr::from(owner), Ustr::from(name));
+        if let Some(hit) = CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr, epoch);
+            c.methods_on_owner.get(&key).cloned()
+        }) {
+            return hit;
+        }
+        let result = {
+            let state = self.inner.state.read().unwrap();
+            state
+                .methods
+                .get(owner)
+                .and_then(|by_name| by_name.get(name))
+                .map(|v| Arc::from(v.as_slice()))
+        };
+        let (ptr2, epoch2) = self.cache_key();
+        CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr2, epoch2);
+            c.methods_on_owner.insert(key, result.clone());
+        });
+        result
+    }
+
+    pub(crate) fn methods_on_owner(&self, owner: &str, name: &str) -> Option<Vec<MethodRef>> {
+        self.methods_on_owner_arc(owner, name).map(|v| v.to_vec())
     }
 
     fn unique_erased_method(
@@ -4883,13 +6198,32 @@ impl ClassCatalog {
         name: &str,
         args: &[Ty],
     ) -> Option<MethodCandidate> {
-        let declarations = self.methods_on_owner(owner, name)?.into_iter()
-            .filter(|method| method.access_flags & (ACC_STATIC | ACC_SYNTHETIC) == ACC_STATIC
-                && self.callable_from_package(method)).collect::<Vec<_>>();
-        let overloaded = declarations.len() > 1;
-        let candidates = declarations.into_iter()
+        let raw_methods = self.methods_on_owner_arc(owner, name)?;
+        let static_count = raw_methods
+            .iter()
+            .filter(|method| {
+                method.access_flags & (ACC_STATIC | ACC_SYNTHETIC) == ACC_STATIC
+                    && self.callable_from_package(method)
+            })
+            .count();
+        if static_count == 0 {
+            return None;
+        }
+        let overloaded = static_count > 1;
+        let owner_ty = Ty::class(owner);
+        let candidates = raw_methods
+            .iter()
+            .filter(|method| {
+                method.access_flags & (ACC_STATIC | ACC_SYNTHETIC) == ACC_STATIC
+                    && self.callable_from_package(method)
+                    && if method.is_varargs {
+                        args.len() >= method.params.len().saturating_sub(1)
+                    } else {
+                        args.len() == method.params.len()
+                    }
+            })
             .filter_map(|method| {
-                if overloaded && self.inferred_type_argument_error(&method, &Ty::class(owner), args).is_some() {
+                if overloaded && self.inferred_type_argument_error(method, &owner_ty, args).is_some() {
                     return None;
                 }
                 // Applicability uses the invocation's inferred parameter types.
@@ -4897,7 +6231,7 @@ impl ClassCatalog {
                 // original erased descriptor, as in the existing selection path.
                 let invocation = self.instantiate(method.clone(), None, args);
                 method_match_score(self, &invocation, args).map(|score| MethodCandidate {
-                    method,
+                    method: method.clone(),
                     score,
                     reference_args: args
                         .iter()
@@ -4909,13 +6243,22 @@ impl ClassCatalog {
         select_best_method_candidate(self, candidates)
     }
 
-    pub(crate) fn lookup_order(&self, owner: &str) -> Vec<Ustr> {
+    pub(crate) fn lookup_order_arc(&self, owner: &str) -> Arc<[Ustr]> {
         if owner == OBJECT_CLASS {
-            return vec![Ustr::from(OBJECT_CLASS)];
+            return Arc::from([Ustr::from(OBJECT_CLASS)]);
+        }
+        let (ptr, epoch) = self.cache_key();
+        let owner_u = Ustr::from(owner);
+        if let Some(hit) = CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr, epoch);
+            c.lookup_order.get(&owner_u).cloned()
+        }) {
+            return hit;
         }
         let mut order = Vec::new();
-        let mut seen = HashSet::new();
-        let mut queue = VecDeque::from([Ustr::from(owner)]);
+        let mut seen = UstrSet::default();
+        let mut queue = VecDeque::from([owner_u]);
 
         while let Some(current) = queue.pop_front() {
             if !seen.insert(current) {
@@ -4928,7 +6271,18 @@ impl ClassCatalog {
             }
         }
 
-        order
+        let result: Arc<[Ustr]> = Arc::from(order);
+        let (ptr2, epoch2) = self.cache_key();
+        CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr2, epoch2);
+            c.lookup_order.insert(owner_u, Arc::clone(&result));
+        });
+        result
+    }
+
+    pub(crate) fn lookup_order(&self, owner: &str) -> Vec<Ustr> {
+        self.lookup_order_arc(owner).to_vec()
     }
 
     pub(crate) fn direct_parents(&self, owner: &str) -> Vec<Ustr> {
@@ -5428,7 +6782,7 @@ fn varargs_method_score(
         });
     }
 
-    let Ty::Array(vararg_element) = method.params.last()?.erasure() else {
+    let Ty::Array(vararg_element) = method.params.last()? else {
         return None;
     };
     conversion_requires_boxing(
@@ -5878,12 +7232,33 @@ impl ClassCatalog {
         let left_upper = uppers(left, declared);
         let right_upper = uppers(right, declared);
         for (range, upper) in [(left, &right_upper), (right, &left_upper)] {
-            if let Some(lower) = lower(range)
-                && upper
-                    .iter()
-                    .any(|upper| !self.is_reference_assignable(lower, upper))
-            {
-                return true;
+            if let Some(lower) = lower(range) {
+                if exact(lower) {
+                    if upper
+                        .iter()
+                        .any(|upper| !self.is_reference_assignable(lower, upper))
+                    {
+                        return true;
+                    }
+                } else {
+                    let lower_uppers = uppers(lower, declared);
+                    if lower_uppers.iter().any(|lu| {
+                        upper.iter().any(|u| {
+                            !self.is_reference_assignable(lu, u)
+                                && !self.is_reference_assignable(u, lu)
+                                && {
+                                    let lf = self.class_access_flags(&lu.internal_name());
+                                    let uf = self.class_access_flags(&u.internal_name());
+                                    (lf & crate::classfile::ACC_INTERFACE == 0
+                                        && uf & crate::classfile::ACC_INTERFACE == 0)
+                                        || lf & crate::classfile::ACC_FINAL != 0
+                                        || uf & crate::classfile::ACC_FINAL != 0
+                                }
+                        })
+                    }) {
+                        return true;
+                    }
+                }
             }
         }
         left_upper.iter().any(|a| {
@@ -6209,6 +7584,30 @@ impl ClassCatalog {
                 };
                 bounds.iter().all(|bound| subtype(expected, bound))
             }
+            Ty::Applied(e_owner, e_args) => matches!(
+                actual,
+                Ty::Applied(a_owner, a_args)
+                    if a_owner == e_owner
+                        && a_args.len() == e_args.len()
+                        && e_args.iter().zip(a_args).all(|(e, a)| {
+                            self.type_argument_contains(e, a, infer)
+                                && self.type_argument_contains(a, e, infer)
+                        })
+            ),
+            Ty::Array(e_elem) => matches!(
+                actual,
+                Ty::Array(a_elem)
+                    if self.type_argument_contains(e_elem, a_elem, infer)
+                        && self.type_argument_contains(a_elem, e_elem, infer)
+            ),
+            Ty::Enclosed(e_outer, e_member) => matches!(
+                actual,
+                Ty::Enclosed(a_outer, a_member)
+                    if self.type_argument_contains(e_outer, a_outer, infer)
+                        && self.type_argument_contains(a_outer, e_outer, infer)
+                        && self.type_argument_contains(e_member, a_member, infer)
+                        && self.type_argument_contains(a_member, e_member, infer)
+            ),
             _ => false,
         }
     }
@@ -6375,7 +7774,7 @@ mod variable_identity_tests {
             owner: Ustr::from("p/M"), name: Ustr::from("m"), descriptor: Ustr::from(&descriptor),
             arguments: vec![Ty::Functional(Box::new(crate::ty::types::FunctionalShape {
                 arity: 1, void_compatible: false, value_compatible: true, structural: false,
-                primitive_result: None, result_types: None, result_constant_ints: None,
+                primitive_result: None, param_types: None, result_types: None, result_constant_ints: None,
             }))], pertinent_result: None, pertinent_parameters: vec![],
         };
         let source = crate::ty::TypeVariableId::method("p/M", "caller", "(Ljava/lang/Object;)V", 0, Ustr::from("X"));

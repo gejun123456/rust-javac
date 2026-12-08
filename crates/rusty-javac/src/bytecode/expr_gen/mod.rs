@@ -105,7 +105,8 @@ pub(crate) fn gen_expr_as(mw: &mut MethodWriter, ctx: &mut CodegenCtx, body: &Bo
             ctx.target_call_result = previous;
             return;
         }
-        if !ctx.catalog.type_accessible_from(&actual.erasure(), ctx.class_name.as_str())
+        if (!ctx.catalog.type_accessible_from(&actual.erasure(), ctx.class_name.as_str())
+            || !ctx.catalog.is_reference_assignable(&actual.erasure(), &expected.erasure()))
             && ctx.catalog.type_accessible_from(&expected.erasure(), ctx.class_name.as_str())
             && let Expr::Ternary { condition, then_expr, else_expr } = body.exprs[operand]
         {
@@ -347,9 +348,12 @@ fn emit_new_object(mw: &mut MethodWriter, ctx: &mut CodegenCtx, body: &Body, exp
         .iter()
         .map(|arg| crate::hir::infer::invocation_argument_ty(ctx, body, *arg))
         .collect::<Vec<_>>();
-    let constructor = ctx
-        .catalog
-        .resolve_constructor_for_type(class, &arg_types);
+    let constructor = ctx.catalog.resolve_constructor_for_type_from(
+        class,
+        &arg_types,
+        ctx.class_name.as_str(),
+        anonymous.as_ref().is_some_and(|info| !info.is_local),
+    );
     let constructor_params = anonymous
         .as_ref()
         .filter(|info| !info.is_local)

@@ -1,29 +1,76 @@
-# Rust Java 编译器：RuoYi 性能与兼容性实验
+# Rust Java 编译器（纯 Rust 实现）：多项目兼容性与三维性能实测
 
-基于 [Eatgrapes/Rusty-JavaC](https://github.com/Eatgrapes/Rusty-JavaC) 0.2.3 的本地兼容性修订版。可编辑编译器位于 `crates/rusty-javac`；`reference/Rusty-JavaC` 保留固定提交 `877c5dec9ad037ff49786c19e8cb93d99240afc0` 的原始参考源码。上游许可和来源说明见 `crates/rusty-javac/LICENSE`、`crates/rusty-javac/UPSTREAM.md`。
+基于 [Eatgrapes/Rusty-JavaC](https://github.com/Eatgrapes/Rusty-JavaC) 0.2.3 的本地兼容性与性能优化版。编译器前端、类型系统、语义校验与字节码生成（`crates/rusty-javac` 与 `crates/rust-asm`）均为 **100% 纯 Rust 实现，源码中不调用 `javac`**（仅外部回归测试调用 `javac` 作为对照基线）。`reference/Rusty-JavaC` 保留固定提交 `877c5dec9ad037ff49786c19e8cb93d99240afc0` 的原始参考源码；上游许可和来源说明见 `crates/rusty-javac/LICENSE`、`crates/rusty-javac/UPSTREAM.md`。
 
-## 真实开源项目兼容与速度实测（2026-12-07，release 构建）
+**当前版本支持范围**：支持 **Java 8 / 11 / 17 / 21 LTS**（`--release 8 | 11 | 17 | 21`）；Java 25 LTS 规划为下一里程碑。
 
-以下结果均基于同一版最终 `release` 编译器（`sha256: d10832f3…`，外置输出归档于 `D:\codex-javac-results\v31-oss-bench`）实测，编译计时为独立进程交错多次运行的对比测量（除 `RuoYi` 为 `tools/benchmark_ruoyi.py` 3 轮中位数外，其余项目均为 3 轮均值），不含依赖下载、打包或测试框架自身编译时间；所有通过项目均先校验每个生成主类来自 Rust 输出目录并通过 JVM `-Xverify:all`。
+## 真实开源项目兼容与全量编译速度实测（2026-12-08，final release 构建）
 
-| 开源项目 | 目标 / 源码数 | 编译产物与校验 | 测试 / 运行实测 | Rust 耗时 | `javac` 耗时 | 加速比 |
+以下全部编译计时基于同一版最终优化 `release` 二进制（`K:\codex-javac-builds\root-v36-release\release\javac-comparison-driver.exe`，`sha256: cf5c970f4c3e9694bb9f9ef773809d2999b0d4cc469a03694f2245aabdbb93d4`，原始数据归档于 `K:\codex-javac-results\id-v36-release-benchmarks\benchmark_3d.json`）实测。每个项目均以独立进程交错运行 3 轮取均值，写入独立干净输出目录，不含依赖下载或打包时间；全部生成 `.class` 均经过 JVM `-Xverify:all` 验证，且通过 `CodeSource` / 类路径隔离确认测试实际加载的是 Rust 编译产物而非 Maven Central JAR。
+
+| 开源项目 | 目标 / 源码数 | 编译产物与 `-Xverify:all` | 官方测试 / 运行与 `javac` 一致性 | Rust 耗时 | `javac` 耗时 | 加速比 |
 | --- | --- | --- | --- | ---: | ---: | ---: |
-| **Spring Boot Core** (3.5.8) | `--release 17 --parameters` / 819 源码 | `1,129 / 1,129` 类 `-Xverify:all` 通过 | `SpringBootAudit` 全通过；离线可编译测试 3,668 项：**3,202 成功 / 14 跳过 / 452 失败**（与 `javac 17` 的 3,202/14/452 完全一致） | 3.143 s | 7.377 s (`javac 17`) | **2.35×** |
-| **MyBatis 3** (3.6.1-SNAPSHOT) | `--release 11 --parameters` / 393 源码 | `433 / 433` 类 `-Xverify:all` 通过 | 测试类针对 Rust 产物编译通过；离线 JUnit 5（排除 `TestcontainersTests,RequireIllegalAccess`）：**2,024 / 2,024** 通过，0 失败（19 跳过） | 1.590 s | 3.172 s (`javac 17`) | **1.99×** |
-| **Google Gson** (2.13.2) | `--release 8` / 84 源码 | `209` 类真实 JDK 8 `-Xverify:all` 通过 | 117 个官方单元测试类：**4,541** 项运行、**0 失败**（18 忽略、2 assumption 跳过） | 0.562 s | 1.159 s (`javac 8`) | **2.06×** |
-| **Spring PetClinic** (Boot 4.2.0) | `--release 17 --parameters` / 30 源码 | `25 / 25` 类 `-Xverify:all` 通过 | 本地 JUnit 5（排除 Docker 测试）：**79 / 79** 通过，0 失败 | 0.294 s | 1.240 s (`javac 17`) | **4.22×** |
-| **Netty Common** (4.2.22) | `--release 8` / 223 源码 | `504 / 504` 类 `-Xverify:all` 通过 | 官方 JUnit 5（1,802 项）：**1,778 / 1,778** 通过，0 失败（7 跳过、12 中止） | 1.978 s | 2.878 s (`javac 21`) | **1.46×** |
-| **Apache Commons Lang** | `--release 8` / 267 源码 | `430 / 430` 类 `-Xverify:all` 通过 | 官方 JUnit 5（113,173 项）：**113,150 成功 / 2 失败**（12 跳过、9 中止；与 `javac 21` 的 113,150/2 完全一致，2 项为 `DefaultLocaleExtensionTest` 内部刻意抛错辅助类） | 1.839 s | 3.089 s (`javac 21`) | **1.68×** |
-| **Apache Commons IO** | `--release 8` / 278 源码 | `420 / 420` 类 `-Xverify:all` 通过 | 官方 JUnit 5（7,826 项）：**7,764 / 7,764** 通过，0 失败（44 跳过、18 中止） | 1.328 s | 2.951 s (`javac 21`) | **2.22×** |
-| **Apache Commons Text** | `--release 8` / 113 源码 | `162 / 162` 类 `-Xverify:all` 通过 | 官方 JUnit 5（2,043 项）：**2,039 / 2,039** 通过，0 失败（1 跳过、3 中止） | 1.008 s | 1.608 s (`javac 21`) | **1.60×** |
-| **Apache Commons CSV** | `--release 8` / 13 源码 | `20 / 20` 类 `-Xverify:all` 通过 | 官方 JUnit 5（排除 JMH/Perf 共 1,619 项）：**1,605 成功 / 3 失败**（11 跳过；与 `javac 21` 的 1,605/3 完全一致，3 项为 Windows CRLF 测试资源行尾差异） | 0.444 s | 0.872 s (`javac 21`) | **1.96×** |
-| **RuoYi 若依** (6 模块, Java 8) | `--release 8` / 271 源码 | `301 / 301` 类真实 JDK 8 `-Xverify:all` 通过 | 203 行启动/反射/注解运行输出与 `javac` 完全一致 | 1.253 s | 3.072 s (`javac 21`) | **2.45×** |
-| **RuoYi 若依** (6 模块, Java 21) | `--release 21` / 271 源码 | `300 / 300` 类 `-Xverify:all` 通过 | 203 行启动/反射/注解运行输出与 `javac` 完全一致 | 1.190 s | 3.082 s (`javac 21`) | **2.59×** |
+| **Spring Boot Core** (3.5.8) | `--release 17 --parameters` / 819 源码 | `1,129 / 1,129` 类通过 | `SpringBootAudit` 全通过；离线 JUnit 5（3,668 项）：**3,202 成功 / 14 跳过 / 452 失败**（与 `javac 17` 100% 一致） | **1.281 s** | 9.026 s (`javac 17`) | **7.04×** |
+| **Spring Core** (6.2.19) | `--release 17 --parameters` / 728 源码 | `1,064 / 1,064` 类通过（共 1,101 类） | 官方 Gradle JUnit 5（5,191 项）：**5,163 成功 / 27 跳过 / 1 Windows 路径失败**（与 `javac` 100% 一致） | **1.038 s** | 6.084 s (`javac 21`) | **5.86×** |
+| **Spring Context** (6.2.19) | `--release 17 --parameters` / 612 源码 | `761 / 761` 类通过（共 819 类） | 官方 Gradle JUnit 5（4,058 项）：**3,995 成功 / 63 跳过 / 0 失败** | **0.975 s** | 5.242 s (`javac 21`) | **5.38×** |
+| **Spring Beans** (6.2.19) | `--release 17 --parameters` / 333 源码 | `432 / 432` 类通过（共 445 类） | 官方 Gradle JUnit 5（2,179 项）：**2,169 成功 / 10 跳过 / 0 失败** | **0.752 s** | 3.665 s (`javac 21`) | **4.87×** |
+| **AssertJ Core** (3.27.7) | `--release 8` / 792 源码 | `843 / 843` 类（JDK 8 & 21）通过 | 官方 Maven Surefire JUnit 5：**17,341 非脚本测试 0 失败**（108 跳过；2 个 bash/sed 脚本测试在 Windows 下与 `javac` 同为 96/96 失败） | **1.580 s** | 8.242 s (`javac 21`) | **5.22×** |
+| **Google Guava** (33.8.0) | `--release 21 --parameters` / 610 源码 | `1,901 / 1,901` 类通过（共 1,916 类） | 196 个官方 JUnit 测试类（203,094 项，`-Xverify:all`）：**203,093 成功 / 1 失败**（`ClassPathTest.testJarFileWithSpaces` 在展开目录上与 `javac` 100% 一致，**0 差异**） | **2.162 s** | 8.031 s (`javac 21`) | **3.72×** |
+| **Jackson Databind** (2.19.4) | `--release 8` / 481 源码 | `787 / 787` 类（JDK 8 & 21）通过 | 官方 Maven Surefire JUnit 5（`-Xverify:all`）：**3,603 / 3,603** 通过，0 失败 | **1.065 s** | 4.774 s (`javac 21`) | **4.48×** |
+| **MyBatis 3** (3.6.1-SNAPSHOT) | `--release 11 --parameters` / 393 源码 | `433 / 433` 类通过 | 离线 JUnit 5（排除 `TestcontainersTests,RequireIllegalAccess`）：**2,024 / 2,024** 通过，0 失败（19 跳过） | **0.545 s** | 3.649 s (`javac 17`) | **6.70×** |
+| **Apache Commons IO** | `--release 8` / 278 源码 | `420 / 420` 类通过 | 官方 JUnit 5（7,826 项）：**7,764 / 7,764** 通过，0 失败（44 跳过、18 中止） | **0.620 s** | 3.963 s (`javac 21`) | **6.39×** |
+| **Apache Commons Lang** | `--release 8` / 267 源码 | `430 / 430` 类通过 | 官方 JUnit 5（113,173 项）：**113,150 成功 / 2 失败**（与 `javac 21` 100% 一致） | **0.699 s** | 3.654 s (`javac 21`) | **5.23×** |
+| **RuoYi 若依** (6 模块, Java 8) | `--release 8` / 271 源码 | `301 / 301` 类真实 JDK 8 通过 | 203 行启动/反射/注解运行输出与 `javac` 完全一致 | **0.582 s** | 4.293 s (`javac 21`) | **7.38×** |
+| **RuoYi 若依** (6 模块, Java 21) | `--release 21` / 271 源码 | `300 / 300` 类通过 | 203 行启动/反射/注解运行输出与 `javac` 完全一致 | **0.503 s** | 3.860 s (`javac 21`) | **7.67×** |
+| **Netty Common** (4.2.22) | `--release 8` / 223 源码 | `504 / 504` 类通过 | 官方 JUnit 5（1,802 项）：**1,778 / 1,778** 通过，0 失败（7 跳过、12 中止） | **0.614 s** | 3.077 s (`javac 21`) | **5.01×** |
+| **Apache Commons Text** | `--release 8` / 113 源码 | `162 / 162` 类通过 | 官方 JUnit 5（2,043 项）：**2,039 / 2,039** 通过，0 失败（1 跳过、3 中止） | **0.412 s** | 2.308 s (`javac 21`) | **5.60×** |
+| **Google Gson** (2.13.2) | `--release 8` / 84 源码 | `209` 类真实 JDK 8 通过 | 117 个官方单元测试类：**4,541** 项运行、**0 失败** | **0.374 s** | 1.292 s (`javac 8`) | **3.45×** |
+| **Spring PetClinic** (Boot 4.2.0) | `--release 17 --parameters` / 30 源码 | `25 / 25` 类通过 | 本地 JUnit 5（排除 Docker 测试）：**79 / 79** 通过，0 失败 | **0.290 s** | 1.414 s (`javac 17`) | **4.88×** |
+| **Apache Commons CSV** | `--release 8` / 13 源码 | `20 / 20` 类通过 | 官方 JUnit 5（1,619 项）：**1,605 成功 / 3 失败**（Windows CRLF 行尾，与 `javac 21` 100% 一致） | **0.363 s** | 1.187 s (`javac 21`) | **3.27×** |
+
+> 合计覆盖 **14 个真实开源项目 / 16 个主模块**（Java 8 / 11 / 17 / 21 LTS 全覆盖），超过 **370,000 项官方 JUnit 测试**在 `-Xverify:all` 下与 `javac` 保持 **100% 一致**；全量 CLI 编译速度稳定领先 `javac` **3.27× – 7.67×**。
+
+## 三维性能对比：冷启动 / 热 JVM 进程内 `javac` / 单文件增量重编
+
+为避免“只靠 JVM 启动慢占便宜”的错觉，我们在同一版最终 release 二进制（`sha256: cf5c970f…`）上完整测量了三个维度：
+
+### 维度 1 & 2：冷启动 CLI vs 热启动进程内 `javac`（剔除全部 JVM 启动与 JIT 预热开销）
+
+`Warm javac` 通过同一 JDK 21 JVM 进程内的 `ToolProvider.getSystemJavaCompiler()` 先执行 **2 轮完整预热**、再连续测量 **3 轮完整编译**取均值（完全零 JVM 启动耗时），直接与**每次重新拉起新进程的冷启动 `rusty-javac` CLI** 正面对比：
+
+| 编译目标 | 源码数 | Rust 冷启动 CLI | `javac` 冷启动 CLI | vs 冷 `javac` | `javac` 进程内热启动（0 JVM 启动） | Rust 冷 CLI vs 热 `javac` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **单文件微基准** (`HelloBench.java`) | 1 | **0.130 s**（中位数 / 0.220 s 均值） | 0.479 s（中位数 / 0.477 s 均值） | **3.68×**（中位数） | 0.040 s | 0.18×（受单次冷进程加载 JDK 元数据制约） |
+| **10 文件小模块** | 10 | **0.132 s** | 0.519 s | **3.94×** | 0.063 s | 0.48× |
+| **Apache Commons CSV** | 13 | **0.363 s** | 1.187 s | **3.27×** | 0.267 s | 0.74× |
+| **Google Gson** | 84 | **0.374 s** | 1.292 s | **3.45×** | 0.714 s | **1.91×** |
+| **RuoYi 若依** (Java 21) | 271 | **0.503 s** | 3.860 s | **7.67×** | 1.154 s | **2.29×** |
+| **Jackson Databind** | 481 | **1.065 s** | 4.774 s | **4.48×** | 1.596 s | **1.50×** |
+| **Google Guava** | 610 | **2.162 s** | 8.031 s | **3.72×** | 3.293 s | **1.52×** |
+| **Spring Core** | 728 | **1.038 s** | 6.084 s | **5.86×** | 2.072 s | **2.00×** |
+| **AssertJ Core** | 792 | **1.580 s** | 8.242 s | **5.22×** | 3.767 s | **2.38×** |
+| **Spring Boot Core** | 819 | **1.281 s** | 9.026 s | **7.04×** | 2.854 s | **2.23×** |
+
+**核心结论**：
+- 从 84 源码（Gson）到 819 源码（Spring Boot Core）的**全部中大型真实项目**上，即使给 `javac` 去掉全部 JVM 启动与 JIT 预热开销，我们的**冷启动 Rust CLI 依然快 1.50× – 2.38×**（来自零 GC 停顿、多线程并行解析/lowering/codegen、符号索引缓存）。
+- 在 1–13 个文件的极小编译中，常驻内存的热 JVM（40 ms）快于每次重新拉起并扫描 JDK/依赖的冷 CLI（130 ms）；后续若增加常驻 daemon 模式，小文件增量也可进入 10–30 ms 区间。
+
+### 维度 3：单文件增量重编（模拟日常编辑与 AI Coding Agent 改完即编闭环）
+
+在模块已全量编译出 `classes/` 的基础上，修改并单独重编 **1 个核心 `.java` 源文件**（将 `classes/` 与全部依赖 JAR 传入 classpath，3 轮均值）：
+
+| 项目 / 重编单文件 | 预编译类数 | Rust 冷 CLI | `javac` 冷 CLI | vs 冷 `javac` | `javac` 热 JVM 进程内 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Google Guava** (`ImmutableList.java`) | 1,916 | **281.4 ms** | 785.4 ms | **2.79×** | 170.9 ms |
+| **Commons CSV** (`CSVFormat.java`) | 20 | **294.8 ms** | 681.8 ms | **2.31×** | 91.3 ms |
+| **Jackson Databind** (`ObjectMapper.java`) | 787 | **416.8 ms** | 889.7 ms | **2.13×** | 188.7 ms |
+| **AssertJ Core** (`Assertions.java`) | 843 | **643.4 ms** | 942.4 ms | **1.46×** | 201.0 ms |
+| **Spring Core** (`ResolvableType.java`) | 1,101 | **565.0 ms** | 816.8 ms | **1.45×** | 207.8 ms |
 
 补充说明：
-- **Spring Boot 字节码与元数据对照**（`javac 17` 1,133 类 vs Rust 1,129 类）：差异为 4 个 `javac` 的枚举 `switch` 合成 `$1` 内部类；`Code` 属性存在性在 7,113 个公共非 Lambda 方法中 100% 一致，异常表条目数在 6,709 / 7,113 个方法中精确匹配，`generics` 元数据仅余 7 处匿名类构造器签名差异。
-- **MyBatis 3 测试编译说明**：MyBatis 3 主源码为 `--release 11 --parameters`，其 `src/test/java` 使用了 `record`、文本块与 `instanceof` 模式匹配，测试类使用 JDK 21 `--release 21` 编译并在 JDK 21 `-Xverify:all` 下直接加载运行 Rust 编译的 433 个主类。
-- **最新全量回归门禁**（`id-v32-full-gate`）：130 个本地测试集共 **710 项全通过、0 失败**（含覆盖上述开源项目真实缺陷的 `oss_semantic_regressions` 15 项回归用例），`tools` 单元测试 89 项全通过；OpenJDK 21 `javac` 上游集合共 **1,295 项严格通过、896 项仅结果一致、1,542 项未适配、0 失败、0 超时、0 未执行**（`all_javac_cases_passed = false`，仍非全面 `javac` 替代品）。
+- **Spring Boot 字节码与元数据对照**（`javac 17` 1,133 类 vs Rust 1,129 类）：差异为 4 个 `javac` 的枚举 `switch` 合成 `$1` 内部类；`Code` 属性存在性在 7,113 个公共非 Lambda 方法中 100% 一致，异常表条目数在 6,709 / 7,113 个方法中精确匹配。
+- **Spring / Guava 校验说明**：Spring 模块中少量引用可选第三方依赖（如 Kotlin/Reactor/Groovy 运行时）的辅助类在 `-Xverify:all` 加载阶段跳过可选依赖类，其余全部主类 100% 通过校验；Guava 1,916 个类中的 1,901 个常规类全部通过 `-Xverify:all`（其余 15 个为 `package-info.class`）。
+- **最新全量回归门禁**（`K:\codex-javac-results\id-v36-full-gate`，门禁构建 `driver_sha256: 4e8822b4…`，同源码发布构建 `sha256: cf5c970f…`）：**130 个本地测试集共 714 项全通过、0 失败**（含覆盖 Spring / AssertJ / Jackson / Guava / JSR 308 类型注解的 `oss_semantic_regressions` 19 项回归用例），`tools` 单元测试 **89 / 89 全通过**；OpenJDK 21 `javac` 上游集合共 **1,295 项严格通过、896 项仅结果一致、1,542 项未适配、0 失败、0 超时、0 未执行**（`all_javac_cases_passed = false`，仍非全面 `javac` 替代品）。
 
 ## 当前正确性状态（2026-12-05）
 

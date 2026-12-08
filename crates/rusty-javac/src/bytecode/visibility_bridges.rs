@@ -10,7 +10,12 @@ use std::collections::HashSet;
 // Reflection checks the declaring class of a Method. A public subclass of a
 // non-public class therefore needs forwarding bridges for inherited public
 // methods, even when their erased descriptors do not change (JDK-6342411).
-pub(super) fn emit(writer: &mut ClassFileWriter, decl: &TypeDecl, catalog: &ClassCatalog) {
+pub(super) fn emit(
+    writer: &mut ClassFileWriter,
+    decl: &TypeDecl,
+    catalog: &ClassCatalog,
+    existing: &mut HashSet<(String, String)>,
+) {
     if decl.kind == TypeDeclKind::Interface || decl.access_flags & ACC_PUBLIC == 0 {
         return;
     }
@@ -21,11 +26,9 @@ pub(super) fn emit(writer: &mut ClassFileWriter, decl: &TypeDecl, catalog: &Clas
     if catalog.class_access_flags(&parent) & ACC_PUBLIC != 0 {
         return;
     }
-    let mut existing = decl
-        .methods
-        .iter()
-        .map(|method| (method.name.to_string(), method.signature.descriptor()))
-        .collect::<HashSet<_>>();
+    for method in &decl.methods {
+        existing.insert((method.name.to_string(), method.signature.descriptor()));
+    }
     for ancestor in catalog.lookup_order(&parent) {
         if catalog.is_interface(ancestor.as_str()) {
             continue;

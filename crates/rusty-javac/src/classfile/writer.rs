@@ -802,10 +802,13 @@ fn write_annotation_attribute_data(info: &mut Vec<u8>, cp: &mut ConstantPoolBuil
                 info.extend_from_slice(&(annotations.len() as u16).to_be_bytes());
                 for value in annotations {
                     info.push(value.target);
-                    if value.target == 0x16 {
+                    if value.target == 0x16 || matches!(value.target, 0x00 | 0x01) {
                         info.push(value.parameter as u8);
                     } else if value.target == 0x10 {
                         info.extend_from_slice(&value.parameter.to_be_bytes());
+                    } else if matches!(value.target, 0x11 | 0x12) {
+                        info.push((value.parameter >> 8) as u8);
+                        info.push((value.parameter & 0xff) as u8);
                     }
                     info.push((value.array_depth + value.path.len()) as u8);
                     for (kind, argument) in &value.path {

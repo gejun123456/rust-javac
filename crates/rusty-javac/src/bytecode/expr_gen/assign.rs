@@ -96,7 +96,7 @@ fn prepare(
             }
             if let Some(field) = ctx
                 .catalog
-                .resolve_field(&Ty::Class(ctx.class_name), name.as_str())
+                .resolve_field(&ctx.catalog.symbolic_type(ctx.class_name.as_str()), name.as_str())
             {
                 (field, None)
             } else if let Some(field) = ctx

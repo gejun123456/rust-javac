@@ -150,13 +150,23 @@ fn poly_lambda_ty(env: &impl TypeEnvironment, body: &Body, expr: &Expr) -> Optio
             compute_reference_candidates(env, body, reference),
         )
     } else {
-        Ty::Functional(Box::new(lambda_shape(
-            env,
-            body,
-            params.len(),
-            params.iter().all(|param| param.explicit_ty),
-            lambda_body,
-        )))
+        Ty::Functional(Box::new({
+            let mut shape = lambda_shape(
+                env,
+                body,
+                params.len(),
+                params.iter().all(|param| param.explicit_ty),
+                lambda_body,
+            );
+            if !params.is_empty() && params.iter().all(|param| param.explicit_ty) {
+                shape.param_types = params
+                    .iter()
+                    .map(|param| param.ty.clone())
+                    .collect::<Option<Vec<_>>>()
+                    .map(Vec::into_boxed_slice);
+            }
+            shape
+        }))
     })
 }
 
@@ -325,6 +335,7 @@ fn conditional_argument_ty(env: &impl TypeEnvironment, body: &Body, mut expressi
             return Ty::Functional(Box::new(crate::ty::types::FunctionalShape {
                 arity: parameters.len(), void_compatible: true, value_compatible: result != Ty::Void,
                 structural: true, primitive_result: Some(result.is_primitive()),
+                param_types: None,
                 result_types: (result != Ty::Void).then(|| vec![result].into_boxed_slice()),
                 result_constant_ints: None,
             }));
@@ -944,6 +955,7 @@ fn lambda_shape_inner(
         value_compatible,
         structural: arity == 0 || explicit_parameters,
         primitive_result: results.first().map(Ty::is_primitive).filter(|kind| results.iter().all(|result| result.is_primitive() == *kind)),
+        param_types: None,
         result_types: has_results.then(|| results.into_boxed_slice()),
         result_constant_ints: has_const.then(|| constant_ints.into_boxed_slice()),
     }
@@ -989,7 +1001,7 @@ fn common_conditional_ty(
             Ty::Functional(shape) => Some((**shape).clone()),
             Ty::MethodReference(exact, is_void, Some(arity), primitive, _) => Some(crate::ty::types::FunctionalShape {
                 arity: *arity, void_compatible: true, value_compatible: *is_void != Some(true),
-                structural: *exact, primitive_result: *primitive, result_types: None,
+                structural: *exact, primitive_result: *primitive, param_types: None, result_types: None,
                 result_constant_ints: None,
             }),
             _ => None,
@@ -1016,6 +1028,7 @@ fn common_conditional_ty(
             value_compatible: a.value_compatible && b.value_compatible,
             structural: a.structural && b.structural,
             primitive_result: a.primitive_result.filter(|kind| Some(*kind) == b.primitive_result),
+            param_types: None,
             result_types,
             result_constant_ints,
         }));

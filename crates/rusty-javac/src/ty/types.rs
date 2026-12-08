@@ -9,6 +9,7 @@ pub struct FunctionalShape {
     pub value_compatible: bool,
     pub structural: bool,
     pub primitive_result: Option<bool>,
+    pub param_types: Option<Box<[Ty]>>,
     pub result_types: Option<Box<[Ty]>>,
     pub result_constant_ints: Option<Box<[Option<i32>]>>,
 }
@@ -237,6 +238,7 @@ impl Ty {
     pub fn erasure(&self) -> Ty {
         match self {
             Ty::Applied(name, _) => Ty::Class(*name),
+            Ty::Array(inner) => Ty::Array(Box::new(inner.erasure())),
             Ty::Enclosed(_, member) => member.erasure(),
             Ty::Conditional(standalone, _) => standalone.erasure(),
             Ty::DeferredInvocation(call) => call.standalone.erasure(),

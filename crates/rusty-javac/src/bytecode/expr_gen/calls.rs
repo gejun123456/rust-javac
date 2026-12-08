@@ -364,12 +364,22 @@ fn emit_spilled_method_call(
         reference
     };
     if !body.explicit_type_arguments.contains_key(&call)
-        && let Some(target) = body.expr_types.get(&call)
-        && let Some(result) = ctx.catalog.method_return_for_target_with_scope(
+        && let Some(target) = body.expr_types.get(&call).or_else(|| {
+            ctx.target_call_result
+                .as_ref()
+                .filter(|(b, id, _)| Some((*b, *id)) == ctx.active_call)
+                .map(|(_, _, ty)| ty)
+        })
+        && let Some((params, result)) = ctx.catalog.method_for_target_with_scope(
             &reference, &receiver_type, &actual, target, None, &body.declared_type_variables,
         )
     {
         reference.return_ty = result;
+        if reference.is_varargs
+            && let (Some(dst), Some(src)) = (reference.params.last_mut(), params.last())
+        {
+            *dst = src.clone();
+        }
     }
     if let Some(inferred) = body.inferred_invocations.get(&call)
         && inferred.owner == reference.owner && inferred.name == reference.name
@@ -925,8 +935,38 @@ pub(super) fn emit_call_args(
         && let Some(fixed_count) = method_ref.params.len().checked_sub(1)
         && args.len() >= fixed_count
         && should_expand_varargs(ctx, body, args, method_ref)
-        && let Ty::Array(element_ty) = method_ref.params[fixed_count].erasure()
+        && let Ty::Array(mut element_ty) = method_ref.params[fixed_count].erasure()
     {
+        if let Some((_, call_id)) = ctx.active_call
+            && !body.explicit_type_arguments.contains_key(&call_id)
+            && let Some(target_ty) = ctx
+                .target_call_result
+                .as_ref()
+                .filter(|(b, id, _)| Some((*b, *id)) == ctx.active_call)
+                .map(|(_, _, ty)| ty)
+                .or_else(|| body.expr_types.get(&call_id))
+        {
+            let receiver_ty = match &body.exprs[call_id] {
+                crate::hir::Expr::MethodCall { target: Some(target), .. } => {
+                    values::static_class_name(body, *target)
+                        .map(Ty::class)
+                        .unwrap_or_else(|| expr_ty(ctx, body, *target))
+                }
+                _ => ctx.catalog.symbolic_type(ctx.class_name.as_str()),
+            };
+            let actual = arg_types(ctx, body, args);
+            if let Some((params, _)) = ctx.catalog.method_for_target_with_scope(
+                method_ref,
+                &receiver_ty,
+                &actual,
+                target_ty,
+                None,
+                &body.declared_type_variables,
+            ) && let Some(Ty::Array(inferred_elem)) = params.get(fixed_count).map(Ty::erasure)
+            {
+                element_ty = inferred_elem;
+            }
+        }
         for (arg, param_ty) in args[..fixed_count]
             .iter()
             .zip(&method_ref.params[..fixed_count])

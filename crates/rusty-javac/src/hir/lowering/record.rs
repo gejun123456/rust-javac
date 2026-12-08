@@ -290,6 +290,7 @@ fn record_constructor(
             metadata_flags: parameter_flags,
             is_final: false,
             annotations: Vec::new(),
+            type_annotations: Vec::new(),
             name: component.name,
             ty: component.ty.clone(),
         })
@@ -329,6 +330,7 @@ fn record_constructor(
 
     Ok(MethodDecl {
         annotations: Vec::new(),
+        type_annotations: Vec::new(),
         annotation_default: None,
         id: HirId(1),
         name: Ustr::from("<init>"),
@@ -404,6 +406,7 @@ fn record_object_methods(existing: &[MethodDecl]) -> Vec<MethodDecl> {
     })
     .map(|(index, (name, params, result))| MethodDecl {
         annotations: Vec::new(),
+        type_annotations: Vec::new(),
         annotation_default: None,
         id: HirId((existing.len() + index + 1) as u32),
         name: Ustr::from(name),
@@ -415,6 +418,7 @@ fn record_object_methods(existing: &[MethodDecl]) -> Vec<MethodDecl> {
                 metadata_flags: 0,
                 is_final: false,
                 annotations: Vec::new(),
+                type_annotations: Vec::new(),
                 name: if name == "equals" && index == 0 { Ustr::from("o") } else { Ustr::from(&format!("arg{index}")) },
                 ty: ty.clone(),
             })
@@ -460,6 +464,7 @@ fn record_accessor(component: &RecordComponentDecl, id: u32) -> MethodDecl {
 
     MethodDecl {
         annotations: Vec::new(),
+        type_annotations: Vec::new(),
         annotation_default: None,
         id: HirId(id),
         name: component.name,

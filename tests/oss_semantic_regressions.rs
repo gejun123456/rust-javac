@@ -590,3 +590,287 @@ public class ClassHeaderShadowAndLubAndCastDiamond extends BaseVfs {
         &[8, 21],
     );
 }
+
+#[test]
+fn assertj_bytecode_field_cast_bridge_dedup_array_erasure_and_varargs_ternary() {
+    check_compile_and_run(
+        "AssertjBytecodeRegressions",
+        r#"
+import java.util.*;
+
+abstract class BaseHolder<T> {
+    protected T actual;
+    BaseHolder(T actual) { this.actual = actual; }
+}
+
+class StringHolder extends BaseHolder<String> {
+    StringHolder(String s) { super(s); }
+    int len() { return actual.length(); }
+}
+
+class PackageBase<SELF extends PackageBase<SELF>> {
+    @SuppressWarnings("unchecked")
+    public SELF self() { return (SELF) this; }
+}
+
+abstract class ArrayBase<SELF extends ArrayBase<SELF, E>, E> {
+    final E[] items;
+    ArrayBase(E[] items) { this.items = items; }
+    abstract SELF newArray(E[] items);
+    SELF copy() { return newArray(items); }
+}
+
+class ConcreteArray<E> extends ArrayBase<ConcreteArray<E>, E> {
+    ConcreteArray(E[] items) { super(items); }
+    @Override
+    ConcreteArray<E> newArray(E[] items) { return new ConcreteArray<>(items); }
+}
+
+public class AssertjBytecodeRegressions extends PackageBase<AssertjBytecodeRegressions> {
+    @Override
+    public AssertjBytecodeRegressions self() { return this; }
+
+    @SafeVarargs
+    static <T> T[] array(T... values) { return values; }
+
+    static Class<?>[] permitted(boolean present, Class<?>[] existing) {
+        return present ? existing : array();
+    }
+
+    public static void main(String[] args) {
+        StringHolder h = new StringHolder("assertj");
+        AssertjBytecodeRegressions p = new AssertjBytecodeRegressions().self();
+        ArrayBase<?, String> ab = new ConcreteArray<>(new String[] { "a", "b" });
+        ArrayBase<?, ?> copied = ab.copy();
+        Class<?>[] empty = permitted(false, new Class<?>[] { String.class });
+        System.out.println(
+            h.len() + ":" + (p != null) + ":" + copied.items.length + ":" + empty.getClass().getComponentType().getSimpleName() + ":" + empty.length
+        );
+    }
+}
+"#,
+        true,
+        true,
+        &[8, 21],
+    );
+}
+
+#[test]
+fn spring_null_array_local_and_implicit_lambda_ternary() {
+    check_compile_and_run(
+        "SpringBytecodeRegressions",
+        r#"
+import java.util.function.*;
+
+public class SpringBytecodeRegressions {
+    static String readMaybeNullArray(boolean flag) {
+        String[] arr = null;
+        if (flag) {
+            arr = new String[] { "ok" };
+        }
+        return arr != null ? arr[0] : "none";
+    }
+
+    static <T, R> R applyFn(T input, Function<T, R> fn) {
+        return fn.apply(input);
+    }
+
+    public static void main(String[] args) {
+        String r1 = readMaybeNullArray(true);
+        String r2 = readMaybeNullArray(false);
+        CharSequence r3 = applyFn(true, b -> b ? "yes" : new StringBuilder("no"));
+        System.out.println(r1 + ":" + r2 + ":" + r3);
+    }
+}
+"#,
+        true,
+        true,
+        &[8, 21],
+    );
+}
+
+#[test]
+fn guava_inference_inner_enclosing_diamond_and_nested_anon_captures() {
+    check_compile_and_run(
+        "GuavaInferenceRegressions",
+        r#"
+import java.lang.reflect.Type;
+import java.util.*;
+import java.util.Map.Entry;
+import java.util.function.*;
+
+public class GuavaInferenceRegressions<K extends Comparable<K>, V> {
+    interface Pred<T> extends Predicate<T> {
+        boolean apply(T t);
+        @Override default boolean test(T t) { return apply(t); }
+    }
+    interface Func<F, T> extends Function<F, T> {
+        @Override T apply(F f);
+    }
+
+    static <T> Pred<T> in(Collection<? extends T> c) { return c::contains; }
+    static <T> Pred<T> not(Pred<T> p) { return t -> !p.apply(t); }
+    static <T> Pred<T> equalTo(T target) { return t -> Objects.equals(t, target); }
+    static <T> Pred<T> instanceOf(Class<?> clazz) { return clazz::isInstance; }
+    static <A, B> Pred<A> compose(Pred<B> p, Func<A, ? extends B> f) {
+        return a -> p.apply(f.apply(a));
+    }
+    static <T> List<T> filter(Iterable<T> src, Pred<? super T> p) {
+        List<T> out = new ArrayList<>();
+        for (T t : src) if (p.apply(t)) out.add(t);
+        return out;
+    }
+
+    static class BaseTable<R, C, Val> {
+        class Row {
+            Val stored;
+            Val put(C c, Val v) { Val old = stored; stored = v; return old; }
+        }
+    }
+    static class TreeTable<R, C, Val> extends BaseTable<R, C, Val> {
+        class TreeRow extends Row {
+            @Override
+            Val put(C c, Val v) { return super.put(c, v); }
+        }
+    }
+
+    static class Builder<K0, V0> {
+        static class Cache<K1, V1> {
+            final Function<? super K1, V1> loader;
+            Cache(Builder<? super K1, ? super V1> b, Function<? super K1, V1> loader) {
+                this.loader = loader;
+            }
+        }
+        <K1 extends K0, V1 extends V0> Cache<K1, V1> build(Function<? super K1, V1> loader) {
+            return new Cache<>(this, loader);
+        }
+    }
+
+    class Sub {
+        class AsMap {
+            private boolean removeEntryIf(Pred<? super Entry<List<K>, V>> p) {
+                Entry<List<K>, V> entry = new AbstractMap.SimpleEntry<>(Collections.emptyList(), null);
+                return p.apply(entry);
+            }
+            boolean runKeySet(Collection<?> c) {
+                Set<List<K>> ks = new AbstractSet<List<K>>() {
+                    @Override public Iterator<List<K>> iterator() { return Collections.emptyIterator(); }
+                    @Override public int size() { return 0; }
+                    @Override public boolean retainAll(Collection<?> col) {
+                        return removeEntryIf(compose(not(in(col)), Entry::getKey));
+                    }
+                };
+                return ks.retainAll(c);
+            }
+        }
+    }
+
+    static String nestedAnonCapture(final String outerVal) {
+        return new Object() {
+            String go() {
+                return new Object() {
+                    String leaf() { return outerVal + "!"; }
+                }.leaf();
+            }
+        }.go();
+    }
+
+    public static void main(String[] args) {
+        GuavaInferenceRegressions<String, Integer> g = new GuavaInferenceRegressions<>();
+        boolean rem = g.new Sub().new AsMap().runKeySet(Collections.singletonList("x"));
+
+        TreeTable<String, String, Integer> tt = new TreeTable<>();
+        TreeTable<String, String, Integer>.TreeRow row = tt.new TreeRow();
+        row.put("k", 42);
+        Integer prev = row.put("k", 99);
+
+        Builder<Object, Object> b = new Builder<>();
+        Builder.Cache<String, Integer> cache = b.build((CharSequence cs) -> cs.length());
+
+        List<Type> bounds = Arrays.<Type>asList(Object.class, String.class);
+        List<Type> filteredBounds = filter(bounds, not(equalTo(Object.class)));
+        List<Object> objs = Arrays.<Object>asList("a", 1, "b");
+        List<Object> nonStrings = filter(objs, not(instanceOf(String.class)));
+
+        System.out.println(
+            rem + ":" + prev + ":" + cache.loader.apply("abc") + ":"
+                + filteredBounds.size() + ":" + nonStrings.size() + ":" + nestedAnonCapture("hi")
+        );
+    }
+}
+"#,
+        true,
+        true,
+        &[8, 21],
+    );
+}
+
+#[test]
+fn jsr308_type_param_bounds_varargs_and_qualified_param_annotations() {
+    check_compile_and_run(
+        "Jsr308TypeUseParity",
+        r#"
+import java.lang.annotation.*;
+import java.lang.reflect.*;
+import java.util.*;
+
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.TYPE_USE)
+@interface Nullable {}
+
+public class Jsr308TypeUseParity<E extends @Nullable Object, C extends @Nullable Comparable<C>> {
+    static <T extends @Nullable Object> @Nullable T genericBound(T value) {
+        return value;
+    }
+
+    static <T extends @Nullable Comparable<T>> T ifaceBound(T value) {
+        return value;
+    }
+
+    static void varargs(@Nullable Object @Nullable ... items) {}
+
+    static void qualified(java.util.@Nullable Optional<String> opt, java.util.Map.@Nullable Entry<String, @Nullable Integer> entry) {}
+
+    static String describe(AnnotatedType t) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(t.isAnnotationPresent(Nullable.class));
+        if (t instanceof AnnotatedArrayType) {
+            sb.append("[comp=").append(describe(((AnnotatedArrayType) t).getAnnotatedGenericComponentType())).append("]");
+        } else if (t instanceof AnnotatedParameterizedType) {
+            sb.append("<");
+            AnnotatedType[] args = ((AnnotatedParameterizedType) t).getAnnotatedActualTypeArguments();
+            for (int i = 0; i < args.length; i++) {
+                if (i > 0) sb.append(",");
+                sb.append(describe(args[i]));
+            }
+            sb.append(">");
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) throws Exception {
+        TypeVariable<?>[] ctps = Jsr308TypeUseParity.class.getTypeParameters();
+        System.out.println("classE=" + describe(ctps[0].getAnnotatedBounds()[0]));
+        System.out.println("classC=" + describe(ctps[1].getAnnotatedBounds()[0]));
+
+        Method m1 = Jsr308TypeUseParity.class.getDeclaredMethod("genericBound", Object.class);
+        System.out.println("m1Bound=" + describe(m1.getTypeParameters()[0].getAnnotatedBounds()[0]));
+        System.out.println("m1Ret=" + describe(m1.getAnnotatedReturnType()));
+
+        Method m2 = Jsr308TypeUseParity.class.getDeclaredMethod("ifaceBound", Comparable.class);
+        System.out.println("m2Bound=" + describe(m2.getTypeParameters()[0].getAnnotatedBounds()[0]));
+
+        Method m3 = Jsr308TypeUseParity.class.getDeclaredMethod("varargs", Object[].class);
+        System.out.println("m3Varargs=" + describe(m3.getAnnotatedParameterTypes()[0]));
+
+        Method m4 = Jsr308TypeUseParity.class.getDeclaredMethod("qualified", Optional.class, Map.Entry.class);
+        System.out.println("m4Opt=" + describe(m4.getAnnotatedParameterTypes()[0]));
+        System.out.println("m4Entry=" + describe(m4.getAnnotatedParameterTypes()[1]));
+    }
+}
+"#,
+        true,
+        true,
+        &[8, 21],
+    );
+}

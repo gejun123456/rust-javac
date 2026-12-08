@@ -46,6 +46,9 @@ struct ScopedType {
 }
 
 impl TypeResolver {
+    pub(super) fn has_static_imports(&self) -> bool {
+        !self.static_imports.is_empty()
+    }
     pub(super) fn member_type_flags(&self, member: &Ty) -> u16 {
         let owner = member.internal_name();
         self.catalog.inner_class(&owner).map_or_else(
@@ -254,6 +257,10 @@ impl TypeResolver {
             });
         }
         resolver
+    }
+
+    pub(super) fn declared_type_var_names(&self) -> Vec<Ustr> {
+        self.type_vars.keys().copied().collect()
     }
 
     pub(super) fn with_method_type_parameters(&self, params: &[crate::ty::TypeParam]) -> Self {

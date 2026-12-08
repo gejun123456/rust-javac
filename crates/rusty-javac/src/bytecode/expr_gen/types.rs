@@ -25,8 +25,9 @@ impl TypeEnvironment for CodegenCtx<'_> {
 
     fn field_ty(&self, name: ustr::Ustr) -> Option<Ty> {
         CodegenCtx::field_ty(self, name).or_else(|| {
+            let this_ty = self.this_ty();
             self.catalog
-                .resolve_field(&Ty::Class(self.class_name), name.as_str())
+                .resolve_field(&this_ty, name.as_str())
                 .map(|field| field.ty)
         })
     }

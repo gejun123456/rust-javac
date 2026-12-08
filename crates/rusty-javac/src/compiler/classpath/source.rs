@@ -102,42 +102,811 @@ pub(super) fn register_members_refs(
     // A superclass may expose a member type used by an earlier input's own
     // extends/implements clause. Complete that dependency graph before using
     // it to resolve field and method signatures, regardless of input order.
-    let names = sources.iter().flat_map(|source| type_names(&source.parse)).collect::<Vec<_>>();
-    for _ in 0..=names.len() {
-        let before = names.iter().map(|name| catalog.direct_parents(name)).collect::<Vec<_>>();
-        for source in sources {
-            if !source.parse.errors.is_empty() { continue; }
+    let parsed_headers: Vec<(&JavaSource, Option<String>, SourceImports)> = sources
+        .iter()
+        .filter(|source| source.parse.errors.is_empty())
+        .map(|source| {
             let root = JavaSyntaxNode::new_root(source.parse.green_node.clone());
             let package = package_name_from_root(&root);
             let imports = SourceImports::from_root(&root);
-            register_parent_nodes(catalog, &root, package.as_deref(), &imports, None);
+            (*source, package, imports)
+        })
+        .collect();
+    // Stage 1a: Register all source type headers (names, flags, interfaces,
+    // inner classes, type parameter names) in one write lock so parent and
+    // member signature resolution can see enclosing scopes and flags across
+    // all files regardless of input order.
+    let mut header_batch = crate::call_resolver::SourceHeaderBatch::default();
+    for (source, package, _) in &parsed_headers {
+        let root = JavaSyntaxNode::new_root(source.parse.green_node.clone());
+        if let Some(unit) = AstCompilationUnit::cast(root) {
+            for decl in unit.type_decls() {
+                collect_source_type_headers(
+                    &mut header_batch,
+                    decl.syntax(),
+                    package.as_deref(),
+                    None,
+                );
+            }
         }
-        if names.iter().zip(before).all(|(name, parents)| catalog.direct_parents(name) == parents) { break; }
     }
-    for source in sources {
-        if trace {
-            eprintln!("TRACE source members {}", source.label);
+    catalog.apply_source_header_batch(header_batch);
+
+    // Stage 1b: Complete the raw parent graph (fixpoint) before resolving
+    // generic class bounds, generic parent types, fields, and methods.
+    let max_passes = parsed_headers.len().max(1) + 1;
+    for _ in 0..max_passes {
+        let mut new_parents = Vec::new();
+        for (source, package, imports) in &parsed_headers {
+            let root = JavaSyntaxNode::new_root(source.parse.green_node.clone());
+            collect_parent_nodes(
+                catalog,
+                &root,
+                package.as_deref(),
+                imports,
+                None,
+                &mut new_parents,
+            );
         }
-        register_source_members(catalog, &lookup_catalog, errors, source);
+        if !catalog.insert_parents_bulk(new_parents) {
+            break;
+        }
+    }
+
+    // Stage 1c: Resolve class type parameter bounds, enclosing instances, and
+    // generic parent types in outer-before-inner order, then apply in one lock.
+    let mut sig_batch = crate::call_resolver::SourceTypeSigBatch::default();
+    for (source, package, imports) in &parsed_headers {
+        let root = JavaSyntaxNode::new_root(source.parse.green_node.clone());
+        if let Some(unit) = AstCompilationUnit::cast(root) {
+            for decl in unit.type_decls() {
+                collect_source_type_sigs(
+                    &mut sig_batch,
+                    &lookup_catalog,
+                    decl.syntax(),
+                    package.as_deref(),
+                    imports,
+                    None,
+                    false,
+                    None,
+                );
+            }
+        }
+    }
+    catalog.apply_source_type_sig_batch(sig_batch);
+
+    for source in sources {
+        if !source.parse.errors.is_empty() && !source.is_primary {
+            errors.push(format!("failed to parse classpath source {}", source.label));
+        }
+    }
+    if trace {
+        eprintln!("TRACE registering {} source files in parallel", parsed_headers.len());
+    }
+    // Stage 2: Resolve fields, methods, constructors, and record components in parallel.
+    let worker_count = std::thread::available_parallelism()
+        .map(usize::from)
+        .unwrap_or(4)
+        .min(16)
+        .max(1)
+        .min(parsed_headers.len().max(1));
+    let batches = if worker_count <= 1 || parsed_headers.len() < 8 {
+        parsed_headers
+            .iter()
+            .map(|(source, package, imports)| {
+                let root = JavaSyntaxNode::new_root(source.parse.green_node.clone());
+                let mut batch = crate::call_resolver::SourceMemberBatch::default();
+                if let Some(unit) = AstCompilationUnit::cast(root) {
+                    for decl in unit.type_decls() {
+                        collect_source_type_batch(
+                            &mut batch,
+                            &lookup_catalog,
+                            decl.syntax(),
+                            package.as_deref(),
+                            imports,
+                            None,
+                        );
+                    }
+                }
+                batch
+            })
+            .collect::<Vec<_>>()
+    } else {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Mutex;
+        let slots: Vec<Mutex<Option<crate::call_resolver::SourceMemberBatch>>> =
+            (0..parsed_headers.len()).map(|_| Mutex::new(None)).collect();
+        let next_idx = AtomicUsize::new(0);
+        std::thread::scope(|scope| {
+            for _ in 0..worker_count {
+                let next_idx = &next_idx;
+                let parsed_headers = &parsed_headers;
+                let slots = &slots;
+                let lookup_catalog = &lookup_catalog;
+                scope.spawn(move || loop {
+                    let idx = next_idx.fetch_add(1, Ordering::Relaxed);
+                    if idx >= parsed_headers.len() {
+                        break;
+                    }
+                    let (source, ref package, ref imports) = parsed_headers[idx];
+                    let root = JavaSyntaxNode::new_root(source.parse.green_node.clone());
+                    let mut batch = crate::call_resolver::SourceMemberBatch::default();
+                    if let Some(unit) = AstCompilationUnit::cast(root) {
+                        for decl in unit.type_decls() {
+                            collect_source_type_batch(
+                                &mut batch,
+                                lookup_catalog,
+                                decl.syntax(),
+                                package.as_deref(),
+                                imports,
+                                None,
+                            );
+                        }
+                    }
+                    *slots[idx].lock().unwrap() = Some(batch);
+                });
+            }
+        });
+        slots
+            .into_iter()
+            .map(|slot| slot.into_inner().unwrap().unwrap())
+            .collect::<Vec<_>>()
+    };
+    catalog.apply_source_member_batches(batches);
+}
+
+fn source_type_base_flags(node: &JavaSyntaxNode, enclosing: Option<&str>) -> u16 {
+    let mut base_flags = 0u16;
+    let mut prev = node.prev_sibling();
+    while let Some(sib) = prev {
+        if sib.kind() == JavaSyntaxKind::ModifierList {
+            base_flags |= source_access_flags(&sib);
+            prev = sib.prev_sibling();
+        } else {
+            break;
+        }
+    }
+    let interface_member = node
+        .parent()
+        .and_then(|parent| parent.parent())
+        .is_some_and(|parent| {
+            matches!(
+                parent.kind(),
+                JavaSyntaxKind::InterfaceDecl | JavaSyntaxKind::AnnotationDecl
+            )
+        });
+    if enclosing.is_some() && interface_member {
+        base_flags |= ACC_PUBLIC;
+    }
+    if enclosing.is_some() && (!matches!(node.kind(), JavaSyntaxKind::ClassDecl) || interface_member) {
+        base_flags |= ACC_STATIC;
+    }
+    base_flags
+}
+
+fn collect_source_type_headers(
+    batch: &mut crate::call_resolver::SourceHeaderBatch,
+    node: &JavaSyntaxNode,
+    package: Option<&str>,
+    enclosing: Option<&str>,
+) {
+    let Some(name) = first_ident_text(node) else {
+        return;
+    };
+    let owner = enclosing
+        .map(|outer| format!("{outer}${name}"))
+        .unwrap_or_else(|| internal_name(package, &name));
+    batch.internal_classes.push(owner.clone());
+    batch
+        .type_parameters
+        .push((owner.clone(), source_type_parameter_names(node)));
+    if matches!(
+        node.kind(),
+        JavaSyntaxKind::InterfaceDecl | JavaSyntaxKind::AnnotationDecl
+    ) {
+        batch.interfaces.push(owner.clone());
+    }
+    let base_flags = source_type_base_flags(node, enclosing);
+    let effective_flags = if node.kind() == JavaSyntaxKind::EnumDecl {
+        base_flags | ACC_FINAL | 0x4000
+    } else if node.kind() == JavaSyntaxKind::AnnotationDecl {
+        base_flags | ACC_ABSTRACT | 0x0200 | 0x2000
+    } else {
+        base_flags
+    };
+    if effective_flags != 0 {
+        batch.class_flags.push((owner.clone(), effective_flags));
+    }
+    if let Some(outer) = enclosing {
+        batch.inner_classes.push(crate::call_resolver::InnerClassMetadata {
+            name: owner.clone(),
+            outer_name: Some(outer.to_owned()),
+            inner_name: Some(name),
+            access_flags: effective_flags,
+        });
+    }
+    if let Some(body) = node.children().find(|child| {
+        matches!(
+            child.kind(),
+            JavaSyntaxKind::ClassBody | JavaSyntaxKind::EnumBody
+        )
+    }) {
+        for child in body.children().filter(|n| is_type_declaration(n.kind())) {
+            collect_source_type_headers(batch, &child, package, Some(&owner));
+        }
     }
 }
 
-fn register_parent_nodes(catalog: &mut ClassCatalog, node: &JavaSyntaxNode,
-    package: Option<&str>, imports: &SourceImports, enclosing: Option<&str>) {
+fn collect_parent_nodes(
+    catalog: &ClassCatalog,
+    node: &JavaSyntaxNode,
+    package: Option<&str>,
+    imports: &SourceImports,
+    enclosing: Option<&str>,
+    out: &mut Vec<(String, String)>,
+) {
     for child in node.children().filter(|child| is_type_declaration(child.kind())) {
         let Some(name) = first_ident_text(&child) else { continue; };
         let owner = enclosing.map(|outer| format!("{outer}${name}"))
             .unwrap_or_else(|| internal_name(package, &name));
-        let mut resolver = SourceTypeResolver { catalog: catalog.clone(), package, imports,
-            type_vars: source_type_params(&child), variables: SourceVariableEnvironment::default(), owner: owner.clone(), class_header: false };
+        let mut resolver = SourceTypeResolver {
+            catalog: catalog.clone(),
+            package,
+            imports,
+            type_vars: source_type_params(&child),
+            variables: SourceVariableEnvironment::default(),
+            owner: owner.clone(),
+            class_header: true,
+        };
         resolver.add_type_parameter_bounds(&child);
-        register_declared_parents(catalog, &owner, &child, &resolver);
-        for body in child.children().filter(|body| matches!(body.kind(), JavaSyntaxKind::ClassBody | JavaSyntaxKind::EnumBody)) {
-            register_parent_nodes(catalog, &body, package, imports, Some(&owner));
+        if child.kind() == JavaSyntaxKind::AnnotationDecl {
+            out.push((owner.clone(), "java/lang/annotation/Annotation".to_owned()));
+        } else if child.kind() == JavaSyntaxKind::EnumDecl {
+            out.push((owner.clone(), "java/lang/Enum".to_owned()));
+        }
+        for parent in declared_parent_types(&child, &resolver) {
+            out.push((owner.clone(), parent.internal_name()));
+        }
+        for body in child.children().filter(|body| {
+            matches!(
+                body.kind(),
+                JavaSyntaxKind::ClassBody | JavaSyntaxKind::EnumBody
+            )
+        }) {
+            collect_parent_nodes(catalog, &body, package, imports, Some(&owner), out);
         }
     }
 }
 
+fn collect_source_type_sigs(
+    batch: &mut crate::call_resolver::SourceTypeSigBatch,
+    lookup_catalog: &ClassCatalog,
+    node: &JavaSyntaxNode,
+    package: Option<&str>,
+    imports: &SourceImports,
+    enclosing: Option<&str>,
+    enclosing_is_interface: bool,
+    outer_env: Option<(&HashMap<String, Vec<Ty>>, &SourceVariableEnvironment)>,
+) {
+    let Some(name) = first_ident_text(node) else {
+        return;
+    };
+    let owner = enclosing
+        .map(|outer| format!("{outer}${name}"))
+        .unwrap_or_else(|| internal_name(package, &name));
+    let is_interface = matches!(
+        node.kind(),
+        JavaSyntaxKind::InterfaceDecl | JavaSyntaxKind::AnnotationDecl
+    );
+    let base_flags = source_type_base_flags(node, enclosing);
+    let inherits_enclosing = enclosing.is_some()
+        && base_flags & ACC_STATIC == 0
+        && node.kind() == JavaSyntaxKind::ClassDecl
+        && !enclosing_is_interface;
+    if inherits_enclosing && let Some(outer) = enclosing {
+        batch
+            .enclosing_instances
+            .push((owner.clone(), outer.to_owned()));
+    }
+    let mut type_vars = if inherits_enclosing {
+        outer_env.map(|(tv, _)| tv.clone()).unwrap_or_default()
+    } else {
+        HashMap::new()
+    };
+    type_vars.extend(source_type_params(node));
+    let variables = if inherits_enclosing {
+        outer_env.map(|(_, v)| v.clone()).unwrap_or_default()
+    } else {
+        SourceVariableEnvironment::default()
+    };
+    let mut resolver = SourceTypeResolver {
+        catalog: lookup_catalog.clone(),
+        package,
+        imports,
+        type_vars,
+        variables,
+        owner: owner.clone(),
+        class_header: false,
+    };
+    resolver.add_type_parameter_bounds(node);
+    let class_tps = source_type_parameter_names(node)
+        .into_iter()
+        .map(|name| crate::ty::TypeParam {
+            name,
+            id: name.into(),
+            bounds: resolver
+                .type_vars
+                .get(name.as_str())
+                .cloned()
+                .unwrap_or_default(),
+        })
+        .collect::<Vec<_>>();
+    batch.class_type_parameters.push((owner.clone(), class_tps));
+    if node.kind() == JavaSyntaxKind::AnnotationDecl {
+        batch
+            .parent_types
+            .push((owner.clone(), Ty::class("java/lang/annotation/Annotation")));
+    }
+    {
+        let mut header_resolver = resolver.clone();
+        header_resolver.class_header = true;
+        for parent in declared_parent_types(node, &header_resolver) {
+            batch.parent_types.push((owner.clone(), parent));
+        }
+    }
+    if node.kind() == JavaSyntaxKind::EnumDecl {
+        batch.parent_types.push((
+            owner.clone(),
+            Ty::Applied(Ustr::from("java/lang/Enum"), vec![Ty::class(&owner)]),
+        ));
+    }
+    if let Some(body) = node.children().find(|child| {
+        matches!(
+            child.kind(),
+            JavaSyntaxKind::ClassBody | JavaSyntaxKind::EnumBody
+        )
+    }) {
+        for child in body.children().filter(|n| is_type_declaration(n.kind())) {
+            collect_source_type_sigs(
+                batch,
+                lookup_catalog,
+                &child,
+                package,
+                imports,
+                Some(&owner),
+                is_interface,
+                Some((&resolver.type_vars, &resolver.variables)),
+            );
+        }
+    }
+}
+
+fn collect_source_type_batch(
+    batch: &mut crate::call_resolver::SourceMemberBatch,
+    lookup_catalog: &ClassCatalog,
+    node: &JavaSyntaxNode,
+    package: Option<&str>,
+    imports: &SourceImports,
+    enclosing: Option<&str>,
+) {
+    let Some(name) = first_ident_text(node) else {
+        return;
+    };
+    let owner = enclosing
+        .map(|outer| format!("{outer}${name}"))
+        .unwrap_or_else(|| internal_name(package, &name));
+    let is_interface = matches!(
+        node.kind(),
+        JavaSyntaxKind::InterfaceDecl | JavaSyntaxKind::AnnotationDecl
+    );
+    let base_flags = source_type_base_flags(node, enclosing);
+    let type_vars = source_type_params(node);
+    let mut resolver = SourceTypeResolver {
+        catalog: lookup_catalog.clone(),
+        package,
+        imports,
+        type_vars,
+        variables: SourceVariableEnvironment::default(),
+        owner: owner.clone(),
+        class_header: false,
+    };
+    resolver.add_type_parameter_bounds(node);
+    let record_components: Option<Vec<crate::call_resolver::RecordComponentMetadata>> =
+        (node.kind() == JavaSyntaxKind::RecordDecl).then(|| {
+            node.children()
+                .find(|child| child.kind() == JavaSyntaxKind::RecordComponentList)
+                .into_iter()
+                .flat_map(|list| list.children())
+                .filter(|component| component.kind() == JavaSyntaxKind::RecordComponent)
+                .filter_map(|component| {
+                    let name = component
+                        .children_with_tokens()
+                        .filter_map(|element| element.into_token())
+                        .find(|token| token.kind() == JavaSyntaxKind::Ident)?
+                        .text()
+                        .to_owned();
+                    let mut ty = resolver.resolve_type(
+                        &component
+                            .children()
+                            .find(|node| node.kind() == JavaSyntaxKind::Type)?,
+                    )?;
+                    if has_token(&component, JavaSyntaxKind::Ellipsis) {
+                        ty = Ty::Array(Box::new(ty));
+                    }
+                    Some(crate::call_resolver::RecordComponentMetadata {
+                        name,
+                        descriptor: ty.erasure().descriptor(),
+                        ty,
+                    })
+                })
+                .collect()
+        });
+    if record_components.is_some() {
+        batch
+            .record_components
+            .push((owner.clone(), record_components.clone()));
+    }
+    let methods_start = batch.methods.len();
+    if let Some(body) = node.children().find(|child| {
+        matches!(
+            child.kind(),
+            JavaSyntaxKind::ClassBody | JavaSyntaxKind::EnumBody
+        )
+    }) {
+        collect_member_nodes_batch(
+            batch,
+            lookup_catalog,
+            &owner,
+            &body,
+            package,
+            imports,
+            is_interface,
+            resolver.type_vars.clone(),
+            resolver.variables.clone(),
+        );
+        for child in body.children().filter(|n| is_type_declaration(n.kind())) {
+            collect_source_type_batch(
+                batch,
+                lookup_catalog,
+                &child,
+                package,
+                imports,
+                Some(&owner),
+            );
+        }
+        if node.kind() == JavaSyntaxKind::EnumDecl {
+            for constant in body
+                .descendants()
+                .filter(|n| n.kind() == JavaSyntaxKind::EnumConstant)
+            {
+                if let Some(name) = constant
+                    .children_with_tokens()
+                    .filter_map(|element| element.into_token())
+                    .find(|token| token.kind() == JavaSyntaxKind::Ident)
+                    .map(|token| token.text().to_string())
+                {
+                    batch.fields.push((
+                        owner.clone(),
+                        name,
+                        format!("L{owner};"),
+                        Ty::class(&owner),
+                        ACC_PUBLIC | ACC_STATIC | ACC_FINAL | crate::classfile::ACC_ENUM,
+                    ));
+                }
+            }
+            let values_sig = MethodSig::new(
+                Ustr::from("values"),
+                vec![],
+                Ty::Array(Box::new(Ty::class(&owner))),
+            );
+            let values_desc = values_sig.descriptor();
+            batch.methods.push((
+                owner.clone(),
+                values_sig,
+                ACC_PUBLIC | ACC_STATIC,
+                false,
+                values_desc,
+                None,
+                vec![],
+            ));
+            let valueof_sig = MethodSig::new(
+                Ustr::from("valueOf"),
+                vec![Ty::string()],
+                Ty::class(&owner),
+            );
+            let valueof_desc = valueof_sig.descriptor();
+            batch.methods.push((
+                owner.clone(),
+                valueof_sig,
+                ACC_PUBLIC | ACC_STATIC,
+                false,
+                valueof_desc,
+                None,
+                vec![],
+            ));
+        }
+    }
+    if let Some(components) = record_components {
+        let canonical = MethodSig::new(
+            Ustr::from("<init>"),
+            components
+                .iter()
+                .map(|component| component.ty.clone())
+                .collect(),
+            Ty::Void,
+        );
+        let descriptor = canonical.descriptor();
+        let has_canonical = batch.methods[methods_start..]
+            .iter()
+            .any(|(m_owner, sig, _, _, desc, _, _)| {
+                m_owner == &owner && sig.name == "<init>" && desc == &descriptor
+            });
+        if !has_canonical {
+            let compact = node
+                .children()
+                .find(|child| child.kind() == JavaSyntaxKind::ClassBody)
+                .and_then(|body| {
+                    body.children().find(|child| {
+                        child.kind() == JavaSyntaxKind::ConstructorDecl
+                            && !child
+                                .children()
+                                .any(|node| node.kind() == JavaSyntaxKind::FormalParamList)
+                    })
+                });
+            let visibility = compact
+                .as_ref()
+                .map(|constructor| {
+                    constructor
+                        .prev_sibling()
+                        .filter(|node| node.kind() == JavaSyntaxKind::ModifierList)
+                        .map(|node| source_access_flags(&node))
+                        .unwrap_or(0)
+                })
+                .unwrap_or(base_flags)
+                & (ACC_PUBLIC | ACC_PROTECTED | ACC_PRIVATE);
+            let variable_arity = node
+                .children()
+                .find(|child| child.kind() == JavaSyntaxKind::RecordComponentList)
+                .is_some_and(|list| has_token(&list, JavaSyntaxKind::Ellipsis));
+            let params_meta = components
+                .iter()
+                .map(|component| {
+                    (
+                        Some(Ustr::from(&component.name)),
+                        if compact.is_some() { 0x8000 } else { 0 },
+                    )
+                })
+                .collect();
+            batch.methods.push((
+                owner.clone(),
+                canonical,
+                visibility | if variable_arity { ACC_VARARGS } else { 0 },
+                false,
+                descriptor,
+                Some(params_meta),
+                vec![],
+            ));
+        }
+        for component in components {
+            batch.fields.push((
+                owner.clone(),
+                component.name.clone(),
+                component.descriptor.clone(),
+                component.ty.clone(),
+                ACC_PRIVATE | ACC_FINAL,
+            ));
+            let has_accessor = batch.methods[methods_start..]
+                .iter()
+                .any(|(m_owner, sig, _, _, _, _, _)| {
+                    m_owner == &owner && sig.name == component.name.as_str() && sig.params.is_empty()
+                });
+            if !has_accessor {
+                let acc_sig = MethodSig::new(Ustr::from(&component.name), vec![], component.ty);
+                let acc_desc = acc_sig.descriptor();
+                batch.methods.push((
+                    owner.clone(),
+                    acc_sig,
+                    ACC_PUBLIC,
+                    false,
+                    acc_desc,
+                    None,
+                    vec![],
+                ));
+            }
+        }
+    }
+}
+
+fn collect_member_nodes_batch(
+    batch: &mut crate::call_resolver::SourceMemberBatch,
+    lookup_catalog: &ClassCatalog,
+    owner: &str,
+    body: &JavaSyntaxNode,
+    package: Option<&str>,
+    imports: &SourceImports,
+    is_interface: bool,
+    type_vars: HashMap<String, Vec<Ty>>,
+    variables: SourceVariableEnvironment,
+) {
+    let resolver = SourceTypeResolver {
+        catalog: lookup_catalog.clone(),
+        package,
+        imports,
+        type_vars,
+        variables,
+        owner: owner.to_owned(),
+        class_header: false,
+    };
+    let mut pending_flags = 0;
+
+    for child in body.children() {
+        match child.kind() {
+            JavaSyntaxKind::ModifierList => pending_flags = source_access_flags(&child),
+            JavaSyntaxKind::FieldDecl => {
+                if let Some(field) = AstFieldDecl::cast(child) {
+                    let flags = if is_interface {
+                        pending_flags | ACC_PUBLIC | ACC_STATIC | ACC_FINAL
+                    } else {
+                        pending_flags
+                    };
+                    if let Some(ty) = field.ty().and_then(|ty| resolver.resolve_type(ty.syntax())) {
+                        for declarator in field
+                            .syntax()
+                            .children()
+                            .find(|node| node.kind() == JavaSyntaxKind::VarDeclaratorList)
+                            .into_iter()
+                            .flat_map(|list| {
+                                list.children()
+                                    .filter(|node| node.kind() == JavaSyntaxKind::VarDeclarator)
+                                    .collect::<Vec<_>>()
+                            })
+                        {
+                            if let Some(name) = first_ident_text(&declarator) {
+                                let mut field_ty = ty.clone();
+                                for _ in declarator
+                                    .children_with_tokens()
+                                    .filter_map(|element| element.into_token())
+                                    .take_while(|token| token.kind() != JavaSyntaxKind::Eq)
+                                    .filter(|token| token.kind() == JavaSyntaxKind::LBrack)
+                                {
+                                    field_ty = Ty::Array(Box::new(field_ty));
+                                }
+                                let desc = field_ty.erasure().descriptor();
+                                batch.fields.push((
+                                    owner.to_owned(),
+                                    name,
+                                    desc,
+                                    field_ty,
+                                    flags,
+                                ));
+                            }
+                        }
+                    }
+                }
+                pending_flags = 0;
+            }
+            JavaSyntaxKind::MethodDecl => {
+                if let Some(method) = AstMethodDecl::cast(child)
+                    && let Some(name) = method.name()
+                {
+                    let method_tps = source_type_params(method.syntax());
+                    let owned_resolver;
+                    let m_resolver = if method_tps.is_empty() {
+                        &resolver
+                    } else {
+                        let mut r = resolver.clone();
+                        r.type_vars.extend(method_tps);
+                        r.add_type_parameter_bounds(method.syntax());
+                        owned_resolver = r;
+                        &owned_resolver
+                    };
+                    let return_ty = method
+                        .return_type()
+                        .and_then(|ty| m_resolver.resolve_type(ty.syntax()))
+                        .unwrap_or(Ty::Void);
+                    if let Some(params) = source_method_params(method.syntax(), m_resolver) {
+                        let mut sig = MethodSig::new(Ustr::from(name.text()), params, return_ty);
+                        if !m_resolver.type_vars.is_empty() {
+                            sig.type_params = source_type_parameter_names(method.syntax())
+                                .into_iter()
+                                .map(|name| crate::ty::TypeParam {
+                                    name,
+                                    id: name.into(),
+                                    bounds: m_resolver
+                                        .type_vars
+                                        .get(name.as_str())
+                                        .cloned()
+                                        .unwrap_or_default(),
+                                })
+                                .collect();
+                        }
+                        let mut flags = pending_flags;
+                        if is_interface {
+                            if flags & ACC_PRIVATE == 0 {
+                                flags |= ACC_PUBLIC;
+                            }
+                            if method.body().is_none() && flags & (ACC_STATIC | ACC_PRIVATE) == 0 {
+                                flags |= ACC_ABSTRACT;
+                            }
+                        }
+                        if has_token(method.syntax(), JavaSyntaxKind::Ellipsis) {
+                            flags |= ACC_VARARGS;
+                        }
+                        let descriptor = sig.descriptor();
+                        let throws = source_method_throws(method.syntax(), m_resolver);
+                        batch.methods.push((
+                            owner.to_owned(),
+                            sig,
+                            flags,
+                            is_interface,
+                            descriptor,
+                            Some(source_parameter_metadata(method.syntax())),
+                            throws,
+                        ));
+                    }
+                }
+                pending_flags = 0;
+            }
+            JavaSyntaxKind::ConstructorDecl => {
+                let ctor_tps = source_type_params(&child);
+                let owned_resolver;
+                let ctor_resolver = if ctor_tps.is_empty() {
+                    &resolver
+                } else {
+                    let mut r = resolver.clone();
+                    r.type_vars.extend(ctor_tps);
+                    r.add_type_parameter_bounds(&child);
+                    owned_resolver = r;
+                    &owned_resolver
+                };
+                if let Some(params) = source_method_params(&child, ctor_resolver) {
+                    let mut sig = MethodSig::new(Ustr::from("<init>"), params, Ty::Void);
+                    sig.type_params = source_type_parameter_names(&child)
+                        .into_iter()
+                        .map(|name| {
+                            crate::ty::TypeParam::new(
+                                name,
+                                ctor_resolver
+                                    .type_vars
+                                    .get(name.as_str())
+                                    .cloned()
+                                    .unwrap_or_default(),
+                            )
+                        })
+                        .collect();
+                    let descriptor = sig.descriptor();
+                    let throws = source_method_throws(&child, ctor_resolver);
+                    let flags = if child
+                        .children()
+                        .filter(|node| node.kind() == JavaSyntaxKind::FormalParamList)
+                        .any(|list| has_token(&list, JavaSyntaxKind::Ellipsis))
+                    {
+                        pending_flags | ACC_VARARGS
+                    } else {
+                        pending_flags
+                    };
+                    batch.methods.push((
+                        owner.to_owned(),
+                        sig,
+                        flags,
+                        false,
+                        descriptor,
+                        Some(source_parameter_metadata(&child)),
+                        throws,
+                    ));
+                }
+                pending_flags = 0;
+            }
+            JavaSyntaxKind::ClassDecl
+            | JavaSyntaxKind::InterfaceDecl
+            | JavaSyntaxKind::EnumDecl
+            | JavaSyntaxKind::RecordDecl => pending_flags = 0,
+            _ => {}
+        }
+    }
+}
+
+#[allow(dead_code)]
 fn register_source_members(
     catalog: &mut ClassCatalog,
     lookup_catalog: &ClassCatalog,
@@ -483,15 +1252,23 @@ fn register_member_nodes(
                 pending_flags = 0;
             }
             JavaSyntaxKind::ConstructorDecl => {
-                let mut ctor_resolver = resolver.clone();
-                ctor_resolver.type_vars.extend(source_type_params(&child));
-                ctor_resolver.add_type_parameter_bounds(&child);
-                if let Some(params) = source_method_params(&child, &ctor_resolver) {
+                let ctor_tps = source_type_params(&child);
+                let owned_resolver;
+                let ctor_resolver = if ctor_tps.is_empty() {
+                    &resolver
+                } else {
+                    let mut r = resolver.clone();
+                    r.type_vars.extend(ctor_tps);
+                    r.add_type_parameter_bounds(&child);
+                    owned_resolver = r;
+                    &owned_resolver
+                };
+                if let Some(params) = source_method_params(&child, ctor_resolver) {
                     let mut sig = MethodSig::new(Ustr::from("<init>"), params, Ty::Void);
                     sig.type_params = source_type_parameter_names(&child).into_iter().map(|name|
                         crate::ty::TypeParam::new(name, ctor_resolver.type_vars.get(name.as_str()).cloned().unwrap_or_default())).collect();
                     let descriptor = sig.descriptor();
-                    let throws = source_method_throws(&child, &ctor_resolver);
+                    let throws = source_method_throws(&child, ctor_resolver);
                     let flags = if child
                         .children()
                         .filter(|node| node.kind() == JavaSyntaxKind::FormalParamList)
@@ -501,9 +1278,15 @@ fn register_member_nodes(
                     } else {
                         pending_flags
                     };
-                    catalog.insert_method_parameters(owner, "<init>", &descriptor, source_parameter_metadata(&child));
-                    catalog.insert_method(owner, sig, flags, false);
-                    catalog.insert_method_throws(owner, "<init>", &descriptor, throws);
+                    catalog.insert_source_method_full(
+                        owner,
+                        sig,
+                        flags,
+                        false,
+                        descriptor,
+                        source_parameter_metadata(&child),
+                        throws,
+                    );
                 }
                 pending_flags = 0;
             }
@@ -571,12 +1354,17 @@ fn register_source_method(
     let Some(name) = method.name() else {
         return;
     };
-    let mut method_resolver = resolver.clone();
-    method_resolver
-        .type_vars
-        .extend(source_type_params(method.syntax()));
-    method_resolver.add_type_parameter_bounds(method.syntax());
-    let resolver = &method_resolver;
+    let method_tps = source_type_params(method.syntax());
+    let owned_resolver;
+    let resolver = if method_tps.is_empty() {
+        resolver
+    } else {
+        let mut r = resolver.clone();
+        r.type_vars.extend(method_tps);
+        r.add_type_parameter_bounds(method.syntax());
+        owned_resolver = r;
+        &owned_resolver
+    };
     let return_ty = method
         .return_type()
         .and_then(|ty| resolver.resolve_type(ty.syntax()))
@@ -585,17 +1373,19 @@ fn register_source_method(
         return;
     };
     let mut sig = MethodSig::new(Ustr::from(name.text()), params, return_ty);
-    sig.type_params = source_type_parameter_names(method.syntax())
-        .into_iter()
-        .map(|name| crate::ty::TypeParam {
-            name, id: name.into(),
-            bounds: resolver
-                .type_vars
-                .get(name.as_str())
-                .cloned()
-                .unwrap_or_default(),
-        })
-        .collect();
+    if !resolver.type_vars.is_empty() {
+        sig.type_params = source_type_parameter_names(method.syntax())
+            .into_iter()
+            .map(|name| crate::ty::TypeParam {
+                name, id: name.into(),
+                bounds: resolver
+                    .type_vars
+                    .get(name.as_str())
+                    .cloned()
+                    .unwrap_or_default(),
+            })
+            .collect();
+    }
     let mut flags = access_flags;
     if is_interface {
         // Earlier sibling bodies use this metadata before the interface is
@@ -611,11 +1401,16 @@ fn register_source_method(
         flags |= ACC_VARARGS;
     }
     let descriptor = sig.descriptor();
-    let method_name = sig.name.to_string();
     let throws = source_method_throws(method.syntax(), resolver);
-    catalog.insert_method_parameters(owner, &method_name, &descriptor, source_parameter_metadata(method.syntax()));
-    catalog.insert_method(owner, sig, flags, is_interface);
-    catalog.insert_method_throws(owner, &method_name, &descriptor, throws);
+    catalog.insert_source_method_full(
+        owner,
+        sig,
+        flags,
+        is_interface,
+        descriptor,
+        source_parameter_metadata(method.syntax()),
+        throws,
+    );
 }
 
 fn register_declared_parents(
@@ -756,7 +1551,11 @@ impl SourceTypeResolver<'_> {
                 let args = arg_owner
                     .children()
                     .filter(|n| n.kind() == JavaSyntaxKind::TypeArgList)
-                    .flat_map(|list| list.children().collect::<Vec<_>>())
+                    .flat_map(|list| {
+                        list.children()
+                            .filter(|arg| arg.kind() != JavaSyntaxKind::Annotation)
+                            .collect::<Vec<_>>()
+                    })
                     .map(|arg| {
                         if arg.kind() == JavaSyntaxKind::WildcardType {
                             if has_token(&arg, JavaSyntaxKind::SuperKw) {
@@ -1078,10 +1877,28 @@ fn declared_parent_types(node: &JavaSyntaxNode, resolver: &SourceTypeResolver<'_
 }
 
 fn first_ident_text(node: &JavaSyntaxNode) -> Option<String> {
-    node.descendants_with_tokens()
-        .filter_map(|element| element.into_token())
-        .find(|token| token.kind() == JavaSyntaxKind::Ident)
-        .map(|token| token.text().to_string())
+    fn visit(node: &JavaSyntaxNode) -> Option<String> {
+        for child in node.children_with_tokens() {
+            match child {
+                rowan::NodeOrToken::Token(token) if token.kind() == JavaSyntaxKind::Ident => {
+                    return Some(token.text().to_string());
+                }
+                rowan::NodeOrToken::Node(sub)
+                    if !matches!(
+                        sub.kind(),
+                        JavaSyntaxKind::Annotation | JavaSyntaxKind::ModifierList
+                    ) =>
+                {
+                    if let Some(found) = visit(&sub) {
+                        return Some(found);
+                    }
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+    visit(node)
 }
 
 fn has_token(node: &JavaSyntaxNode, kind: JavaSyntaxKind) -> bool {

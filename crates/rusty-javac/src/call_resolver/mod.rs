@@ -3,7 +3,10 @@ mod platform;
 
 use crate::ty::Ty;
 pub use catalog::{ClassCatalog, ClassMetadataProvider, InnerClassMetadata, LoadedClassMetadata, RecordComponentMetadata};
-pub(crate) use catalog::{ConstructorPolyArgument, ConstructorInference};
+pub(crate) use catalog::{
+    ConstructorInference, ConstructorPolyArgument, SourceHeaderBatch, SourceMemberBatch,
+    SourceTypeSigBatch,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FieldRef {

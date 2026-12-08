@@ -192,7 +192,7 @@ pub fn bind(expected: &Ty, actual: &Ty, bindings: &mut HashMap<crate::ty::TypeVa
             if actual == expected || actual.is_same_variable(expected)
                 || matches!(
                     actual,
-                    Ty::Functional(_) | Ty::MethodReference(..) | Ty::Null
+                    Ty::Functional(_) | Ty::MethodReference(..) | Ty::Null | Ty::Wildcard(None)
                 )
             {
                 return;

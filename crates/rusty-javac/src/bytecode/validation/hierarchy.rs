@@ -192,7 +192,7 @@ fn validate_inherited_type_arguments(
     decl: &TypeDecl,
     catalog: &ClassCatalog,
 ) -> ValidateResult<()> {
-    validate_shared_type_arguments([decl.declared_ty()], catalog)
+    validate_shared_type_arguments([decl.declared_ty_in(catalog)], catalog)
 }
 
 fn validate_shared_type_arguments(
@@ -364,13 +364,13 @@ fn validate_abstract_implementations(
     {
         return Ok(());
     }
-    let owner_ty = decl.declared_ty();
+    let owner_ty = decl.declared_ty_in(catalog);
     // Package access can prevent a method from being inherited without
     // discharging an abstract superclass's implementation requirement. Follow
     // actual overrides so an unrelated same-named method in another package
     // does not turn such a subclass into a concrete class.
     for ancestor in ancestors {
-        for required in catalog.declared_methods(ancestor.as_str()) {
+        for required in catalog.declared_methods_arc(ancestor.as_str()).iter() {
             if required.is_interface || required.access_flags & ACC_ABSTRACT == 0
                 || is_method_inherited_by(catalog, owner, &required.owner, required.access_flags)
             { continue; }
@@ -382,18 +382,20 @@ fn validate_abstract_implementations(
                 current = parent.to_string();
             }
             if current != required.owner { continue; }
-            let mut parameter_names = catalog.method_type_param_names(&required);
-            let mut active = catalog.inherited_method_type(required, &owner_ty);
+            let mut parameter_names = catalog.method_type_param_names(required);
+            let mut active = catalog.inherited_method_type(required.clone(), &owner_ty);
             for descendant in chain.into_iter().rev() {
                 if active.access_flags & (ACC_PUBLIC | ACC_PROTECTED) == 0
                     && package_name(&descendant) != package_name(&active.owner)
                 { continue; }
-                for candidate in catalog.declared_methods(&descendant) {
-                    if candidate.name != active.name
-                        || candidate.access_flags & (ACC_STATIC | ACC_PRIVATE | ACC_BRIDGE | ACC_SYNTHETIC) != 0
+                let Some(candidates) = catalog.methods_on_owner_arc(&descendant, &active.name) else {
+                    continue;
+                };
+                for candidate in candidates.iter() {
+                    if candidate.access_flags & (ACC_STATIC | ACC_PRIVATE | ACC_BRIDGE | ACC_SYNTHETIC) != 0
                     { continue; }
-                    let names = catalog.method_type_param_names(&candidate);
-                    let candidate = catalog.inherited_method_type(candidate, &owner_ty);
+                    let names = catalog.method_type_param_names(candidate);
+                    let candidate = catalog.inherited_method_type(candidate.clone(), &owner_ty);
                     if is_subsignature(&candidate.params, &names, &active.params, &parameter_names, catalog, &owner_ty) {
                         active = candidate; parameter_names = names; break;
                     }
@@ -409,7 +411,8 @@ fn validate_abstract_implementations(
     }
     let mut groups: HashMap<(String, String), Vec<MethodRef>> = HashMap::new();
     for ancestor in ancestors {
-        for method in catalog.declared_methods(ancestor.as_str()) {
+        for method in catalog.declared_methods_arc(ancestor.as_str()).iter() {
+            let method = method.clone();
             if method.name.starts_with('<')
                 || method.access_flags & (ACC_STATIC | ACC_PRIVATE | ACC_BRIDGE | ACC_SYNTHETIC)
                     != 0
@@ -602,21 +605,21 @@ fn validate_overrides(
             let record_accessor = matches!(type_decl.kind, TypeDeclKind::Record)
                 && method.signature.params.is_empty()
                 && type_decl.record_components.iter().any(|component| component.name == method.name);
+            let owner_ty = type_decl.declared_ty_in(catalog);
             let overrides = !m_is_static && (record_accessor || ancestors.iter().map(|name| name.as_str())
                 .chain(std::iter::once("java/lang/Object"))
                 .filter(|ancestor| *ancestor != owner)
-                .any(|ancestor| catalog.declared_methods(ancestor).iter().any(|parent| {
-                    parent.name == method.name.as_str()
-                        && parent.access_flags & (ACC_STATIC | ACC_PRIVATE | ACC_BRIDGE | ACC_SYNTHETIC) == 0
+                .any(|ancestor| catalog.methods_on_owner_arc(ancestor, method.name.as_str()).is_some_and(|methods| methods.iter().any(|parent| {
+                    parent.access_flags & (ACC_STATIC | ACC_PRIVATE | ACC_BRIDGE | ACC_SYNTHETIC) == 0
                         && is_method_inherited_by(catalog, owner, ancestor, parent.access_flags)
                         && (!matches!(type_decl.kind, TypeDeclKind::Interface)
                             || ancestor != "java/lang/Object" || parent.access_flags & ACC_PUBLIC != 0)
                         && {
-                            let instantiated = catalog.inherited_method_type(parent.clone(), &type_decl.declared_ty());
+                            let instantiated = catalog.inherited_method_type(parent.clone(), &owner_ty);
                             is_subsignature(&method.signature.params, &type_params,
-                                &instantiated.params, &catalog.method_type_param_names(parent), catalog, &type_decl.declared_ty())
+                                &instantiated.params, &catalog.method_type_param_names(parent), catalog, &owner_ty)
                         }
-                })));
+                }))));
             if !overrides {
                 return Err(BytecodeError::at_line(
                     format!("method {} does not override or implement a method from a supertype", method.name),
@@ -628,9 +631,11 @@ fn validate_overrides(
             if ancestor.as_str() == owner {
                 continue;
             }
-            for parent_m in catalog.declared_methods(ancestor.as_str()) {
-                if parent_m.name != method.name.as_str()
-                    || parent_m.access_flags & ACC_PRIVATE != 0
+            let Some(parent_methods) = catalog.methods_on_owner_arc(ancestor.as_str(), method.name.as_str()) else {
+                continue;
+            };
+            for parent_m in parent_methods.iter() {
+                if parent_m.access_flags & ACC_PRIVATE != 0
                     || erased_params_desc(&parent_m.params) != param_desc
                     || (parent_m.access_flags & (ACC_PUBLIC | ACC_PROTECTED) == 0
                         && package_name(owner) != package_name(&parent_m.owner))
@@ -691,14 +696,15 @@ fn validate_overrides(
                     )
                     .with_code("B0106"));
                 }
+                let owner_ty = type_decl.declared_ty_in(catalog);
                 let mut parent_return = catalog.overriding_method_return(
                     &parent_m,
-                    &type_decl.declared_ty(),
+                    &owner_ty,
                     &method.signature.type_params,
                 );
                 if method.signature.type_params.is_empty()
                     && !catalog
-                        .function_type_parameters(&type_decl.declared_ty(), &parent_m)
+                        .function_type_parameters(&owner_ty, &parent_m)
                         .is_empty()
                 {
                     parent_return = parent_return.erasure();
@@ -720,7 +726,7 @@ fn validate_overrides(
                 }
                 let parent_throws = catalog.overriding_method_throws(
                     &parent_m,
-                    &type_decl.declared_ty(),
+                    &owner_ty,
                     &method.signature.type_params,
                 );
                 for thrown in &method.throws {
@@ -829,14 +835,22 @@ fn validate_overrides(
             })
             .map(|m| (m.name.to_string(), erased_params_desc(&m.signature.params)))
             .collect();
-        let owner_ty = type_decl.declared_ty();
+        let owner_ty = type_decl.declared_ty_in(catalog);
         let mut super_cur = catalog.super_class_of(owner).map(str::to_owned);
         let mut visited_supers = std::collections::HashSet::new();
         while let Some(sup) = super_cur {
             if !visited_supers.insert(sup.clone()) {
                 break;
             }
-            for class_m in catalog.declared_methods(&sup) {
+            let iface_ancestors: Vec<&str> = ancestors
+                .iter()
+                .map(|a| a.as_str())
+                .filter(|a| *a != owner && catalog.is_interface(a))
+                .collect();
+            if iface_ancestors.is_empty() {
+                break;
+            }
+            for class_m in catalog.declared_methods_arc(&sup).iter() {
                 if class_m.name.starts_with('<')
                     || class_m.access_flags
                         & (ACC_PRIVATE | ACC_STATIC | ACC_SYNTHETIC | ACC_BRIDGE)
@@ -852,34 +866,37 @@ fn validate_overrides(
                 if class_m.access_flags & ACC_ABSTRACT != 0 {
                     continue;
                 }
-                let class_inst = catalog.inherited_method_type(class_m.clone(), &owner_ty);
-                let class_throws =
-                    catalog.instantiated_method_throws(&class_m, Some(&owner_ty), &[]);
-                let class_tps = catalog.method_type_param_names(&class_m);
-                for anc in ancestors {
-                    if anc.as_str() == owner || !catalog.is_interface(anc.as_str()) {
+                let mut class_cached: Option<(MethodRef, Vec<Ty>, Vec<crate::ty::TypeVariableId>)> = None;
+                for &anc in &iface_ancestors {
+                    let Some(iface_methods) = catalog.methods_on_owner_arc(anc, &class_m.name) else {
                         continue;
-                    }
-                    for iface_m in catalog.declared_methods(anc.as_str()) {
-                        if iface_m.name != class_m.name
-                            || iface_m.access_flags & (ACC_PRIVATE | ACC_STATIC) != 0
+                    };
+                    for iface_m in iface_methods.iter() {
+                        if iface_m.access_flags & (ACC_PRIVATE | ACC_STATIC) != 0
                             || erased_params_desc(&iface_m.params) != p_desc
                         {
                             continue;
                         }
+                        let (class_inst, class_throws, class_tps) = class_cached.get_or_insert_with(|| {
+                            (
+                                catalog.inherited_method_type(class_m.clone(), &owner_ty),
+                                catalog.instantiated_method_throws(class_m, Some(&owner_ty), &[]),
+                                catalog.method_type_param_names(class_m),
+                            )
+                        });
                         let iface_inst = catalog.inherited_method_type(iface_m.clone(), &owner_ty);
-                        let iface_tps = catalog.method_type_param_names(&iface_m);
+                        let iface_tps = catalog.method_type_param_names(iface_m);
                         if !is_subsignature(
                             &class_inst.params,
-                            &class_tps,
+                            class_tps,
                             &iface_inst.params,
                             &iface_tps,
                          catalog, &owner_ty) {
                             continue;
                         }
                         let iface_throws =
-                            catalog.instantiated_method_throws(&iface_m, Some(&owner_ty), &[]);
-                        for thrown in &class_throws {
+                            catalog.instantiated_method_throws(iface_m, Some(&owner_ty), &[]);
+                        for thrown in class_throws.iter() {
                             if is_unchecked_exception(catalog, thrown) {
                                 continue;
                             }
@@ -1068,7 +1085,7 @@ fn validate_name_clashes(
         }
     }
 
-    let owner_ty = type_decl.declared_ty();
+    let owner_ty = type_decl.declared_ty_in(catalog);
     for method in &own_methods {
         if method.access_flags & ACC_PRIVATE != 0 {
             continue;
@@ -1085,9 +1102,11 @@ fn validate_name_clashes(
             if ancestor.as_str() == owner {
                 continue;
             }
-            for parent_m in catalog.declared_methods(ancestor.as_str()) {
-                if parent_m.name != method.name.as_str()
-                    || parent_m.access_flags & (ACC_PRIVATE | ACC_SYNTHETIC | ACC_BRIDGE) != 0
+            let Some(parent_methods) = catalog.methods_on_owner_arc(ancestor.as_str(), method.name.as_str()) else {
+                continue;
+            };
+            for parent_m in parent_methods.iter() {
+                if parent_m.access_flags & (ACC_PRIVATE | ACC_SYNTHETIC | ACC_BRIDGE) != 0
                     || erased_params_desc(&parent_m.params) != m_raw_desc
                 {
                     continue;
@@ -1186,22 +1205,27 @@ fn validate_specialized_inherited_methods(
     ancestors: &[ustr::Ustr],
     catalog: &ClassCatalog,
 ) -> ValidateResult<()> {
-    let receiver = decl.declared_ty();
+    let receiver = decl.declared_ty_in(catalog);
     let owner = decl.name.as_str();
     let mut groups: HashMap<(String, String), Vec<(MethodRef, MethodRef)>> = HashMap::new();
     for ancestor in ancestors.iter().filter(|a| a.as_str() != owner) {
-        for raw in catalog.declared_methods(ancestor.as_str()) {
+        let has_class_tps = catalog.has_all_class_type_parameters(ancestor.as_str());
+        for raw in catalog.declared_methods_arc(ancestor.as_str()).iter() {
             if raw.name.starts_with('<')
                 || raw.access_flags & (ACC_PRIVATE | ACC_STATIC | ACC_BRIDGE | ACC_SYNTHETIC) != 0
                 || !is_method_inherited_by(catalog, owner, &raw.owner, raw.access_flags)
             {
                 continue;
             }
-            let method = catalog.inherited_method_type(raw.clone(), &receiver);
+            let method = if has_class_tps {
+                catalog.inherited_method_type(raw.clone(), &receiver)
+            } else {
+                raw.clone()
+            };
             groups
                 .entry((method.name.clone(), erased_params_desc(&method.params)))
                 .or_default()
-                .push((raw, method));
+                .push((raw.clone(), method));
         }
     }
     for ((name, _), methods) in groups {
@@ -1354,6 +1378,12 @@ fn validate_interface_defaults(
     ancestors: &[ustr::Ustr],
     catalog: &ClassCatalog,
 ) -> ValidateResult<()> {
+    if !ancestors
+        .iter()
+        .any(|a| a.as_str() != owner && catalog.is_interface(a.as_str()))
+    {
+        return Ok(());
+    }
     let own_keys: std::collections::HashSet<(String, String)> = type_decl
         .methods
         .iter()
@@ -1369,7 +1399,8 @@ fn validate_interface_defaults(
             continue;
         }
         let is_iface = catalog.is_interface(ancestor.as_str());
-        for method in catalog.declared_methods(ancestor.as_str()) {
+        for method in catalog.declared_methods_arc(ancestor.as_str()).iter() {
+            let method = method.clone();
             if method.name.starts_with('<')
                 || method.access_flags & (ACC_STATIC | ACC_PRIVATE | ACC_SYNTHETIC | ACC_BRIDGE)
                     != 0

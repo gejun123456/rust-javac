@@ -337,6 +337,7 @@ impl BodyBuilder {
             let mut targets = {
                 let _query = infer::InvocationArgumentQuery::enter();
                 let mut targets = self.known_lambda_targets();
+                let known_end = targets.len();
                 if let Some(root) = root {
                     for stmt in &root.stmts {
                         self.collect_lambda_targets(
@@ -346,18 +347,39 @@ impl BodyBuilder {
                         );
                     }
                 }
+                let contextual_end = targets.len();
                 for (id, _) in self.body.exprs.iter() {
                     if !self.lambda_expression_owners.contains_key(&id) {
                         self.collect_expr_lambda_targets(id, &mut targets);
                     }
                 }
+                let mut standalone = targets.split_off(contextual_end);
+                let mut contextual = targets.split_off(known_end);
+                let contextual_proper: HashSet<ExprId> = contextual
+                    .iter()
+                    .filter(|(_, ty)| !self.contains_open_call_variable(ty))
+                    .map(|(id, _)| *id)
+                    .collect();
+                let standalone_proper: HashSet<ExprId> = standalone
+                    .iter()
+                    .filter(|(_, ty)| !self.contains_open_call_variable(ty))
+                    .map(|(id, _)| *id)
+                    .collect();
+                standalone.retain(|(id, _)| !contextual_proper.contains(id));
+                contextual.retain(|(id, ty)| {
+                    !self.contains_open_call_variable(ty) || !standalone_proper.contains(id)
+                });
+                targets.extend(contextual);
+                targets.extend(standalone);
                 dedup_lambda_targets(targets)
             };
             for (id, ty) in targets.drain(..) {
                 self.apply_lambda_target(id, ty);
             }
+            let unchecked_changed = self.record_unchecked_functional_calls();
             let imported_changed = self.resolve_pending_imported_static_calls();
-            if !imported_changed
+            if !unchecked_changed
+                && !imported_changed
                 && before.0 == self.lambda_targets_snapshot()
                 && before.1 == self.body.expr_types
                 && before.2 == self.diamond_sites_snapshot()
@@ -365,11 +387,345 @@ impl BodyBuilder {
                 break;
             }
         }
+        self.resolve_lambda_switch_enum_constants();
+    }
+
+    /// Persist erased return types for calls whose lambda/method-ref arguments
+    /// triggered an unchecked conversion (JLS §15.12.2.6), such as `Flux.defer(() -> (Flux) ...)`,
+    /// so later passes see the erased raw return type even after the lambda gets a target type.
+    fn record_unchecked_functional_calls(&mut self) -> bool {
+        let candidates: Vec<(ExprId, Option<ExprId>, Ustr, Vec<ExprId>)> = self
+            .body
+            .exprs
+            .iter()
+            .filter_map(|(id, expr)| match expr {
+                Expr::MethodCall {
+                    target,
+                    method,
+                    args,
+                } if !self.body.expr_types.contains_key(&id)
+                    && args.iter().any(|arg| {
+                        matches!(
+                            self.body.exprs[self.unwrap_parens(*arg)],
+                            Expr::Lambda { reference: None, .. }
+                        )
+                    }) =>
+                {
+                    Some((id, *target, *method, args.clone()))
+                }
+                _ => None,
+            })
+            .collect();
+        let mut changed = false;
+        for (id, target, method, args) in candidates {
+            let mut owners = Vec::new();
+            let mut cur = id;
+            while let Some(&owner) = self.lambda_expression_owners.get(&cur) {
+                owners.push(owner);
+                cur = owner;
+            }
+            owners.reverse();
+            let mut pushed = 0usize;
+            for owner in owners {
+                if let Expr::Lambda {
+                    params,
+                    captured_locals,
+                    ..
+                } = self.body.exprs[owner].clone()
+                {
+                    self.enter_scope();
+                    pushed += 1;
+                    for cap in &captured_locals {
+                        self.define_local(cap.source_name.unwrap_or(cap.name), cap.ty.clone());
+                    }
+                    for param in &params {
+                        if let Some(ty) = &param.ty {
+                            self.define_local(param.name, ty.clone());
+                        }
+                    }
+                }
+            }
+            let arg_types: Vec<Ty> = args
+                .iter()
+                .map(|arg| {
+                    let unwrapped = self.unwrap_parens(*arg);
+                    if let Expr::Lambda {
+                        params,
+                        body: lambda_body,
+                        reference: None,
+                        ..
+                    } = &self.body.exprs[unwrapped]
+                    {
+                        let mut shape = infer::lambda_shape(
+                            self,
+                            &self.body,
+                            params.len(),
+                            params.iter().all(|p| p.explicit_ty),
+                            lambda_body,
+                        );
+                        if !params.is_empty() && params.iter().all(|p| p.explicit_ty) {
+                            shape.param_types = params
+                                .iter()
+                                .map(|p| p.ty.clone())
+                                .collect::<Option<Vec<_>>>()
+                                .map(Vec::into_boxed_slice);
+                        }
+                        Ty::Functional(Box::new(shape))
+                    } else {
+                        self.invocation_arg_ty(*arg)
+                    }
+                })
+                .collect();
+            if let Some(reference) = self.resolve_call_ref(target, method, &arg_types)
+                && let Ty::Class(ret_owner) = &reference.return_ty
+                && !self
+                    .type_resolver
+                    .catalog
+                    .class_type_parameters(ret_owner.as_str())
+                    .is_empty()
+                && self
+                    .type_resolver
+                    .catalog
+                    .methods_on_owner(&reference.owner, &reference.name)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .find(|m| m.descriptor == reference.descriptor)
+                    .is_some_and(|raw| matches!(raw.return_ty, Ty::Applied(..)))
+            {
+                self.body.expr_types.insert(id, reference.return_ty);
+                changed = true;
+            }
+            for _ in 0..pushed {
+                self.exit_scope();
+            }
+        }
+        changed
+    }
+
+    /// Re-resolve enum constant labels inside `switch` statements/expressions nested
+    /// in lambdas once the lambda's parameter types have been inferred.
+    fn resolve_lambda_switch_enum_constants(&mut self) {
+        let lambda_ids: Vec<ExprId> = self
+            .body
+            .exprs
+            .iter()
+            .filter_map(|(id, expr)| match expr {
+                Expr::Lambda {
+                    reference: None, ..
+                } => Some(id),
+                _ => None,
+            })
+            .collect();
+        if lambda_ids.is_empty() {
+            return;
+        }
+        for id in lambda_ids {
+            let mut owners = Vec::new();
+            let mut cur = id;
+            while let Some(&owner) = self.lambda_expression_owners.get(&cur) {
+                owners.push(owner);
+                cur = owner;
+            }
+            owners.reverse();
+            owners.push(id);
+
+            let mut pushed = 0usize;
+            for owner in owners {
+                if let Expr::Lambda {
+                    params,
+                    captured_locals,
+                    ..
+                } = self.body.exprs[owner].clone()
+                {
+                    self.enter_scope();
+                    pushed += 1;
+                    for cap in &captured_locals {
+                        self.define_local(cap.source_name.unwrap_or(cap.name), cap.ty.clone());
+                    }
+                    for param in &params {
+                        if let Some(ty) = &param.ty {
+                            self.define_local(param.name, ty.clone());
+                        }
+                    }
+                }
+            }
+            let lambda_body = match self.body.exprs[id].clone() {
+                Expr::Lambda { body, .. } => body,
+                _ => continue,
+            };
+            match &lambda_body {
+                LambdaBody::Expr(expr) => self.resolve_enum_switches_in_expr(*expr),
+                LambdaBody::Block(block) => {
+                    for stmt in &block.stmts {
+                        self.resolve_enum_switches_in_stmt(*stmt);
+                    }
+                }
+            }
+            for _ in 0..pushed {
+                self.exit_scope();
+            }
+        }
+    }
+
+    fn resolve_enum_switch_cases(&mut self, selector: ExprId, cases: &[SwitchCase]) {
+        let selector_ty = self.expr_ty(selector);
+        let enum_owner = selector_ty.internal_name();
+        let is_enum = self.type_resolver.catalog.class_access_flags(&enum_owner)
+            & crate::classfile::ACC_ENUM
+            != 0
+            || self.type_resolver.catalog.super_class_of(&enum_owner) == Some("java/lang/Enum");
+        if !is_enum {
+            return;
+        }
+        self.body.expr_types.insert(selector, selector_ty);
+        let mut rewrites = Vec::new();
+        for case in cases {
+            if let SwitchCase::Case { pattern, .. } = case
+                && let Expr::Ident(const_name) = self.body.exprs[*pattern]
+                && self
+                    .type_resolver
+                    .catalog
+                    .resolve_static_field(&enum_owner, const_name.as_str())
+                    .is_some()
+            {
+                rewrites.push((*pattern, const_name));
+            }
+        }
+        for (pattern_id, const_name) in rewrites {
+            let target = self
+                .body
+                .exprs
+                .alloc(Expr::ClassName(Ustr::from(&enum_owner)));
+            self.body.exprs[pattern_id] = Expr::FieldAccess {
+                target,
+                field: const_name,
+            };
+        }
+    }
+
+    fn resolve_enum_switches_in_expr(&mut self, expr_id: ExprId) {
+        match self.body.exprs[expr_id].clone() {
+            Expr::Switch { selector, cases, .. } => {
+                self.resolve_enum_switches_in_expr(selector);
+                self.resolve_enum_switch_cases(selector, &cases);
+                for case in &cases {
+                    let (SwitchCase::Case { body, .. } | SwitchCase::Default { body, .. }) = case;
+                    for stmt in body {
+                        self.resolve_enum_switches_in_stmt(*stmt);
+                    }
+                }
+            }
+            Expr::Parens(inner) | Expr::Cast { expr: inner, .. } | Expr::Unary { operand: inner, .. } => {
+                self.resolve_enum_switches_in_expr(inner);
+            }
+            Expr::Binary { left, right, .. } | Expr::Assign { target: left, value: right, .. } => {
+                self.resolve_enum_switches_in_expr(left);
+                self.resolve_enum_switches_in_expr(right);
+            }
+            Expr::Ternary { condition, then_expr, else_expr } => {
+                self.resolve_enum_switches_in_expr(condition);
+                self.resolve_enum_switches_in_expr(then_expr);
+                self.resolve_enum_switches_in_expr(else_expr);
+            }
+            Expr::MethodCall { target, args, .. } => {
+                if let Some(target) = target {
+                    self.resolve_enum_switches_in_expr(target);
+                }
+                for arg in args {
+                    self.resolve_enum_switches_in_expr(arg);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn resolve_enum_switches_in_stmt(&mut self, stmt_id: StmtId) {
+        match self.body.stmts[stmt_id].clone() {
+            Stmt::Switch { selector, cases } => {
+                self.resolve_enum_switches_in_expr(selector);
+                self.resolve_enum_switch_cases(selector, &cases);
+                for case in &cases {
+                    let (SwitchCase::Case { body, .. } | SwitchCase::Default { body, .. }) = case;
+                    for stmt in body {
+                        self.resolve_enum_switches_in_stmt(*stmt);
+                    }
+                }
+            }
+            Stmt::Block(block) | Stmt::Synchronized(_, block) => {
+                self.enter_scope();
+                for stmt in &block.stmts {
+                    self.resolve_enum_switches_in_stmt(*stmt);
+                }
+                self.exit_scope();
+            }
+            Stmt::If { condition, then_branch, else_branch } => {
+                self.resolve_enum_switches_in_expr(condition);
+                self.resolve_enum_switches_in_stmt(then_branch);
+                if let Some(else_branch) = else_branch {
+                    self.resolve_enum_switches_in_stmt(else_branch);
+                }
+            }
+            Stmt::While { condition, body } | Stmt::Do { condition, body } => {
+                self.resolve_enum_switches_in_expr(condition);
+                self.resolve_enum_switches_in_stmt(body);
+            }
+            Stmt::For { init, condition, update, body } => {
+                self.enter_scope();
+                if let Some(s) = init { self.resolve_enum_switches_in_stmt(s); }
+                if let Some(c) = condition { self.resolve_enum_switches_in_expr(c); }
+                for u in update { self.resolve_enum_switches_in_expr(u); }
+                self.resolve_enum_switches_in_stmt(body);
+                self.exit_scope();
+            }
+            Stmt::ForEach { var_type, var_name, iterable, body } => {
+                self.resolve_enum_switches_in_expr(iterable);
+                self.enter_scope();
+                self.define_local(var_name, var_type);
+                self.resolve_enum_switches_in_stmt(body);
+                self.exit_scope();
+            }
+            Stmt::Labeled { body, .. } => self.resolve_enum_switches_in_stmt(body),
+            Stmt::Try(t) => {
+                self.enter_scope();
+                for r in &t.resources {
+                    if let Some(init) = r.initializer {
+                        self.resolve_enum_switches_in_expr(init);
+                    }
+                    self.define_local(r.name, r.ty.clone());
+                }
+                for s in &t.body.stmts { self.resolve_enum_switches_in_stmt(*s); }
+                self.exit_scope();
+                for c in &t.catches {
+                    self.enter_scope();
+                    self.define_local(c.var_name, c.exception_type.clone());
+                    for s in &c.body.stmts { self.resolve_enum_switches_in_stmt(*s); }
+                    self.exit_scope();
+                }
+                if let Some(fin) = &t.finally {
+                    self.enter_scope();
+                    for s in &fin.stmts { self.resolve_enum_switches_in_stmt(*s); }
+                    self.exit_scope();
+                }
+            }
+            Stmt::Return(Some(expr)) | Stmt::Expr(expr) | Stmt::Yield(expr) | Stmt::Throw(expr) => {
+                self.resolve_enum_switches_in_expr(expr);
+            }
+            Stmt::LocalVar(var) => {
+                if let Some(expr) = var.initializer {
+                    self.resolve_enum_switches_in_expr(expr);
+                }
+                self.define_local(var.name, var.ty.clone());
+            }
+            _ => {}
+        }
     }
 
     /// Re-try `import static` resolution for unqualified `MethodCall { target: None, .. }`
     /// after lambda parameters and poly calls acquire their inferred types.
     fn resolve_pending_imported_static_calls(&mut self) -> bool {
+        if !self.type_resolver.has_static_imports() {
+            return false;
+        }
         let pending = self
             .body
             .exprs
@@ -498,10 +854,12 @@ impl BodyBuilder {
 
     fn has_functional_expression(&self) -> bool {
         self.body.exprs.iter().any(|(id, expr)| {
-            matches!(expr, Expr::Lambda { .. } | Expr::MethodRef { .. })
+            matches!(expr, Expr::Lambda { .. } | Expr::MethodRef { .. } | Expr::Switch { .. })
                 || matches!(expr, Expr::NewObject { anonymous: Some(info), .. } if info.uses_diamond && !info.is_local)
-                || (matches!(expr, Expr::MethodCall { args, .. } if args.is_empty())
-                    && !self.body.explicit_type_arguments.contains_key(&id))
+                || matches!(expr, Expr::MethodCall { method, args, .. }
+                    if args.is_empty()
+                        && !self.body.explicit_type_arguments.contains_key(&id)
+                        && self.type_resolver.catalog.has_any_generic_method_named(*method))
         })
     }
 
@@ -519,12 +877,32 @@ impl BodyBuilder {
             let targets = {
                 let _query = infer::InvocationArgumentQuery::enter();
                 let mut targets = self.known_lambda_targets();
+                let known_end = targets.len();
                 self.push_lambda_target(expr_id, target_ty, &mut targets);
+                let contextual_end = targets.len();
                 for (id, _) in self.body.exprs.iter() {
                     if !self.lambda_expression_owners.contains_key(&id) {
                         self.collect_expr_lambda_targets(id, &mut targets);
                     }
                 }
+                let mut standalone = targets.split_off(contextual_end);
+                let mut contextual = targets.split_off(known_end);
+                let contextual_proper: HashSet<ExprId> = contextual
+                    .iter()
+                    .filter(|(_, ty)| !self.contains_open_call_variable(ty))
+                    .map(|(id, _)| *id)
+                    .collect();
+                let standalone_proper: HashSet<ExprId> = standalone
+                    .iter()
+                    .filter(|(_, ty)| !self.contains_open_call_variable(ty))
+                    .map(|(id, _)| *id)
+                    .collect();
+                standalone.retain(|(id, _)| !contextual_proper.contains(id));
+                contextual.retain(|(id, ty)| {
+                    !self.contains_open_call_variable(ty) || !standalone_proper.contains(id)
+                });
+                targets.extend(contextual);
+                targets.extend(standalone);
                 dedup_lambda_targets(targets)
             };
             for (id, ty) in targets {
@@ -556,11 +934,32 @@ impl BodyBuilder {
             .collect::<Vec<_>>();
         // A factory used as a receiver has no downstream target context.
         // Proper inputs may already anchor its variables. Pending functional
-        // and nested invocation inputs still need their shared constraints.
-        if !args.is_empty() && arguments.iter().any(|argument| {
-            self.contains_open_call_variable(argument)
-                || matches!(argument, Ty::Functional(_) | Ty::MethodReference(..) | Ty::DeferredInvocation(_))
-        }) { return; }
+        // and nested invocation inputs still need their shared constraints,
+        // unless the functional parameter's SAM return type does not mention
+        // an unconstrained variable (e.g. `Function2<..., Continuation<? super T>, ?>`).
+        let has_pending_non_func = !args.is_empty()
+            && args.iter().zip(&arguments).any(|(arg, argument)| {
+                let is_lambda = matches!(
+                    self.body.exprs[self.unwrap_parens(*arg)],
+                    Expr::Lambda { reference: None, .. }
+                );
+                if is_lambda {
+                    false
+                } else {
+                    self.contains_open_call_variable(argument)
+                        || matches!(argument, Ty::MethodReference(..) | Ty::DeferredInvocation(_))
+                }
+            });
+        if has_pending_non_func {
+            return;
+        }
+        let has_functional_arg = !args.is_empty()
+            && args.iter().any(|arg| {
+                matches!(
+                    self.body.exprs[self.unwrap_parens(*arg)],
+                    Expr::Lambda { reference: None, .. }
+                )
+            });
         // An implicit lambda parameter can still have a provisional Object
         // type here. Only postpone receivers depending on those parameters;
         // closed factories in the same lambda still need standalone defaults.
@@ -579,18 +978,95 @@ impl BodyBuilder {
         let receiver = target
             .map(|target| self.expr_ty(target))
             .unwrap_or_else(|| self.type_resolver.current_class_ty());
-        let defaults = self
+        let mut defaults = HashMap::new();
+        for parameter in self
             .type_resolver
             .catalog
             .function_type_parameters(&receiver, &reference)
-            .into_iter()
-            .filter(|parameter| !self.type_resolver.is_declared_type_variable(parameter.id))
-            .filter(|parameter| parameter.bounds.iter().all(|bound| *bound == Ty::object()))
-            .map(|parameter| (parameter.id, Ty::object()))
-            .collect::<HashMap<_, _>>();
+        {
+            if self.type_resolver.is_declared_type_variable(parameter.id) {
+                continue;
+            }
+            if has_functional_arg {
+                // Only default variables that cannot be constrained by any functional
+                // argument's return expression (e.g. SAM returns `?` or `void`).
+                let constrained_by_func = reference
+                    .argument_types(&self.type_resolver.catalog, &arguments)
+                    .iter()
+                    .zip(args.iter())
+                    .any(|(formal, arg)| {
+                        if !matches!(
+                            self.body.exprs[self.unwrap_parens(*arg)],
+                            Expr::Lambda { reference: None, .. }
+                        ) {
+                            return false;
+                        }
+                        let Some(sam) = self.type_resolver.catalog.functional_method_for_type(formal)
+                        else {
+                            return true;
+                        };
+                        let mut mentions = false;
+                        let _ = crate::ty::generic::map_variable_ids(&sam.return_ty, &mut |id| {
+                            if id == parameter.id {
+                                mentions = true;
+                            }
+                            id
+                        });
+                        if !mentions {
+                            let formal_bindings = self
+                                .type_resolver
+                                .catalog
+                                .type_bindings_for_member(formal, &sam.owner);
+                            for thrown in self.type_resolver.catalog.method_throws(
+                                &sam.owner,
+                                &sam.name,
+                                &sam.descriptor,
+                            ) {
+                                let substituted =
+                                    crate::ty::generic::substitute(&thrown, &formal_bindings);
+                                let _ = crate::ty::generic::map_variable_ids(&substituted, &mut |id| {
+                                    if id == parameter.id {
+                                        mentions = true;
+                                    }
+                                    id
+                                });
+                            }
+                        }
+                        mentions
+                    });
+                if constrained_by_func {
+                    continue;
+                }
+            }
+            if parameter.bounds.is_empty()
+                || parameter.bounds.iter().all(|bound| *bound == Ty::object())
+            {
+                defaults.insert(parameter.id, Ty::object());
+            } else {
+                let substituted: Vec<Ty> = parameter
+                    .bounds
+                    .iter()
+                    .map(|bound| crate::ty::generic::substitute(bound, &defaults))
+                    .collect();
+                if substituted
+                    .iter()
+                    .all(|bound| !self.contains_open_call_variable(bound))
+                {
+                    let default_ty = if substituted.len() == 1 {
+                        substituted.into_iter().next().unwrap()
+                    } else {
+                        Ty::Intersection(substituted)
+                    };
+                    defaults.insert(parameter.id, default_ty);
+                }
+            }
+        }
         if !defaults.is_empty() {
-            let ty = crate::ty::generic::substitute(&self.expr_ty(expr_id), &defaults);
-            self.body.expr_types.insert(expr_id, ty);
+            let original = self.expr_ty(expr_id);
+            let ty = crate::ty::generic::substitute(&original, &defaults);
+            if ty != original {
+                self.body.expr_types.insert(expr_id, ty);
+            }
         }
     }
 
@@ -608,8 +1084,7 @@ impl BodyBuilder {
             let receiver = target.map(|target| self.expr_ty(target))
                 .unwrap_or_else(|| self.type_resolver.current_class_ty());
             let original = self.expr_ty(expr_id);
-            if !self.contains_open_call_variable(&original) && self.contains_open_call_variable(&ty) { return; }
-            fn capture_context(builder: &BodyBuilder, target: &Ty, original: &Ty) -> Ty {
+            fn capture_context(builder: &BodyBuilder, target: &Ty, original: &Ty, relaxed: &mut bool) -> Ty {
                 match (target, original) {
                     (Ty::TypeVar(..), original)
                         if (original.is_capture() || matches!(original, Ty::Wildcard(None)))
@@ -617,14 +1092,25 @@ impl BodyBuilder {
                     {
                         original.clone()
                     }
+                    (Ty::TypeVar(..), Ty::Applied(..)) if builder.contains_open_call_variable(target) => {
+                        *relaxed = true;
+                        Ty::Wildcard(None)
+                    }
                     (Ty::Applied(owner, args), Ty::Applied(other, originals)) if owner == other && args.len() == originals.len() =>
-                        Ty::Applied(*owner, args.iter().zip(originals).map(|(arg, original)| capture_context(builder, arg, original)).collect()),
+                        Ty::Applied(*owner, args.iter().zip(originals).map(|(arg, original)| capture_context(builder, arg, original, relaxed)).collect()),
                     _ => target.clone(),
                 }
             }
-            let ty = capture_context(self, &ty, &original);
+            let mut relaxed = false;
+            let ty = capture_context(self, &ty, &original, &mut relaxed);
+            if !self.contains_open_call_variable(&original)
+                && (relaxed || self.contains_open_call_variable(&ty))
+            {
+                return;
+            }
             if let Some(result) = self.type_resolver.catalog.method_return_for_target_with_scope(
                 &reference, &receiver, &[], &ty, Some(&original), &self.body.declared_type_variables)
+                && (!relaxed || !self.contains_open_call_variable(&result))
             {
                 self.body.expr_types.insert(expr_id, result);
             }
@@ -667,16 +1153,25 @@ impl BodyBuilder {
     }
 
     fn diamond_target_site(&self, class_name: &str, ty: &Ty) -> Option<Ty> {
-        match ty {
-            Ty::Applied(owner, arguments)
-                if owner.as_str() == class_name
-                    && !arguments.iter().any(|argument| matches!(argument, Ty::Wildcard(_) | Ty::WildcardSuper(_))) =>
-            {
-                Some(ty.clone())
+        let unwrap_wildcard = |arg: &Ty| -> Option<Ty> {
+            match arg {
+                Ty::Wildcard(None) => None,
+                Ty::Wildcard(Some(bound)) | Ty::WildcardSuper(bound) => Some((**bound).clone()),
+                other => Some(other.clone()),
             }
-            Ty::Applied(owner, arguments)
-                if !arguments.iter().any(|argument| matches!(argument, Ty::Wildcard(_) | Ty::WildcardSuper(_))) =>
-            {
+        };
+        match ty {
+            Ty::Applied(owner, arguments) if owner.as_str() == class_name => {
+                let inferred = arguments
+                    .iter()
+                    .map(|arg| {
+                        unwrap_wildcard(arg)
+                            .filter(|ty| !self.contains_open_call_variable(ty))
+                    })
+                    .collect::<Option<Vec<_>>>()?;
+                Some(Ty::Applied(*owner, inferred))
+            }
+            Ty::Applied(owner, _) => {
                 let class_params = self.type_resolver.catalog.class_type_parameters(class_name);
                 if class_params.is_empty() {
                     None
@@ -694,10 +1189,10 @@ impl BodyBuilder {
                             let inferred = class_params
                                 .iter()
                                 .map(|parameter| {
-                                    bindings.get(&parameter.id).filter(|arg| {
-                                        !matches!(arg, Ty::Wildcard(_) | Ty::WildcardSuper(_))
-                                            && !self.contains_open_call_variable(arg)
-                                    }).cloned()
+                                    bindings
+                                        .get(&parameter.id)
+                                        .and_then(unwrap_wildcard)
+                                        .filter(|arg| !self.contains_open_call_variable(arg))
                                 })
                                 .collect::<Option<Vec<_>>>()?;
                             Some(Ty::Applied(Ustr::from(class_name), inferred))
@@ -711,15 +1206,33 @@ impl BodyBuilder {
     fn apply_lambda_target(&mut self, expr_id: ExprId, ty: Ty) {
         if self.apply_anonymous_diamond_target(expr_id, &ty) { return; }
         if self.diamond_creations.contains(&expr_id)
-            && let Expr::NewObject { class, .. } = &self.body.exprs[expr_id]
+            && let Expr::NewObject { class, args, .. } = &self.body.exprs[expr_id]
         {
             let class_name = class.internal_name();
+            let args = args.clone();
             let target_site = self.diamond_target_site(&class_name, &ty);
-            if let Some(site) = target_site
-                && let Expr::NewObject { class, .. } = &mut self.body.exprs[expr_id]
-            {
-                *class = site;
-                return;
+            let target_has_wildcard = matches!(
+                &ty,
+                Ty::Applied(_, ty_args)
+                    if ty_args.iter().any(|a| matches!(a, Ty::Wildcard(_) | Ty::WildcardSuper(_)))
+            );
+            if let Some(site) = target_site {
+                let compatible = !target_has_wildcard || args.is_empty() || {
+                    let arg_types = args
+                        .iter()
+                        .map(|arg| self.invocation_arg_ty(*arg))
+                        .collect::<Vec<_>>();
+                    self.type_resolver
+                        .catalog
+                        .resolve_constructor_for_type(&site, &arg_types)
+                        .is_some()
+                };
+                if compatible
+                    && let Expr::NewObject { class, .. } = &mut self.body.exprs[expr_id]
+                {
+                    *class = site;
+                    return;
+                }
             }
         }
         if matches!(&self.body.exprs[expr_id], Expr::MethodCall { .. }) {
@@ -810,7 +1323,16 @@ impl BodyBuilder {
         if let Some(sam_params) = &param_types {
             let already_adapted = matches!(&self.body.exprs[expr_id],Expr::Lambda { params,target_ty:Some(_),reference:Some(_),.. }
                 if params.len()==sam_params.len() && params.iter().zip(sam_params).all(|(p,t)| p.ty.as_ref()==Some(t)));
-            if !already_adapted {
+            let constructor_still_raw = matches!(
+                &self.body.exprs[expr_id],
+                Expr::Lambda {
+                    reference: Some(LambdaReference::Constructor(Ty::Class(owner))),
+                    body: LambdaBody::Expr(inner),
+                    ..
+                } if matches!(&self.body.exprs[*inner], Expr::NewObject { class: Ty::Class(_), .. })
+                    && !self.type_resolver.catalog.class_type_parameters(owner.as_str()).is_empty()
+            );
+            if !already_adapted || constructor_still_raw {
                 self.adapt_method_reference(expr_id, sam_params, sam_result.as_ref());
             }
         }
@@ -881,9 +1403,10 @@ impl BodyBuilder {
     fn apply_anonymous_diamond_target(&mut self, expr_id: ExprId, target: &Ty) -> bool {
         let Expr::NewObject { class, anonymous: Some(info), .. } = &self.body.exprs[expr_id] else { return false; };
         if !info.uses_diamond || info.is_local { return false; }
-        let Ty::Applied(owner, arguments) = target else { return false; };
-        if owner.as_str() != class.internal_name()
-            || arguments.iter().any(|arg| matches!(arg, Ty::Wildcard(_) | Ty::WildcardSuper(_))) { return false; }
+        let class_name = class.internal_name();
+        let name = info.class_name;
+        let Some(site) = self.diamond_target_site(&class_name, target) else { return false; };
+        let Ty::Applied(owner, arguments) = &site else { return false; };
         fn named(ty: &Ty, resolver: &TypeResolver) -> bool {
             match ty {
                 Ty::TypeVar(name, _) => !ty.is_capture() && resolver.is_declared_type_variable(*name),
@@ -893,18 +1416,21 @@ impl BodyBuilder {
                 _ => true,
             }
         }
-        if !arguments.iter().all(|arg| named(arg, &self.type_resolver)) { return false; }
-        let name = info.class_name;
+        if !arguments.iter().all(|arg| named(arg, &self.type_resolver))
+            || self.type_resolver.catalog.type_argument_error(&site).is_some()
+        {
+            return false;
+        }
         let Some(declaration) = self.anonymous_types.iter_mut().find(|decl| decl.name == name) else { return false; };
         let declaration = Arc::make_mut(declaration);
         let is_interface = self.type_resolver.catalog.is_interface(owner.as_str());
-        if is_interface { declaration.interfaces = vec![target.clone()]; }
-        else { declaration.super_class = Some(target.clone()); }
-        let signature = super::signature::ty_signature(target);
+        if is_interface { declaration.interfaces = vec![site.clone()]; }
+        else { declaration.super_class = Some(site.clone()); }
+        let signature = super::signature::ty_signature(&site);
         declaration.generic_signature = Some(if is_interface { format!("Ljava/lang/Object;{signature}") } else { signature });
-        self.type_resolver.catalog.replace_parent_types(name.as_str(), vec![target.clone()]);
+        self.type_resolver.catalog.replace_parent_types(name.as_str(), vec![site.clone()]);
         self.type_resolver.catalog.replace_parent_enclosing_types(name.as_str(), declaration.generic_signature.as_deref());
-        if let Expr::NewObject { class, .. } = &mut self.body.exprs[expr_id] { *class = target.clone(); }
+        if let Expr::NewObject { class, .. } = &mut self.body.exprs[expr_id] { *class = site; }
         self.body.expr_types.remove(&expr_id);
         true
     }
@@ -1033,7 +1559,26 @@ impl BodyBuilder {
             {
                 let arg_types = args
                     .iter()
-                    .map(|arg| self.invocation_arg_ty(*arg))
+                    .map(|arg| {
+                        let expression = self.unwrap_parens(*arg);
+                        if let Expr::Lambda {
+                            reference: Some(reference),
+                            target_ty: Some(ty),
+                            ..
+                        } = &self.body.exprs[expression]
+                            && self.contains_open_call_variable(ty)
+                        {
+                            Ty::MethodReference(
+                                self.reference_exact(reference),
+                                self.reference_returns_void(reference),
+                                self.reference_arity(reference),
+                                self.reference_returns_primitive(reference),
+                                infer::compute_reference_candidates(self, &self.body, reference),
+                            )
+                        } else {
+                            self.invocation_arg_ty(*arg)
+                        }
+                    })
                     .collect::<Vec<_>>();
                 if self
                     .resolve_call_ref(*target, *method, &arg_types)
@@ -1226,11 +1771,123 @@ impl BodyBuilder {
                     args,
                 }
             }
-            LambdaReference::Constructor(class) => Expr::NewObject {
-                class,
-                args,
-                anonymous: None,
-            },
+            LambdaReference::Constructor(class) => {
+                let class = if let Ty::Class(owner) = &class {
+                    let class_params = self
+                        .type_resolver
+                        .catalog
+                        .class_type_parameters(owner.as_str());
+                    if !class_params.is_empty() {
+                        let result_has_open =
+                            sam_result.is_some_and(|t| self.contains_open_call_variable(t));
+                        let params_have_open =
+                            sam_params.iter().any(|p| self.contains_open_call_variable(p));
+                        let from_result = sam_result.and_then(|target| {
+                            if !self.contains_open_call_variable(target) {
+                                self.diamond_target_site(owner.as_str(), target)
+                            } else {
+                                None
+                            }
+                            .or_else(|| {
+                                if let Ty::TypeVar(id, bounds) = target {
+                                    let resolved;
+                                    let effective = if bounds.is_empty() && !target.is_capture() {
+                                        resolved = self
+                                            .type_resolver
+                                            .catalog
+                                            .declared_variable_bounds(*id)
+                                            .unwrap_or_default();
+                                        resolved.as_slice()
+                                    } else {
+                                        bounds.as_slice()
+                                    };
+                                    effective
+                                        .iter()
+                                        .filter(|b| {
+                                            !matches!(b, Ty::WildcardSuper(_))
+                                                && **b != Ty::object()
+                                                && !self.contains_open_call_variable(b)
+                                        })
+                                        .find_map(|b| self.diamond_target_site(owner.as_str(), b))
+                                } else {
+                                    None
+                                }
+                            })
+                        });
+                        let result_unbounded_open = match sam_result {
+                            Some(Ty::TypeVar(id, bounds)) if result_has_open => {
+                                let resolved;
+                                let effective = if bounds.is_empty() && !id.is_capture() {
+                                    resolved = self
+                                        .type_resolver
+                                        .catalog
+                                        .declared_variable_bounds(*id)
+                                        .unwrap_or_default();
+                                    resolved.as_slice()
+                                } else {
+                                    bounds.as_slice()
+                                };
+                                effective.iter().all(|b| *b == Ty::object())
+                            }
+                            _ => false,
+                        };
+                        if let Some(site) = from_result {
+                            site
+                        } else if !sam_params.is_empty()
+                            && !params_have_open
+                            && let Some(site) = self.type_resolver.catalog.inferred_diamond_site(
+                                &Ty::Applied(*owner, vec![]),
+                                sam_params,
+                                self.body.exprs.len() as u64,
+                                &self.body.declared_type_variables,
+                            )
+                        {
+                            site
+                        } else if (!result_has_open || result_unbounded_open) && !params_have_open {
+                            let inferred_args: Vec<Ty> = class_params
+                                .iter()
+                                .map(|param| {
+                                    let mentions_self = param.bounds.iter().any(|b| {
+                                        let mut found = false;
+                                        let _ = crate::ty::generic::map_variable_ids(b, &mut |id| {
+                                            if id == param.id {
+                                                found = true;
+                                            }
+                                            id
+                                        });
+                                        found
+                                    });
+                                    if mentions_self {
+                                        Ty::Wildcard(None)
+                                    } else if param.bounds.is_empty()
+                                        || param.bounds.iter().all(|b| *b == Ty::object())
+                                    {
+                                        Ty::object()
+                                    } else if param.bounds.len() == 1
+                                        && !self.contains_open_call_variable(&param.bounds[0])
+                                    {
+                                        param.bounds[0].clone()
+                                    } else {
+                                        Ty::object()
+                                    }
+                                })
+                                .collect();
+                            Ty::Applied(*owner, inferred_args)
+                        } else {
+                            class
+                        }
+                    } else {
+                        class
+                    }
+                } else {
+                    class
+                };
+                Expr::NewObject {
+                    class,
+                    args,
+                    anonymous: None,
+                }
+            }
             LambdaReference::ArrayConstructor(ty) => {
                 let Ty::Array(element_type) = ty else {
                     return;
@@ -1397,7 +2054,26 @@ impl BodyBuilder {
                 let owner = &inference_site;
                 let arg_types = args
                     .iter()
-                    .map(|arg| self.invocation_arg_ty(*arg))
+                    .map(|arg| {
+                        let expression = self.unwrap_parens(*arg);
+                        if let Expr::Lambda {
+                            reference: Some(reference),
+                            target_ty: Some(ty),
+                            ..
+                        } = &self.body.exprs[expression]
+                            && self.contains_open_call_variable(ty)
+                        {
+                            Ty::MethodReference(
+                                self.reference_exact(reference),
+                                self.reference_returns_void(reference),
+                                self.reference_arity(reference),
+                                self.reference_returns_primitive(reference),
+                                infer::compute_reference_candidates(self, &self.body, reference),
+                            )
+                        } else {
+                            self.invocation_arg_ty(*arg)
+                        }
+                    })
                     .collect::<Vec<_>>();
                 if !defer_unspecialized_diamond
                     && let Some(reference) = self.type_resolver.resolve_constructor(owner, &arg_types)
@@ -1488,11 +2164,18 @@ impl BodyBuilder {
                                         value_compatible: true,
                                         structural: true,
                                         primitive_result: Some(result.is_primitive()),
+                                        param_types: None,
                                         result_types: Some(vec![result].into()),
                                         result_constant_ints: None,
                                     })))
                                     .unwrap_or_else(|| Ty::MethodReference(false, None, Some(params.len()), None, None))
-                            } else { Ty::Functional(Box::new(infer::lambda_shape(self, &self.body, params.len(), params.iter().all(|param| param.explicit_ty), body))) };
+                            } else {
+                                let mut shape = infer::lambda_shape(self, &self.body, params.len(), params.iter().all(|param| param.explicit_ty), body);
+                                if !params.is_empty() && params.iter().all(|param| param.explicit_ty) {
+                                    shape.param_types = params.iter().map(|param| param.ty.clone()).collect::<Option<Vec<_>>>().map(Vec::into_boxed_slice);
+                                }
+                                Ty::Functional(Box::new(shape))
+                            };
                         }
                         let contextual = if deferred_inputs || explicit.is_some() { reference.clone() } else {
                             self.resolve_call_ref(*target, *method, &contextual)
@@ -1500,7 +2183,25 @@ impl BodyBuilder {
                                 .unwrap_or_else(|| reference.clone())
                         };
                         let contextual = self.with_contextual_parameter_bounds(contextual, *target);
-                        let ty = contextual.argument_types(&self.type_resolver.catalog, &arg_types)[index].clone();
+                        let mut ty = contextual.argument_types(&self.type_resolver.catalog, &arg_types)[index].clone();
+                        if let Some(frozen) = self.body.expr_types.get(&expr_id)
+                            && self.contains_open_call_variable(&ty)
+                            && !self.contains_open_call_variable(frozen)
+                        {
+                            let mut frozen_bindings = HashMap::new();
+                            self.type_resolver.catalog.bind_type_args(
+                                &contextual.return_ty,
+                                frozen,
+                                &mut frozen_bindings,
+                            );
+                            frozen_bindings.retain(|name, _| {
+                                !self.type_resolver.is_declared_type_variable(*name)
+                                    && !Ty::TypeVar(*name, Vec::new()).is_capture()
+                            });
+                            if !frozen_bindings.is_empty() {
+                                ty = crate::ty::generic::substitute(&ty, &frozen_bindings);
+                            }
+                        }
                         self.push_lambda_target(*arg, &ty, targets);
                     }
                 }
@@ -1561,7 +2262,8 @@ impl BodyBuilder {
                 Ok(None) => {}
             }
             if let Some(enclosing) = self.enclosing_static_owner {
-                match self.type_resolver.catalog.lookup_unqualified_method(&Ty::Class(enclosing), method.as_str(), arg_types) {
+                let receiver = self.type_resolver.catalog.symbolic_type(enclosing.as_str());
+                match self.type_resolver.catalog.lookup_unqualified_method(&receiver, method.as_str(), arg_types) {
                     Ok(Some(reference)) => return Some(reference),
                     Err(()) => return None,
                     Ok(None) => {}
@@ -1585,12 +2287,46 @@ impl BodyBuilder {
                 // still use their normal applicability checks.
                 if class.internal_name() == target_ty.internal_name()
                     && matches!(target_ty, Ty::Applied(..) | Ty::Enclosed(..))
-                    && let Some(constructor) = self.type_resolver.catalog.resolve_partial_constructor(
-                        &class.internal_name(), &vec![None; args.len()]) {
-                    let actual = args.iter().map(|argument| self.invocation_arg_ty(*argument)).collect::<Vec<_>>();
-                    let constructor = self.type_resolver.catalog.instantiate(constructor, Some(target_ty), &actual);
-                    for (argument, formal) in args.iter().zip(constructor.argument_types(&self.type_resolver.catalog, &actual)) {
-                        self.push_lambda_target(*argument, &formal, targets);
+                {
+                    let partial_args: Vec<Option<Ty>> = args
+                        .iter()
+                        .map(|arg| {
+                            let unwrapped_arg = self.unwrap_parens(*arg);
+                            if matches!(
+                                self.body.exprs[unwrapped_arg],
+                                Expr::Lambda { .. } | Expr::MethodRef { .. }
+                            ) {
+                                None
+                            } else {
+                                Some(self.invocation_arg_ty(*arg))
+                            }
+                        })
+                        .collect();
+                    if let Some(constructor) = self
+                        .type_resolver
+                        .catalog
+                        .resolve_partial_constructor(&class.internal_name(), &partial_args)
+                        .or_else(|| {
+                            self.type_resolver.catalog.resolve_partial_constructor(
+                                &class.internal_name(),
+                                &vec![None; args.len()],
+                            )
+                        })
+                    {
+                        let actual = args
+                            .iter()
+                            .map(|argument| self.invocation_arg_ty(*argument))
+                            .collect::<Vec<_>>();
+                        let constructor = self.type_resolver.catalog.instantiate(
+                            constructor,
+                            Some(target_ty),
+                            &actual,
+                        );
+                        for (argument, formal) in args.iter().zip(
+                            constructor.argument_types(&self.type_resolver.catalog, &actual),
+                        ) {
+                            self.push_lambda_target(*argument, &formal, targets);
+                        }
                     }
                 }
             }
@@ -1616,7 +2352,26 @@ impl BodyBuilder {
                 }
                 let arg_types = args
                     .iter()
-                    .map(|arg| self.invocation_arg_ty(*arg))
+                    .map(|arg| {
+                        let expression = self.unwrap_parens(*arg);
+                        if let Expr::Lambda {
+                            reference: Some(reference),
+                            target_ty: Some(ty),
+                            ..
+                        } = &self.body.exprs[expression]
+                            && self.contains_open_call_variable(ty)
+                        {
+                            Ty::MethodReference(
+                                self.reference_exact(reference),
+                                self.reference_returns_void(reference),
+                                self.reference_arity(reference),
+                                self.reference_returns_primitive(reference),
+                                infer::compute_reference_candidates(self, &self.body, reference),
+                            )
+                        } else {
+                            self.invocation_arg_ty(*arg)
+                        }
+                    })
                     .collect::<Vec<_>>();
                 if let Some(mut reference) = self.resolve_call_ref(*target, *method, &arg_types)
                     .or_else(|| self.resolve_deferred_lambda_call(*target, *method, args, &arg_types))
@@ -1695,6 +2450,17 @@ impl BodyBuilder {
                         };
                         crate::ty::generic::bind(&reference.return_ty,
                             bounded_result.as_ref().or(primitive_result.as_ref()).or(projected_target.as_ref()).unwrap_or(target_ty), &mut bindings);
+                        bindings.retain(|id, val| {
+                            if !self.contains_open_call_variable(val) {
+                                return true;
+                            }
+                            let has_non_object_bound = self
+                                .type_resolver
+                                .catalog
+                                .declared_variable_bounds(*id)
+                                .is_some_and(|bounds| bounds.iter().any(|b| *b != Ty::object()));
+                            !has_non_object_bound
+                        });
                     }
                     if let Some(previous) = reset_previous {
                         let mut prev_bindings = HashMap::new();
@@ -1713,10 +2479,42 @@ impl BodyBuilder {
                         }
                     }
                     if let Some(parameters) = fixed_inputs { reference.params = parameters; }
+                    fn sub_with_var_bounds(
+                        ty: &Ty,
+                        bindings: &HashMap<crate::ty::TypeVariableId, Ty>,
+                    ) -> Ty {
+                        match ty {
+                            Ty::TypeVar(id, bounds) if !bindings.contains_key(id) && !bounds.is_empty() => {
+                                Ty::TypeVar(
+                                    *id,
+                                    bounds
+                                        .iter()
+                                        .map(|b| crate::ty::generic::substitute(b, bindings))
+                                        .collect(),
+                                )
+                            }
+                            Ty::Applied(owner, args) => Ty::Applied(
+                                *owner,
+                                args.iter().map(|a| sub_with_var_bounds(a, bindings)).collect(),
+                            ),
+                            Ty::Enclosed(outer, member) => Ty::enclosed(
+                                sub_with_var_bounds(outer, bindings),
+                                sub_with_var_bounds(member, bindings),
+                            ),
+                            Ty::Array(inner) => Ty::Array(Box::new(sub_with_var_bounds(inner, bindings))),
+                            Ty::Wildcard(Some(inner)) => {
+                                Ty::Wildcard(Some(Box::new(sub_with_var_bounds(inner, bindings))))
+                            }
+                            Ty::WildcardSuper(inner) => {
+                                Ty::WildcardSuper(Box::new(sub_with_var_bounds(inner, bindings)))
+                            }
+                            _ => crate::ty::generic::substitute(ty, bindings),
+                        }
+                    }
                     reference.params = reference
                         .params
                         .iter()
-                        .map(|ty| crate::ty::generic::substitute(ty, &bindings))
+                        .map(|ty| sub_with_var_bounds(ty, &bindings))
                         .collect();
                     for (arg, ty) in args
                         .iter()
@@ -1941,11 +2739,32 @@ impl BodyBuilder {
         }
     }
 
+    fn has_wildcard_super(ty: &Ty) -> bool {
+        match ty {
+            Ty::WildcardSuper(_) => true,
+            Ty::Applied(_, args) | Ty::Intersection(args) => args.iter().any(Self::has_wildcard_super),
+            Ty::Enclosed(outer, member) => {
+                Self::has_wildcard_super(outer) || Self::has_wildcard_super(member)
+            }
+            Ty::Array(ty) | Ty::Wildcard(Some(ty)) => Self::has_wildcard_super(ty),
+            _ => false,
+        }
+    }
+
     fn has_joint_constructor(&self) -> bool {
         self.diamond_creations.iter().any(|expression| {
-            let Expr::NewObject { class, anonymous: None, .. } = &self.body.exprs[*expression] else { return false; };
-            self.type_resolver.catalog.declared_methods(&class.internal_name()).iter().any(|method|
-                method.name == "<init>" && !self.type_resolver.catalog.method_type_param_names(method).is_empty())
+            let Expr::NewObject { class, args, anonymous: None } = &self.body.exprs[*expression] else { return false; };
+            if self.type_resolver.catalog.class_type_parameters(&class.internal_name()).is_empty() {
+                return false;
+            }
+            self.type_resolver.catalog.declared_methods(&class.internal_name()).iter().any(|method| {
+                method.name == "<init>"
+                    && (!self.type_resolver.catalog.method_type_param_names(method).is_empty()
+                        || method.params.iter().any(Self::has_wildcard_super))
+            })
+                || args.iter().any(|arg| {
+                    matches!(self.body.exprs[self.unwrap_parens(*arg)], Expr::MethodCall { .. })
+                })
         })
     }
 
@@ -1957,9 +2776,19 @@ impl BodyBuilder {
         if !self.active_lambda_params.is_empty() || !self.diamond_creations.contains(&expression)
             || self.body.explicit_type_arguments.contains_key(&expression) { return false; }
         let Expr::NewObject { class, args, anonymous: None } = self.body.exprs[expression].clone() else { return false; };
+        let has_own_ctor_params = self.type_resolver.catalog.declared_methods(&class.internal_name()).iter().any(|method|
+            method.name == "<init>" && !self.type_resolver.catalog.method_type_param_names(method).is_empty());
+        let has_call_arg = args.iter().any(|arg| {
+            matches!(self.body.exprs[self.unwrap_parens(*arg)], Expr::MethodCall { .. })
+        });
+        let has_contravariant_ctor = target.is_some()
+            && self.type_resolver.catalog.declared_methods(&class.internal_name()).iter().any(|method|
+                method.name == "<init>" && method.params.iter().any(Self::has_wildcard_super));
         if self.type_resolver.catalog.class_type_parameters(&class.internal_name()).is_empty()
-            || !self.type_resolver.catalog.declared_methods(&class.internal_name()).iter().any(|method|
-                method.name == "<init>" && !self.type_resolver.catalog.method_type_param_names(method).is_empty()) { return false; }
+            || (!has_own_ctor_params && !has_call_arg && !has_contravariant_ctor)
+        {
+            return false;
+        }
         fn proper(ty: &Ty, declared: &HashSet<crate::ty::TypeVariableId>) -> bool {
             match ty {
                 Ty::TypeVar(id, _) => declared.contains(id) || id.is_capture(),
@@ -1981,7 +2810,6 @@ impl BodyBuilder {
                 if let Some(reference) = self.resolve_call_ref(*target, *method, &actual)
                     && reference.access_flags & crate::classfile::ACC_STATIC != 0
                     && !self.type_resolver.catalog.method_type_param_names(&reference).is_empty()
-                    && self.type_resolver.catalog.declared_methods(&reference.owner).iter().filter(|m| m.name == reference.name).count() == 1
                     && actual.iter().all(|ty| proper(ty, &self.body.declared_type_variables))
                 {
                     Some(crate::call_resolver::ConstructorPolyArgument {
@@ -2000,7 +2828,8 @@ impl BodyBuilder {
                 Ty::Applied(_, args) | Ty::Intersection(args) => args.iter().all(|ty| supported_input(catalog, ty)),
                 Ty::Enclosed(outer, member) => supported_input(catalog, outer) && supported_input(catalog, member),
                 Ty::Array(ty) => supported_input(catalog, ty),
-                Ty::Wildcard(_) | Ty::WildcardSuper(_) => false,
+                Ty::Wildcard(None) => true,
+                Ty::Wildcard(Some(ty)) | Ty::WildcardSuper(ty) => supported_input(catalog, ty),
                 _ => true,
             }
         }
@@ -2011,7 +2840,9 @@ impl BodyBuilder {
         let solution = match inference {
             crate::call_resolver::ConstructorInference::Solved(solution) => solution,
             crate::call_resolver::ConstructorInference::Rejected => {
-                self.body.incompatible_diamond_targets.insert(expression);
+                if has_own_ctor_params || has_call_arg {
+                    self.body.incompatible_diamond_targets.insert(expression);
+                }
                 return false;
             }
         };
@@ -2147,8 +2978,28 @@ impl BodyBuilder {
                 if !this.type_resolver.catalog.function_type_parameters(owner, &reference).is_empty() {
                     return None;
                 }
-                Some(this.type_resolver.catalog.instantiate(reference, Some(owner), arguments))
-            } else { this.resolve_call_ref(target, method, arguments) }
+                Some((this.type_resolver.catalog.instantiate(reference, Some(owner), arguments), None))
+            } else if let Some(reference) = this.resolve_call_ref(target, method, arguments) {
+                Some((reference, None))
+            } else if target.is_none()
+                && !this.type_resolver.current_class_name().is_some_and(|owner| {
+                    this.type_resolver.catalog.has_method_named(owner, method.as_str())
+                        || this.type_resolver.catalog.enclosing_method(owner, method.as_str(), arguments).is_some()
+                })
+                && !this.enclosing_static_owner.is_some_and(|owner| {
+                    this.type_resolver.catalog.has_method_named(owner.as_str(), method.as_str())
+                })
+            {
+                let reference = this.type_resolver.resolve_imported_static_method(method.as_str(), arguments)?;
+                let site = this
+                    .type_resolver
+                    .imported_method_site(method.as_str(), arguments, &reference)
+                    .unwrap_or(&reference.owner)
+                    .to_owned();
+                Some((reference, Some(site)))
+            } else {
+                None
+            }
         };
         if args.is_empty() {
             return;
@@ -2182,43 +3033,62 @@ impl BodyBuilder {
                     _ => false,
                 }
             }
-            fn contains_capture(ty: &Ty) -> bool {
-                match ty {
-                    Ty::TypeVar(..) => ty.is_capture(),
-                    Ty::Enclosed(outer, member) => contains_capture(outer) || contains_capture(member),
-                    Ty::Applied(_, args) | Ty::Intersection(args) => args.iter().any(contains_capture),
-                    Ty::Array(ty) | Ty::Wildcard(Some(ty)) | Ty::WildcardSuper(ty) => contains_capture(ty),
-                    Ty::Conditional(standalone, branches) => contains_capture(standalone) || branches.iter().any(contains_capture),
-                    Ty::DeferredInvocation(call) => call.pertinent_result.as_deref().is_some_and(contains_capture),
-                    _ => false,
-                }
-            }
             // Standalone inference may already have captured an argument's
-            // wildcard. The declaration still identifies this as a poly result.
-            let declared_result = (constructor.is_some() || contains_capture(&reference.return_ty)).then(|| {
+            // wildcard or defaulted a bounded method type parameter (e.g. `<A extends Annotation>`).
+            // The declaration still identifies this as a poly result.
+            let declared_result = (!variables.is_empty()).then(|| {
                 self.type_resolver.catalog.declared_methods(&reference.owner)
                     .into_iter().find(|declaration| declaration.name == reference.name && declaration.descriptor == reference.descriptor)
                     .map(|declaration| declaration.return_ty)
             }).flatten();
             if !pending(declared_result.as_ref().unwrap_or(&reference.return_ty), &variables) { continue; }
-            fn closed_argument(ty: &Ty) -> bool {
+            fn closed_argument(ty: &Ty, declared: &std::collections::HashSet<crate::ty::TypeVariableId>) -> bool {
                 match ty {
-                    Ty::TypeVar(..) => ty.is_capture(),
-                    Ty::DeferredInvocation(_) | Ty::Functional(_) | Ty::MethodReference(..) => false,
-                    Ty::Enclosed(outer, member) => closed_argument(outer) && closed_argument(member),
-                    Ty::Applied(_, args) | Ty::Intersection(args) => args.iter().all(closed_argument),
-                    Ty::Array(ty) | Ty::Wildcard(Some(ty)) | Ty::WildcardSuper(ty) => closed_argument(ty),
-                    Ty::Conditional(standalone, branches) => closed_argument(standalone) && branches.iter().all(closed_argument),
+                    Ty::TypeVar(id, _) => ty.is_capture() || declared.contains(id),
+                    Ty::DeferredInvocation(call) => {
+                        call.pertinent_result.is_some()
+                            || (!call.arguments.is_empty()
+                                && call.arguments.iter().all(|a| closed_argument(a, declared)))
+                    }
+                    Ty::Functional(_) | Ty::MethodReference(..) => false,
+                    Ty::Enclosed(outer, member) => closed_argument(outer, declared) && closed_argument(member, declared),
+                    Ty::Applied(_, args) | Ty::Intersection(args) => args.iter().all(|a| closed_argument(a, declared)),
+                    Ty::Array(ty) | Ty::Wildcard(Some(ty)) | Ty::WildcardSuper(ty) => closed_argument(ty, declared),
+                    Ty::Conditional(standalone, branches) => closed_argument(standalone, declared) && branches.iter().all(|b| closed_argument(b, declared)),
                     _ => true,
                 }
             }
+            let target_args = args
+                .iter()
+                .map(|arg| {
+                    let unwrapped = self.unwrap_parens(*arg);
+                    if matches!(self.body.exprs[unwrapped], Expr::MethodCall { .. }) {
+                        infer::target_argument_ty(self, &self.body, *arg)
+                    } else {
+                        self.invocation_arg_ty(*arg)
+                    }
+                })
+                .collect::<Vec<_>>();
+            let allow_method_ref_arg = target_args
+                .iter()
+                .any(|ty| matches!(ty, Ty::MethodReference(..)))
+                && target_args.iter().all(|ty| {
+                    closed_argument(ty, &self.body.declared_type_variables)
+                        || matches!(ty, Ty::MethodReference(..))
+                });
             // Applied results with still-open input constraints need a shared
             // inference context; do not turn a caller's symbolic input into a
             // fresh factory variable here. A nongeneric constructor supplies
             // proper input types; MRT checks its target together with every
             // original argument, using the caller's declared variable identities.
-            if constructor.is_none() && !matches!(reference.return_ty, Ty::TypeVar(..)) && !inner_args.iter().all(closed_argument) { continue; }
-            poly.push((index, argument, receiver, reference, inner_args));
+            if constructor.is_none()
+                && !matches!(reference.return_ty, Ty::TypeVar(..))
+                && !target_args.iter().all(|ty| closed_argument(ty, &self.body.declared_type_variables))
+                && !allow_method_ref_arg
+            {
+                continue;
+            }
+            poly.push((index, argument, receiver, reference, target_args));
         }
         if poly.is_empty() {
             return;
@@ -2260,7 +3130,7 @@ impl BodyBuilder {
                 provisional[*index] = Ty::Null;
             }
         }
-        let Some(candidate) = resolve(self, &provisional) else {
+        let Some((candidate, _)) = resolve(self, &provisional) else {
             return;
         };
         let expected = candidate.argument_types(&self.type_resolver.catalog, &provisional);
@@ -2269,7 +3139,11 @@ impl BodyBuilder {
         let thrown_variables = self.type_resolver.catalog.method_throws(&candidate.owner, &candidate.name, &candidate.descriptor)
             .iter().filter_map(|ty| match ty { Ty::TypeVar(name, _) => Some(*name), _ => None })
             .collect::<std::collections::HashSet<_>>();
-        let variables = self.type_resolver.catalog.function_type_parameters(&candidate_receiver, &candidate)
+        let candidate_params = self.type_resolver.catalog.function_type_parameters(&candidate_receiver, &candidate);
+        let param_bounds = candidate_params.iter()
+            .map(|parameter| (parameter.id, parameter.bounds.clone()))
+            .collect::<HashMap<_, _>>();
+        let variables = candidate_params
             .into_iter().map(|parameter| parameter.id).filter(|name| !thrown_variables.contains(name))
             .collect::<std::collections::HashSet<_>>();
         let mut contextual_bindings = HashMap::new();
@@ -2281,22 +3155,29 @@ impl BodyBuilder {
             }
         }
         contextual_bindings.retain(|name, ty| variables.contains(name) && !matches!(ty, Ty::TypeVar(other, _) if name == other));
-        fn contextual_upper(ty: &Ty, variables: &std::collections::HashSet<crate::ty::TypeVariableId>, bindings: &HashMap<crate::ty::TypeVariableId, Ty>, active: &mut std::collections::HashSet<crate::ty::TypeVariableId>) -> Ty {
+        fn contextual_upper(
+            ty: &Ty,
+            variables: &std::collections::HashSet<crate::ty::TypeVariableId>,
+            bindings: &HashMap<crate::ty::TypeVariableId, Ty>,
+            param_bounds: &HashMap<crate::ty::TypeVariableId, Vec<Ty>>,
+            active: &mut std::collections::HashSet<crate::ty::TypeVariableId>,
+        ) -> Ty {
             match ty {
                 Ty::TypeVar(name, bounds) if !ty.is_capture() && variables.contains(name) => {
                     if let Some(bound) = bindings.get(name) { return bound.clone(); }
                     if !active.insert(*name) { return ty.clone(); }
-                    let bounds = bounds.iter().filter(|bound| **bound != Ty::object())
-                        .map(|bound| contextual_upper(bound, variables, bindings, active)).collect::<Vec<_>>();
+                    let effective = param_bounds.get(name).map(Vec::as_slice).unwrap_or(bounds.as_slice());
+                    let bounds = effective.iter().filter(|bound| **bound != Ty::object())
+                        .map(|bound| contextual_upper(bound, variables, bindings, param_bounds, active)).collect::<Vec<_>>();
                     active.remove(name);
                     match bounds.len() { 0 => ty.clone(), 1 => bounds[0].clone(), _ => Ty::Intersection(bounds) }
                 }
-                Ty::Enclosed(outer, member) => Ty::Enclosed(Box::new(contextual_upper(outer, variables, bindings, active)), Box::new(contextual_upper(member, variables, bindings, active))),
-                Ty::Applied(owner, args) => Ty::Applied(*owner, args.iter().map(|arg| contextual_upper(arg, variables, bindings, active)).collect()),
-                Ty::Array(ty) => Ty::Array(Box::new(contextual_upper(ty, variables, bindings, active))),
-                Ty::Wildcard(Some(ty)) => Ty::Wildcard(Some(Box::new(contextual_upper(ty, variables, bindings, active)))),
-                Ty::WildcardSuper(ty) => Ty::WildcardSuper(Box::new(contextual_upper(ty, variables, bindings, active))),
-                Ty::Intersection(types) => Ty::Intersection(types.iter().map(|ty| contextual_upper(ty, variables, bindings, active)).collect()),
+                Ty::Enclosed(outer, member) => Ty::Enclosed(Box::new(contextual_upper(outer, variables, bindings, param_bounds, active)), Box::new(contextual_upper(member, variables, bindings, param_bounds, active))),
+                Ty::Applied(owner, args) => Ty::Applied(*owner, args.iter().map(|arg| contextual_upper(arg, variables, bindings, param_bounds, active)).collect()),
+                Ty::Array(ty) => Ty::Array(Box::new(contextual_upper(ty, variables, bindings, param_bounds, active))),
+                Ty::Wildcard(Some(ty)) => Ty::Wildcard(Some(Box::new(contextual_upper(ty, variables, bindings, param_bounds, active)))),
+                Ty::WildcardSuper(ty) => Ty::WildcardSuper(Box::new(contextual_upper(ty, variables, bindings, param_bounds, active))),
+                Ty::Intersection(types) => Ty::Intersection(types.iter().map(|ty| contextual_upper(ty, variables, bindings, param_bounds, active)).collect()),
                 _ => ty.clone(),
             }
         }
@@ -2304,37 +3185,99 @@ impl BodyBuilder {
         let mut updates = Vec::new();
         for (index, argument, receiver, reference, inner_args) in poly {
             let contextual = if matches!(reference.return_ty, Ty::TypeVar(..)) { expected[index].clone() } else {
-                contextual_upper(&expected[index], &variables, &contextual_bindings, &mut std::collections::HashSet::new())
+                contextual_upper(&expected[index], &variables, &contextual_bindings, &param_bounds, &mut std::collections::HashSet::new())
             };
             if self.contains_open_call_variable(&contextual)
                 && !self.contains_open_call_variable(&inferred[index])
             {
                 continue;
             }
-            let Some(ty) = self.type_resolver.catalog.method_return_for_target_with_scope(
+            let Some((params, ty)) = self.type_resolver.catalog.method_for_target_with_scope(
                 &reference, &receiver, &inner_args, &contextual, None, &self.body.declared_type_variables,
             ) else {
                 return;
             };
             if self.contains_open_call_variable(&ty)
-                && !self.contains_open_call_variable(&inferred[index])
+                && (!self.contains_open_call_variable(&inferred[index])
+                    || inner_args.iter().any(|a| matches!(a, Ty::MethodReference(..))))
             {
                 continue;
             }
             inferred[index] = ty.clone();
-            updates.push((argument, ty));
+            updates.push((argument, ty, params));
         }
         if updates.is_empty() {
             return;
         }
-        let Some(resolved) = resolve(self, &inferred) else {
+        let Some((resolved, static_site)) = resolve(self, &inferred) else {
             return;
         };
         if resolved.owner != candidate.owner || resolved.descriptor != candidate.descriptor {
             return;
         }
-        for (argument, ty) in updates {
+        if target.is_none()
+            && constructor.is_none()
+            && let Some(site) = static_site
+        {
+            let class_expr = self.body.exprs.alloc(Expr::ClassName(Ustr::from(&site)));
+            if let Expr::MethodCall { target: call_target, .. } = &mut self.body.exprs[expression] {
+                *call_target = Some(class_expr);
+            }
+        }
+        for (argument, ty, params) in updates {
             self.body.expr_types.insert(argument, ty);
+            self.propagate_poly_call_args(argument, &params);
+        }
+    }
+
+    fn propagate_poly_call_args(&mut self, call_expr: ExprId, expected_params: &[Ty]) {
+        let Expr::MethodCall { args, .. } = self.body.exprs[call_expr].clone() else {
+            return;
+        };
+        for (arg_id, param_ty) in args.iter().zip(expected_params) {
+            if self.contains_open_call_variable(param_ty) {
+                continue;
+            }
+            let inner = self.unwrap_parens(*arg_id);
+            if self.body.explicit_type_arguments.contains_key(&inner) {
+                continue;
+            }
+            let Expr::MethodCall { target, method, args: sub_args } = self.body.exprs[inner].clone() else {
+                continue;
+            };
+            let sub_actual = sub_args
+                .iter()
+                .map(|a| self.invocation_arg_ty(*a))
+                .collect::<Vec<_>>();
+            let Some(sub_ref) = self.resolve_call_ref(target, method, &sub_actual) else {
+                continue;
+            };
+            let sub_target_args = sub_args
+                .iter()
+                .map(|a| {
+                    let unwrapped = self.unwrap_parens(*a);
+                    if matches!(self.body.exprs[unwrapped], Expr::MethodCall { .. }) {
+                        infer::target_argument_ty(self, &self.body, *a)
+                    } else {
+                        self.invocation_arg_ty(*a)
+                    }
+                })
+                .collect::<Vec<_>>();
+            let sub_recv = target
+                .map(|t| self.expr_ty(t))
+                .unwrap_or_else(|| self.type_resolver.current_class_ty());
+            if let Some((sub_params, sub_ty)) = self.type_resolver.catalog.method_for_target_with_scope(
+                &sub_ref,
+                &sub_recv,
+                &sub_target_args,
+                param_ty,
+                None,
+                &self.body.declared_type_variables,
+            ) && !self.contains_open_call_variable(&sub_ty)
+            {
+                self.body.expr_types.insert(inner, sub_ty);
+                self.propagate_poly_call_args(inner, &sub_params);
+            }
         }
     }
 
@@ -2502,7 +3445,8 @@ impl TypeEnvironment for BodyBuilder {
             .or_else(|| {
                 self.enclosing_static_owner.and_then(|owner| {
                     self.type_resolver
-                        .resolve_static_field(owner.as_str(), name.as_str())
+                        .catalog
+                        .resolve_lexical_static_field(owner.as_str(), name.as_str())
                         .map(|field| field.ty)
                 })
             })
@@ -2623,9 +3567,13 @@ impl ExprLowerer<'_, '_> {
         });
         // Constant folding must retain numeric promotion even when only one
         // branch is selected, e.g. true ? 9 : 9.9 still has type double.
-        let ty = self.body.expr_ty(expr);
-        if ty.is_numeric() {
-            self.body.body.expr_types.insert(expr, ty);
+        // Skip caching inside implicitly-typed lambdas where unresolved calls
+        // against provisional `Object` parameters would fall back to `Ty::Int`.
+        if self.body.active_lambda_params.is_empty() {
+            let ty = self.body.expr_ty(expr);
+            if ty.is_numeric() {
+                self.body.body.expr_types.insert(expr, ty);
+            }
         }
         Ok(expr)
     }
@@ -2914,7 +3862,7 @@ impl ExprLowerer<'_, '_> {
                 let type_arguments = self.parse_type_arguments()?;
                 if self.eat(JavaSyntaxKind::ThisKw) {
                     let owner = match &self.body.body.exprs[expr] {
-                        Expr::ClassName(owner) => self.body.type_resolver.catalog.lexical_receiver(
+                        Expr::ClassName(owner) => self.body.type_resolver.catalog.qualified_this_receiver(
                             self.body.type_resolver.current_class_name().unwrap_or(""), owner.as_str()),
                         _ => self.body.expr_ty(expr),
                     };
@@ -5272,7 +6220,8 @@ impl BodyBuilder {
         }
         if self.enclosing_static_owner.is_some_and(|owner| {
             self.type_resolver
-                .resolve_static_field(owner.as_str(), name.as_str())
+                .catalog
+                .resolve_lexical_static_field(owner.as_str(), name.as_str())
                 .is_some()
         }) {
             return false;

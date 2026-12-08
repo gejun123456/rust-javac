@@ -247,7 +247,7 @@ impl<'a> CodegenCtx<'a> {
             .or_else(|| {
                 self.enclosing_static_owner.and_then(|owner| {
                     self.catalog
-                        .resolve_static_field(owner.as_str(), name.as_str())
+                        .resolve_lexical_static_field(owner.as_str(), name.as_str())
                         .map(|field| field.ty)
                 })
             })
