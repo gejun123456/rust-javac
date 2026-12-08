@@ -1,0 +1,821 @@
+{
+  "benchmark_version": "v0.1.0",
+  "date": "2026-12-08",
+  "environment": {
+    "cpu": "13th Gen Intel Core i5-13600K",
+    "physical_cores": 14,
+    "logical_threads": 20,
+    "ram_gb": 24,
+    "os": "Windows 11 Pro (Build 26200)",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "build_command": "cargo build --release --locked --bin rust-javac",
+    "binary": "rust-javac.exe",
+    "binary_size_bytes": 8111616,
+    "binary_sha256": "12dc0fa489fba013d1003537cb152534cc953286945e829f2a87cd7eeaf65c21",
+    "jdks": {
+      "jdk8": "Amazon Corretto 1.8.0_372",
+      "jdk17": "Azul Zulu 17.0.13",
+      "jdk21": "Azul Zulu 21.0.11"
+    },
+    "methodology": {
+      "cold_cli": "1 discarded OS-cache warmup round + 5 interleaved measured rounds into fresh output dirs; identical @argfile flags (-proc:none -implicit:none -encoding UTF-8); median reported",
+      "warm_javac": "javax.tools.JavaCompiler in-process on JDK 21 (0 JVM startup): 2 JIT warmup rounds + 5 measured rounds; median reported",
+      "incremental_1file": "1 warmup + 5 interleaved rounds recompiling 1 core file against prebuilt classes/ + compile classpath; median reported",
+      "parallelism_note": "rust-javac compiles in parallel across CPU threads; javac is predominantly single-threaded"
+    }
+  },
+  "cold_cli": {
+    "micro-1-file": {
+      "sources": 1,
+      "release": 21,
+      "parameters": false,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 1,
+      "javac_classes": 1,
+      "rust_times_s": [
+        0.1298,
+        0.1278,
+        0.1256,
+        0.1253,
+        0.1313
+      ],
+      "javac_times_s": [
+        0.4784,
+        0.4697,
+        0.487,
+        0.4652,
+        0.462
+      ],
+      "rust_med_s": 0.1278,
+      "javac_med_s": 0.4697,
+      "rust_avg_s": 0.128,
+      "javac_avg_s": 0.4725,
+      "speedup_med": 3.68
+    },
+    "micro-10-files": {
+      "sources": 10,
+      "release": 21,
+      "parameters": false,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 10,
+      "javac_classes": 10,
+      "rust_times_s": [
+        0.1296,
+        0.1308,
+        0.1228,
+        0.1263,
+        0.1239
+      ],
+      "javac_times_s": [
+        0.4814,
+        0.4906,
+        0.4944,
+        0.5118,
+        0.4824
+      ],
+      "rust_med_s": 0.1263,
+      "javac_med_s": 0.4906,
+      "rust_avg_s": 0.1267,
+      "javac_avg_s": 0.4921,
+      "speedup_med": 3.88
+    },
+    "spring-core": {
+      "sources": 728,
+      "release": 17,
+      "parameters": true,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 1101,
+      "javac_classes": 1101,
+      "rust_times_s": [
+        1.0559,
+        1.0296,
+        1.0183,
+        1.0007,
+        0.9849
+      ],
+      "javac_times_s": [
+        6.1115,
+        6.0938,
+        6.0041,
+        6.0036,
+        5.9169
+      ],
+      "rust_med_s": 1.0183,
+      "javac_med_s": 6.0041,
+      "rust_avg_s": 1.0179,
+      "javac_avg_s": 6.026,
+      "speedup_med": 5.9
+    },
+    "spring-context": {
+      "sources": 612,
+      "release": 17,
+      "parameters": true,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 819,
+      "javac_classes": 819,
+      "rust_times_s": [
+        0.8904,
+        0.9211,
+        0.926,
+        0.9114,
+        0.9007
+      ],
+      "javac_times_s": [
+        4.8851,
+        4.8792,
+        4.8287,
+        4.4814,
+        4.7119
+      ],
+      "rust_med_s": 0.9114,
+      "javac_med_s": 4.8287,
+      "rust_avg_s": 0.9099,
+      "javac_avg_s": 4.7573,
+      "speedup_med": 5.3
+    },
+    "spring-beans": {
+      "sources": 333,
+      "release": 17,
+      "parameters": true,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 445,
+      "javac_classes": 445,
+      "rust_times_s": [
+        0.7263,
+        0.7237,
+        0.707,
+        0.72,
+        0.74
+      ],
+      "javac_times_s": [
+        3.6466,
+        3.5065,
+        3.3938,
+        3.6994,
+        3.5656
+      ],
+      "rust_med_s": 0.7237,
+      "javac_med_s": 3.5656,
+      "rust_avg_s": 0.7234,
+      "javac_avg_s": 3.5624,
+      "speedup_med": 4.93
+    },
+    "assertj-core": {
+      "sources": 792,
+      "release": 8,
+      "parameters": false,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 843,
+      "javac_classes": 842,
+      "rust_times_s": [
+        1.5823,
+        1.5519,
+        1.5651,
+        1.5313,
+        1.5502
+      ],
+      "javac_times_s": [
+        7.3351,
+        7.3878,
+        7.4359,
+        7.3818,
+        7.2946
+      ],
+      "rust_med_s": 1.5519,
+      "javac_med_s": 7.3818,
+      "rust_avg_s": 1.5562,
+      "javac_avg_s": 7.367,
+      "speedup_med": 4.76
+    },
+    "guava": {
+      "sources": 610,
+      "release": 21,
+      "parameters": true,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 1916,
+      "javac_classes": 1916,
+      "rust_times_s": [
+        2.1237,
+        2.1411,
+        2.177,
+        2.1924,
+        2.2172
+      ],
+      "javac_times_s": [
+        7.5381,
+        7.8068,
+        7.5668,
+        7.523,
+        7.7975
+      ],
+      "rust_med_s": 2.177,
+      "javac_med_s": 7.5668,
+      "rust_avg_s": 2.1703,
+      "javac_avg_s": 7.6464,
+      "speedup_med": 3.48
+    },
+    "jackson-databind": {
+      "sources": 481,
+      "release": 8,
+      "parameters": false,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 787,
+      "javac_classes": 786,
+      "rust_times_s": [
+        1.0466,
+        1.045,
+        1.054,
+        1.0512,
+        1.0654
+      ],
+      "javac_times_s": [
+        4.7035,
+        4.508,
+        5.055,
+        4.8014,
+        4.3974
+      ],
+      "rust_med_s": 1.0512,
+      "javac_med_s": 4.7035,
+      "rust_avg_s": 1.0524,
+      "javac_avg_s": 4.6931,
+      "speedup_med": 4.47
+    },
+    "spring-boot-core": {
+      "sources": 819,
+      "release": 17,
+      "parameters": true,
+      "javac_jdk": "azul-17.0.13",
+      "rust_classes": 1129,
+      "javac_classes": 1133,
+      "rust_times_s": [
+        1.2174,
+        1.2308,
+        1.4015,
+        1.2689,
+        1.2456
+      ],
+      "javac_times_s": [
+        9.3602,
+        7.9415,
+        9.1334,
+        7.8728,
+        7.839
+      ],
+      "rust_med_s": 1.2456,
+      "javac_med_s": 7.9415,
+      "rust_avg_s": 1.2728,
+      "javac_avg_s": 8.4294,
+      "speedup_med": 6.38
+    },
+    "mybatis-3": {
+      "sources": 393,
+      "release": 11,
+      "parameters": true,
+      "javac_jdk": "azul-17.0.13",
+      "rust_classes": 433,
+      "javac_classes": 434,
+      "rust_times_s": [
+        0.5372,
+        0.547,
+        0.5222,
+        0.514,
+        0.5437
+      ],
+      "javac_times_s": [
+        3.2795,
+        3.631,
+        3.1281,
+        3.2528,
+        3.2519
+      ],
+      "rust_med_s": 0.5372,
+      "javac_med_s": 3.2528,
+      "rust_avg_s": 0.5328,
+      "javac_avg_s": 3.3087,
+      "speedup_med": 6.06
+    },
+    "gson": {
+      "sources": 84,
+      "release": 8,
+      "parameters": false,
+      "javac_jdk": "corretto-1.8.0_372",
+      "rust_classes": 209,
+      "javac_classes": 203,
+      "rust_times_s": [
+        0.3544,
+        0.3592,
+        0.3565,
+        0.3504,
+        0.3579
+      ],
+      "javac_times_s": [
+        1.1308,
+        1.3135,
+        1.2646,
+        1.1349,
+        1.2298
+      ],
+      "rust_med_s": 0.3565,
+      "javac_med_s": 1.2298,
+      "rust_avg_s": 0.3557,
+      "javac_avg_s": 1.2147,
+      "speedup_med": 3.45
+    },
+    "petclinic": {
+      "sources": 30,
+      "release": 17,
+      "parameters": true,
+      "javac_jdk": "azul-17.0.13",
+      "rust_classes": 25,
+      "javac_classes": 25,
+      "rust_times_s": [
+        0.2879,
+        0.2815,
+        0.2849,
+        0.2811,
+        0.2709
+      ],
+      "javac_times_s": [
+        1.3213,
+        1.3045,
+        1.2764,
+        1.3213,
+        1.3289
+      ],
+      "rust_med_s": 0.2815,
+      "javac_med_s": 1.3213,
+      "rust_avg_s": 0.2813,
+      "javac_avg_s": 1.3105,
+      "speedup_med": 4.69
+    },
+    "netty-common": {
+      "sources": 223,
+      "release": 8,
+      "parameters": false,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 504,
+      "javac_classes": 497,
+      "rust_times_s": [
+        0.625,
+        0.6098,
+        0.5901,
+        0.6012,
+        0.6118
+      ],
+      "javac_times_s": [
+        3.1093,
+        3.0556,
+        2.923,
+        3.2429,
+        3.0035
+      ],
+      "rust_med_s": 0.6098,
+      "javac_med_s": 3.0556,
+      "rust_avg_s": 0.6076,
+      "javac_avg_s": 3.0669,
+      "speedup_med": 5.01
+    },
+    "commons-lang": {
+      "sources": 267,
+      "release": 8,
+      "parameters": false,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 430,
+      "javac_classes": 429,
+      "rust_times_s": [
+        0.7878,
+        0.7581,
+        0.7477,
+        0.7352,
+        0.7743
+      ],
+      "javac_times_s": [
+        4.1134,
+        3.7789,
+        3.6367,
+        3.4283,
+        4.1197
+      ],
+      "rust_med_s": 0.7581,
+      "javac_med_s": 3.7789,
+      "rust_avg_s": 0.7606,
+      "javac_avg_s": 3.8154,
+      "speedup_med": 4.98
+    },
+    "commons-io": {
+      "sources": 278,
+      "release": 8,
+      "parameters": false,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 420,
+      "javac_classes": 419,
+      "rust_times_s": [
+        0.5787,
+        0.5808,
+        0.6568,
+        0.6518,
+        0.6002
+      ],
+      "javac_times_s": [
+        3.0695,
+        3.1729,
+        3.3386,
+        3.061,
+        3.1876
+      ],
+      "rust_med_s": 0.6002,
+      "javac_med_s": 3.1729,
+      "rust_avg_s": 0.6137,
+      "javac_avg_s": 3.1659,
+      "speedup_med": 5.29
+    },
+    "commons-text": {
+      "sources": 113,
+      "release": 8,
+      "parameters": false,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 162,
+      "javac_classes": 161,
+      "rust_times_s": [
+        0.4088,
+        0.402,
+        0.381,
+        0.3878,
+        0.3608
+      ],
+      "javac_times_s": [
+        1.7722,
+        1.7973,
+        1.657,
+        1.6482,
+        1.6908
+      ],
+      "rust_med_s": 0.3878,
+      "javac_med_s": 1.6908,
+      "rust_avg_s": 0.3881,
+      "javac_avg_s": 1.7131,
+      "speedup_med": 4.36
+    },
+    "commons-csv": {
+      "sources": 13,
+      "release": 8,
+      "parameters": false,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 20,
+      "javac_classes": 20,
+      "rust_times_s": [
+        0.3267,
+        0.3134,
+        0.2969,
+        0.3096,
+        0.3116
+      ],
+      "javac_times_s": [
+        0.9148,
+        0.929,
+        0.9022,
+        0.923,
+        0.9268
+      ],
+      "rust_med_s": 0.3116,
+      "javac_med_s": 0.923,
+      "rust_avg_s": 0.3116,
+      "javac_avg_s": 0.9192,
+      "speedup_med": 2.96
+    },
+    "ruoyi-java8": {
+      "sources": 271,
+      "release": 8,
+      "parameters": false,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 301,
+      "javac_classes": 301,
+      "rust_times_s": [
+        0.5847,
+        0.5784,
+        0.5387,
+        0.5197,
+        0.5461
+      ],
+      "javac_times_s": [
+        4.0468,
+        3.9337,
+        3.7592,
+        3.3064,
+        3.7926
+      ],
+      "rust_med_s": 0.5461,
+      "javac_med_s": 3.7926,
+      "rust_avg_s": 0.5535,
+      "javac_avg_s": 3.7677,
+      "speedup_med": 6.94
+    },
+    "ruoyi-java21": {
+      "sources": 271,
+      "release": 21,
+      "parameters": false,
+      "javac_jdk": "azul-21.0.11",
+      "rust_classes": 300,
+      "javac_classes": 300,
+      "rust_times_s": [
+        0.5751,
+        0.514,
+        0.4425,
+        0.4344,
+        0.4945
+      ],
+      "javac_times_s": [
+        3.57,
+        4.0595,
+        3.8442,
+        3.4627,
+        3.7113
+      ],
+      "rust_med_s": 0.4945,
+      "javac_med_s": 3.7113,
+      "rust_avg_s": 0.4921,
+      "javac_avg_s": 3.7295,
+      "speedup_med": 7.51
+    }
+  },
+  "warm_full_vs_rust_cli": {
+    "micro-1-file": {
+      "sources": 1,
+      "rust_cli_med_s": 0.1278,
+      "warm_javac_times_s": [
+        0.0428,
+        0.0443,
+        0.0413,
+        0.0373,
+        0.0383
+      ],
+      "warm_javac_med_s": 0.0413,
+      "speedup_rust_cli_vs_warm_javac": 0.32
+    },
+    "micro-10-files": {
+      "sources": 10,
+      "rust_cli_med_s": 0.1263,
+      "warm_javac_times_s": [
+        0.0685,
+        0.0632,
+        0.0554,
+        0.0593,
+        0.0573
+      ],
+      "warm_javac_med_s": 0.0593,
+      "speedup_rust_cli_vs_warm_javac": 0.47
+    },
+    "commons-csv": {
+      "sources": 13,
+      "rust_cli_med_s": 0.3116,
+      "warm_javac_times_s": [
+        0.1982,
+        0.1517,
+        0.1702,
+        0.143,
+        0.1362
+      ],
+      "warm_javac_med_s": 0.1517,
+      "speedup_rust_cli_vs_warm_javac": 0.49
+    },
+    "gson": {
+      "sources": 84,
+      "rust_cli_med_s": 0.3565,
+      "warm_javac_times_s": [
+        0.5568,
+        0.6562,
+        0.6675,
+        0.4049,
+        0.3907
+      ],
+      "warm_javac_med_s": 0.5568,
+      "speedup_rust_cli_vs_warm_javac": 1.56
+    },
+    "ruoyi-java21": {
+      "sources": 271,
+      "rust_cli_med_s": 0.4945,
+      "warm_javac_times_s": [
+        1.2292,
+        1.3447,
+        1.2687,
+        1.2048,
+        1.1203
+      ],
+      "warm_javac_med_s": 1.2292,
+      "speedup_rust_cli_vs_warm_javac": 2.49
+    },
+    "jackson-databind": {
+      "sources": 481,
+      "rust_cli_med_s": 1.0512,
+      "warm_javac_times_s": [
+        1.7465,
+        1.7298,
+        1.7158,
+        1.707,
+        1.641
+      ],
+      "warm_javac_med_s": 1.7158,
+      "speedup_rust_cli_vs_warm_javac": 1.63
+    },
+    "guava": {
+      "sources": 610,
+      "rust_cli_med_s": 2.177,
+      "warm_javac_times_s": [
+        3.7222,
+        3.6636,
+        3.5077,
+        3.5246,
+        3.5264
+      ],
+      "warm_javac_med_s": 3.5264,
+      "speedup_rust_cli_vs_warm_javac": 1.62
+    },
+    "spring-core": {
+      "sources": 728,
+      "rust_cli_med_s": 1.0183,
+      "warm_javac_times_s": [
+        2.4606,
+        2.4128,
+        2.2583,
+        2.3001,
+        2.1969
+      ],
+      "warm_javac_med_s": 2.3001,
+      "speedup_rust_cli_vs_warm_javac": 2.26
+    },
+    "assertj-core": {
+      "sources": 792,
+      "rust_cli_med_s": 1.5519,
+      "warm_javac_times_s": [
+        3.9245,
+        4.9958,
+        3.8056,
+        3.8721,
+        3.8286
+      ],
+      "warm_javac_med_s": 3.8721,
+      "speedup_rust_cli_vs_warm_javac": 2.5
+    },
+    "spring-boot-core": {
+      "sources": 819,
+      "rust_cli_med_s": 1.2456,
+      "warm_javac_times_s": [
+        3.4208,
+        3.4437,
+        3.2542,
+        3.3915,
+        3.4264
+      ],
+      "warm_javac_med_s": 3.4208,
+      "speedup_rust_cli_vs_warm_javac": 2.75
+    }
+  },
+  "incremental_1file": {
+    "commons-csv": {
+      "file": "CSVFormat.java",
+      "rust_cli_times_s": [
+        0.3158,
+        0.3209,
+        0.2927,
+        0.3104,
+        0.3024
+      ],
+      "cold_javac_times_s": [
+        0.7843,
+        0.7293,
+        0.6626,
+        0.7584,
+        0.73
+      ],
+      "warm_javac_times_s": [
+        0.1096,
+        0.1046,
+        0.0911,
+        0.1022,
+        0.0868
+      ],
+      "rust_cli_med_ms": 310.4,
+      "cold_javac_med_ms": 730.0,
+      "warm_javac_med_ms": 102.2,
+      "speedup_vs_cold_javac": 2.35,
+      "speedup_vs_warm_javac": 0.33
+    },
+    "jackson-databind": {
+      "file": "ObjectMapper.java",
+      "rust_cli_times_s": [
+        0.4284,
+        0.4397,
+        0.4137,
+        0.4594,
+        0.4387
+      ],
+      "cold_javac_times_s": [
+        0.9131,
+        0.9402,
+        0.9558,
+        0.9542,
+        0.9416
+      ],
+      "warm_javac_times_s": [
+        0.2679,
+        0.3809,
+        0.2127,
+        0.1902,
+        0.1741
+      ],
+      "rust_cli_med_ms": 438.7,
+      "cold_javac_med_ms": 941.6,
+      "warm_javac_med_ms": 212.7,
+      "speedup_vs_cold_javac": 2.15,
+      "speedup_vs_warm_javac": 0.48
+    },
+    "guava": {
+      "file": "ImmutableList.java",
+      "rust_cli_times_s": [
+        0.3165,
+        0.3193,
+        0.3161,
+        0.3213,
+        0.3679
+      ],
+      "cold_javac_times_s": [
+        0.8948,
+        0.8741,
+        0.8326,
+        0.861,
+        0.8803
+      ],
+      "warm_javac_times_s": [
+        0.2978,
+        0.1967,
+        0.1976,
+        0.1934,
+        0.2076
+      ],
+      "rust_cli_med_ms": 319.3,
+      "cold_javac_med_ms": 874.1,
+      "warm_javac_med_ms": 197.6,
+      "speedup_vs_cold_javac": 2.74,
+      "speedup_vs_warm_javac": 0.62
+    },
+    "spring-core": {
+      "file": "ResolvableType.java",
+      "rust_cli_times_s": [
+        0.3529,
+        0.3762,
+        0.3477,
+        0.4561,
+        0.3733
+      ],
+      "cold_javac_times_s": [
+        0.8446,
+        0.8683,
+        0.896,
+        0.8903,
+        0.9211
+      ],
+      "warm_javac_times_s": [
+        0.5019,
+        0.25,
+        0.2404,
+        0.2322,
+        0.3145
+      ],
+      "rust_cli_med_ms": 373.3,
+      "cold_javac_med_ms": 890.3,
+      "warm_javac_med_ms": 250.0,
+      "speedup_vs_cold_javac": 2.38,
+      "speedup_vs_warm_javac": 0.67
+    },
+    "assertj-core": {
+      "file": "Assertions.java",
+      "rust_cli_times_s": [
+        0.5347,
+        0.5543,
+        0.533,
+        0.5457,
+        0.5226
+      ],
+      "cold_javac_times_s": [
+        0.994,
+        0.9701,
+        0.9943,
+        0.9604,
+        0.9657
+      ],
+      "warm_javac_times_s": [
+        0.2689,
+        0.2304,
+        0.2164,
+        0.2183,
+        0.1837
+      ],
+      "rust_cli_med_ms": 534.7,
+      "cold_javac_med_ms": 970.1,
+      "warm_javac_med_ms": 218.3,
+      "speedup_vs_cold_javac": 1.81,
+      "speedup_vs_warm_javac": 0.41
+    }
+  }
+}
