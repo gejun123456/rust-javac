@@ -4,6 +4,34 @@
 
 **当前版本支持范围**：支持 **Java 8 / 11 / 17 / 21 LTS**（`--release 8 | 11 | 17 | 21`）；Java 25 LTS 规划为下一里程碑。
 
+## 快速开始（类 `javac` 开箱即用）
+
+```powershell
+# 1. 构建发布版 CLI（生成 target/release/rust-javac.exe）
+cargo build --release --locked --bin rust-javac
+
+# 2. 像 javac 一样直接编译（支持 -d / -cp / --release / -source / -target / -parameters / -g / @argfile）
+target\release\rust-javac.exe --release 21 -parameters -d out src\Hello.java
+target\release\rust-javac.exe @javac.args -d out
+```
+
+在 Maven 项目中可直接作为外部编译器接入（`maven-compiler-plugin`）：
+
+```xml
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-compiler-plugin</artifactId>
+  <configuration>
+    <fork>true</fork>
+    <executable>/path/to/rust-javac</executable>
+    <release>21</release>
+    <proc>none</proc>
+  </configuration>
+</plugin>
+```
+
+> `rust-javac` 会优先读取 `JAVA_HOME` 获取对应 JDK 平台标准库元数据；未显式设置 `JAVA_HOME` 时自动从 `PATH` 中的 `javac` 路径探测。
+
 ## 真实开源项目兼容与全量编译速度实测（2026-12-08，final release 构建）
 
 以下全部编译计时基于同一版最终优化 `release` 二进制（`K:\codex-javac-builds\root-v36-release\release\javac-comparison-driver.exe`，`sha256: cf5c970f4c3e9694bb9f9ef773809d2999b0d4cc469a03694f2245aabdbb93d4`，原始数据归档于 `K:\codex-javac-results\id-v36-release-benchmarks\benchmark_3d.json`）实测。每个项目均以独立进程交错运行 3 轮取均值，写入独立干净输出目录，不含依赖下载或打包时间；全部生成 `.class` 均经过 JVM `-Xverify:all` 验证，且通过 `CodeSource` / 类路径隔离确认测试实际加载的是 Rust 编译产物而非 Maven Central JAR。
