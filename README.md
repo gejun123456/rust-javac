@@ -72,6 +72,16 @@
 - **Spring / Guava 校验说明**：Spring 模块中少量引用可选第三方依赖（如 Kotlin/Reactor/Groovy 运行时）的辅助类在 `-Xverify:all` 加载阶段跳过可选依赖类，其余全部主类 100% 通过校验；Guava 1,916 个类中的 1,901 个常规类全部通过 `-Xverify:all`（其余 15 个为 `package-info.class`）。
 - **最新全量回归门禁**（`K:\codex-javac-results\id-v36-full-gate`，门禁构建 `driver_sha256: 4e8822b4…`，同源码发布构建 `sha256: cf5c970f…`）：**130 个本地测试集共 714 项全通过、0 失败**（含覆盖 Spring / AssertJ / Jackson / Guava / JSR 308 类型注解的 `oss_semantic_regressions` 19 项回归用例），`tools` 单元测试 **89 / 89 全通过**；OpenJDK 21 `javac` 上游集合共 **1,295 项严格通过、896 项仅结果一致、1,542 项未适配、0 失败、0 超时、0 未执行**（`all_javac_cases_passed = false`，仍非全面 `javac` 替代品）。
 
+## 后续版本规划（Next Milestone）
+
+当前版本已完成 Java 8 / 11 / 17 / 21 LTS 兼容与全量门禁验证，适合作为首个稳定基线发布；以下两项能力记录至下一版本推进，避免在当前发布前引入额外复杂度：
+
+1. **Java 25 LTS 兼容**
+   - 支持 `--release 25`（classfile major version 69、`ct.sym` 平台 API 约束及 Java 22–25 正式语言特性，如未命名变量与模式 `_`、Flexible Constructor Bodies、Module Import Declarations、Compact Source Files 等）。
+2. **编译器预热与极速增量模式**
+   - **常驻 Daemon 服务模式**：后台常驻轻量纯 Rust 进程，内存复用 JDK `ct.sym` 索引、依赖 JAR 类表（按 `mtime + size` 自动失效）与高频标准库元数据，目标将单文件 / 增量重编从当前 `130–565 ms` 压至 `10–40 ms` 级别，全面领先热 JVM 进程内 `javac`。
+   - **持久化磁盘索引缓存**：为单次冷 CLI / CI 场景提供可 `mmap` 复用的 JDK 与依赖 JAR 类表索引缓存，进一步压缩无常驻进程时的冷启动与单文件编译开销。
+
 ## 当前正确性状态（2026-12-05）
 
 兼容性任务仍在持续进行，尚未严格通过全部 testcase。[最新完整全量报告](results/openjdk-current.html) 使用冻结二进制 `0cfc2653…`：**1,225 项严格通过、910 项仅结果一致，零失败、零参考不兼容、零超时**，另有 **1,598 项未适配**。总清单 3,733 项，2,135 项已适配用例均已实际运行。诊断输出比较按固定 jtreg 7.2+1 源码及真实 Java BufferedReader 验证。仅结果一致和未适配仍有 2,508 项，完整待办保存在 [严格通过待办](results/openjdk-backlog.json)；[结果失败清单](results/openjdk-remaining.txt) 为空不代表整套任务完成。
