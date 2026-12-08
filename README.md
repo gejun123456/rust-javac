@@ -2,7 +2,7 @@
 
 基于 [Eatgrapes/Rusty-JavaC](https://github.com/Eatgrapes/Rusty-JavaC) 0.2.3 的本地兼容性与性能优化版。编译器前端、类型系统、语义校验与字节码生成（`crates/rusty-javac` 与 `crates/rust-asm`）均为 **100% 纯 Rust 实现，源码中不调用 `javac`**（仅外部回归测试调用 `javac` 作为对照基线）。`reference/Rusty-JavaC` 保留固定提交 `877c5dec9ad037ff49786c19e8cb93d99240afc0` 的原始参考源码；上游许可和来源说明见 `crates/rusty-javac/LICENSE`、`crates/rusty-javac/UPSTREAM.md`。
 
-**当前版本支持范围**：支持 **Java 8 / 11 / 17 / 21 LTS**（`--release 8 | 11 | 17 | 21`）；Java 25 LTS 规划为下一里程碑。
+**当前版本支持范围**：支持 **Java 8 / 11 / 17 / 21 LTS**（`--release 8 | 11 | 17 | 21`）；Java 25 LTS 规划为下一里程碑。参与贡献、提交 PR 与合并门禁规范请见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 快速开始（类 `javac` 开箱即用）
 
