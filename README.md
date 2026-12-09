@@ -117,8 +117,11 @@ All numbers below are **5-round medians** (after 1 discarded OS-cache warmup rou
 
 ## Roadmap (Next Milestone)
 
-1. **Java 25 LTS (`--release 25`)**: Classfile major version 69 and finalized Java 22–25 features (unnamed variables/patterns `_`, flexible constructor bodies, module import declarations, compact source files).
+1. **Built-in Lombok & MapStruct Expansion (`rust-javac expand` + Transparent Compile Mode)**:
+   - Pure-Rust, multi-threaded AST expansion for high-frequency **Lombok** annotations (`@Getter`, `@Setter`, `@Data`, `@Value`, `@Builder`, `@Slf4j`/`@Log4j2`, `@NoArgsConstructor`/`@AllArgsConstructor`/`@RequiredArgsConstructor`, `@ToString`, `@EqualsAndHashCode`) — working both transparently in-memory during compilation (zero source edits) and via an explicit `rust-javac expand <src-dir> -o <out-dir>` CLI for code generation / AI workflows.
+   - Common **MapStruct** (`@Mapper` / `@Mapping`) code generation powered by `rust-javac`'s own type catalog, plus documented two-stage (`javac -proc:only` + `rust-javac`) integration for arbitrary APT plugins.
 2. **Warm Daemon Mode & Disk Index Cache**: Background pure-Rust daemon caching JDK `ct.sym` and dependency JAR indices (invalidated by `mtime + size`) to bring single-file incremental builds down to 10–40 ms, plus an `mmap`-able disk cache for stateless CI/CLI runs.
+3. **Java 25 LTS (`--release 25`)**: Classfile major version 69 and finalized Java 22–25 features (unnamed variables/patterns `_`, flexible constructor bodies, module import declarations, compact source files).
 
 ---
 
@@ -135,4 +138,4 @@ Contributions are welcome! Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** fo
 
 ## Credits & License
 
-Based on [Eatgrapes/Rusty-JavaC](https://github.com/Eatgrapes/Rusty-JavaC) (reference snapshot in `reference/Rusty-JavaC`, upstream attribution in [`crates/rusty-javac/UPSTREAM.md`](crates/rusty-javac/UPSTREAM.md)). See [`crates/rusty-javac/LICENSE`](crates/rusty-javac/LICENSE) and [`crates/rust-asm/LICENSE`](crates/rust-asm/LICENSE) for license details.
+Licensed under the **[MIT License](LICENSE)**. Based on [Eatgrapes/Rusty-JavaC](https://github.com/Eatgrapes/Rusty-JavaC) (reference snapshot in `reference/Rusty-JavaC`, upstream attribution in [`crates/rusty-javac/UPSTREAM.md`](crates/rusty-javac/UPSTREAM.md)); upstream MIT licenses are preserved in [`crates/rusty-javac/LICENSE`](crates/rusty-javac/LICENSE) and [`crates/rust-asm/LICENSE`](crates/rust-asm/LICENSE).

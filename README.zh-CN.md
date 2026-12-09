@@ -117,8 +117,11 @@ cargo build --release --locked --bin rust-javac
 
 ## 后续版本规划（Next Milestone）
 
-1. **Java 25 LTS（`--release 25`）**：支持 classfile major version 69 与 Java 22–25 正式语言特性（未命名变量/模式 `_`、Flexible Constructor Bodies、Module Import Declarations、Compact Source Files 等）。
+1. **内置 Lombok 与 MapStruct 展开（编译期内存透明展开 + `rust-javac expand` CLI）**：
+   - 使用纯 Rust 多线程 AST 展开引擎原生支持高频 **Lombok** 注解（`@Getter`、`@Setter`、`@Data`、`@Value`、`@Builder`、`@Slf4j`/`@Log4j2`、`@NoArgsConstructor`/`@AllArgsConstructor`/`@RequiredArgsConstructor`、`@ToString`、`@EqualsAndHashCode`），同时支持**编译期内存透明展开（不修改源码）**与 **`rust-javac expand <src-dir> -o <out-dir>` 一键目录展开 CLI**（适配迁移与 AI Coding 场景）。
+   - 复用 `rust-javac` 自身 `ClassCatalog` 类型表支持 **MapStruct** 常用子集（`@Mapper` / `@Mapping`）生成，并提供通用 APT 插件的两段式构建（`javac -proc:only` + `rust-javac`）接入指南。
 2. **编译器预热与极速增量模式**：新增常驻纯 Rust Daemon（按 `mtime + size` 复用 JDK `ct.sym` 与依赖 JAR 索引）以及可 `mmap` 复用的持久化磁盘索引缓存，将单文件增量压缩至 10–40 ms 级别。
+3. **Java 25 LTS（`--release 25`）**：支持 classfile major version 69 与 Java 22–25 正式语言特性（未命名变量/模式 `_`、Flexible Constructor Bodies、Module Import Declarations、Compact Source Files 等）。
 
 ---
 
@@ -135,4 +138,4 @@ python -m unittest discover -s tools -p "test_*.py"
 
 ## 致谢与许可
 
-基于 [Eatgrapes/Rusty-JavaC](https://github.com/Eatgrapes/Rusty-JavaC) 扩展（原始快照见 `reference/Rusty-JavaC`，上游来源说明见 [`crates/rusty-javac/UPSTREAM.md`](crates/rusty-javac/UPSTREAM.md)）。许可证见 [`crates/rusty-javac/LICENSE`](crates/rusty-javac/LICENSE) 与 [`crates/rust-asm/LICENSE`](crates/rust-asm/LICENSE)。
+本项目采用 **[MIT License](LICENSE)** 开源。基于 [Eatgrapes/Rusty-JavaC](https://github.com/Eatgrapes/Rusty-JavaC) 扩展（原始快照见 `reference/Rusty-JavaC`，上游来源说明见 [`crates/rusty-javac/UPSTREAM.md`](crates/rusty-javac/UPSTREAM.md)），上游 MIT 许可完整保留于 [`crates/rusty-javac/LICENSE`](crates/rusty-javac/LICENSE) 与 [`crates/rust-asm/LICENSE`](crates/rust-asm/LICENSE)。
