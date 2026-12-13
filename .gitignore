@@ -1,5 +1,9 @@
 /.cache/
 /target/
+/crates/*/target/
 /reference/
+/build/
+/.idea/
+/javac.*.args
 __pycache__/
 *.pyc
