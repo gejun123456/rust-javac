@@ -100,10 +100,7 @@ fn constructor_lines(home: &Path, classes: &Path, name: &str) -> (Vec<(u16, u16)
         .expect("constructor");
     let mut lines = vec![];
     for line in text.lines().skip(constructor + 1) {
-        if line.starts_with("  ")
-            && !line.starts_with("    ")
-            && !line.trim().is_empty()
-        {
+        if line.starts_with("  ") && !line.starts_with("    ") && !line.trim().is_empty() {
             break;
         }
         if let Some(line) = line.trim().strip_prefix("line ")
@@ -238,5 +235,118 @@ public class LineMetadata {
             run(&home, &root.join("javac"))
         );
         fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[test]
+fn multiline_conditional_values_and_boolean_branches_retain_each_executed_line() {
+    let source = r#"public class LineMetadata {
+ static String choose(int field) {
+  String text = field % 2 == 0 ?
+   (field == 0 ? "zero"
+    : "even" + field) :
+   "odd" + field;
+  return text;
+ }
+ static boolean selected(int field) {
+  return field == 0 ?
+   field < 2 :
+   field > 2;
+ }
+ static boolean branched(int field) {
+  if (field == 0 ?
+   field < 2 :
+   field > 2) return true;
+  return false;
+ }
+ static boolean negated(int field) {
+  if (!(field == 0 ?
+   field < 2 :
+   field > 2)) return true;
+  return false;
+ }
+ static int throwing(boolean selected) {
+  return selected ?
+   ((String) null).length() :
+   "ok".length();
+ }
+ public static void main(String[] args) {
+  System.out.println(choose(0)); System.out.println(choose(2)); System.out.println(choose(3));
+  if (selected(0)) System.out.println("selected");
+  System.out.println(branched(0)); System.out.println(branched(2));
+  System.out.println(negated(0)); System.out.println(negated(2));
+  try { throwing(true); } catch (NullPointerException ex) { System.out.println(ex.getStackTrace()[0].getLineNumber()); }
+ }
+}
+"#;
+    fn method_lines(home: &Path, classes: &Path, signature: &str) -> Vec<(u16, u16)> {
+        let output = Command::new(
+            home.join("bin")
+                .join(format!("javap{}", std::env::consts::EXE_SUFFIX)),
+        )
+        .args(["-p", "-l", "-classpath"])
+        .arg(classes)
+        .arg("LineMetadata")
+        .output()
+        .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let text = String::from_utf8_lossy(&output.stdout);
+        let lines: Vec<_> = text.lines().collect();
+        let start = lines
+            .iter()
+            .position(|line| line.trim().starts_with(signature))
+            .expect("method signature");
+        let mut entries = Vec::new();
+        for line in lines.iter().skip(start + 1) {
+            if line.starts_with("  ") && !line.starts_with("    ") && !line.trim().is_empty() {
+                break;
+            }
+            if let Some(value) = line.trim().strip_prefix("line ")
+                && let Some((source, pc)) = value.split_once(':')
+            {
+                entries.push((source.trim().parse().unwrap(), pc.trim().parse().unwrap()));
+            }
+        }
+        entries
+    }
+    for (version, home) in versions() {
+        for locals in [false, true] {
+            let root = root();
+            compile_pair(&root, source, version, &home, locals);
+            assert_eq!(
+                run(&home, &root.join("rust")),
+                run(&home, &root.join("javac"))
+            );
+            for signature in [
+                "static java.lang.String choose(",
+                "static boolean selected(",
+                "static boolean branched(",
+                "static boolean negated(",
+                "static int throwing(",
+            ] {
+                let native = method_lines(&home, &root.join("javac"), signature);
+                let actual = method_lines(&home, &root.join("rust"), signature);
+                assert!(!actual.is_empty());
+                assert!(actual.windows(2).all(|entries| entries[0].1 < entries[1].1));
+                assert_eq!(
+                    actual.iter().map(|entry| entry.0).collect::<Vec<_>>(),
+                    native.iter().map(|entry| entry.0).collect::<Vec<_>>(),
+                    "{signature}, Java{version}, locals={locals}"
+                );
+                if version > 8 && signature.contains("choose(") {
+                    assert_eq!(actual.len(), 5);
+                    assert!(
+                        actual
+                            .windows(2)
+                            .all(|entries| entries[1].0 == entries[0].0 + 1)
+                    );
+                }
+            }
+            fs::remove_dir_all(root).unwrap();
+        }
     }
 }

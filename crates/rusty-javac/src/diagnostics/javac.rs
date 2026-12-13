@@ -15,6 +15,10 @@ mod known_conversions;
 #[path = "javac_fixed_calls.rs"]
 mod fixed_calls;
 
+// Each cache belongs to one immutable source list and one diagnostic query.
+// Sharing parse results does not share grammar cursors or suppress checks.
+type SourceParse = std::cell::OnceCell<Parse>;
+
 #[derive(Debug, Clone)]
 pub struct IntegerOverflow {
     pub offset: usize,
@@ -406,32 +410,51 @@ impl DrawDiagnosticReport {
         Some(Self { complete, output: render_error_list(&errors) })
     }
 
+    pub(crate) fn semantic_sources(sources: &[(String, String)], classpath: &[String], output_dir: &str) -> Option<Self> {
+        // These closed-source grammars have no package/import productions.
+        // Let ordinary attribution handle those inputs without constructing
+        // full parse trees and token vectors for inapplicable certificates.
+        if sources.len() == 1 && Lexer::new(&sources[0].1)
+            .find(|token| !matches!(token.kind, K::Whitespace | K::Comment))
+            .is_some_and(|token| matches!(token.kind, K::PackageKw | K::ImportKw)) {
+            return None;
+        }
+        let parse = SourceParse::new();
+        bad_class::report(sources, classpath, output_dir, &parse)
+            .or_else(|| bad_class::missing_interface_report(sources, classpath, output_dir, &parse))
+            .or_else(|| array_limits::report(sources, classpath, output_dir, &parse))
+            .or_else(|| ambiguous_return::report(sources, classpath, output_dir, &parse))
+            .or_else(|| reference_overloads::report(sources, classpath, output_dir, &parse))
+            .or_else(|| known_conversions::report(sources, classpath, output_dir, &parse))
+            .or_else(|| fixed_calls::report(sources, classpath, output_dir, &parse))
+    }
+
     pub fn bad_member_sources(sources: &[(String, String)], classpath: &[String], output_dir: &str) -> Option<Self> {
-        bad_class::report(sources, classpath, output_dir)
+        bad_class::report(sources, classpath, output_dir, &SourceParse::new())
     }
 
     pub fn missing_interface_sources(sources: &[(String, String)], classpath: &[String], output_dir: &str) -> Option<Self> {
-        bad_class::missing_interface_report(sources, classpath, output_dir)
+        bad_class::missing_interface_report(sources, classpath, output_dir, &SourceParse::new())
     }
 
     pub fn array_limit_sources(sources: &[(String, String)], classpath: &[String], output_dir: &str) -> Option<Self> {
-        array_limits::report(sources, classpath, output_dir)
+        array_limits::report(sources, classpath, output_dir, &SourceParse::new())
     }
 
     pub fn ambiguous_return_sources(sources: &[(String, String)], classpath: &[String], output_dir: &str) -> Option<Self> {
-        ambiguous_return::report(sources, classpath, output_dir)
+        ambiguous_return::report(sources, classpath, output_dir, &SourceParse::new())
     }
 
     pub fn reference_overload_sources(sources: &[(String, String)], classpath: &[String], output_dir: &str) -> Option<Self> {
-        reference_overloads::report(sources, classpath, output_dir)
+        reference_overloads::report(sources, classpath, output_dir, &SourceParse::new())
     }
 
     pub fn known_conversion_sources(sources: &[(String, String)], classpath: &[String], output_dir: &str) -> Option<Self> {
-        known_conversions::report(sources, classpath, output_dir)
+        known_conversions::report(sources, classpath, output_dir, &SourceParse::new())
     }
 
     pub fn fixed_call_sources(sources: &[(String, String)], classpath: &[String], output_dir: &str) -> Option<Self> {
-        fixed_calls::report(sources, classpath, output_dir)
+        fixed_calls::report(sources, classpath, output_dir, &SourceParse::new())
     }
 
     pub fn to_json(&self) -> String {

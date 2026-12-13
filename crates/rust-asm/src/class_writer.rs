@@ -2090,7 +2090,8 @@ impl ClassFileWriter {
         let super_class = match class_node.super_name.as_deref() {
             Some(name) => ensure_class(&mut cp, name),
             None => {
-                if class_node.name == "java/lang/Object" {
+                // JVMS 4.1 requires a zero super_class for module descriptors.
+                if class_node.name == "java/lang/Object" || class_node.access_flags & constants::ACC_MODULE != 0 {
                     0
                 } else {
                     ensure_class(&mut cp, "java/lang/Object")
@@ -2236,6 +2237,15 @@ fn normalize_unreachable_code(code: &mut CodeAttribute) -> Result<(), ClassWrite
     code.exception_table.retain(|entry| entry.start_pc < entry.end_pc);
     let insns = parse_instructions(&code.code)?;
     if insns.is_empty() { return Ok(()); }
+    // A fallthrough chain from the entry reaches every instruction, even if
+    // conditional branches add other edges. There can be no dead interval.
+    // Keep subroutines and wide instructions on the general path.
+    if insns[..insns.len() - 1].iter().all(|insn| !matches!(insn.opcode,
+        opcodes::GOTO | opcodes::GOTO_W | opcodes::JSR | opcodes::JSR_W
+        | opcodes::RET | opcodes::WIDE | opcodes::TABLESWITCH | opcodes::LOOKUPSWITCH
+        | opcodes::IRETURN..=opcodes::RETURN | opcodes::ATHROW)) {
+        return Ok(());
+    }
     let index: HashMap<_, _> = insns.iter().map(|insn| (insn.offset, insn)).collect();
     let mut reachable = std::collections::HashSet::new();
     let mut pending = vec![0u16];
@@ -4976,6 +4986,11 @@ fn store_local(locals: &mut Vec<FrameType>, index: u16, value: FrameType) {
     if locals.len() <= idx {
         locals.resize(idx + 1, FrameType::Top);
     }
+    // Reusing the second slot of a long or double invalidates the whole
+    // previous value, including on edges to exception handlers (JVMS 2.6.1).
+    if idx > 0 && is_category2(&locals[idx - 1]) {
+        locals[idx - 1] = FrameType::Top;
+    }
     locals[idx] = value.clone();
     if is_category2(&value) {
         if locals.len() <= idx + 1 {
@@ -5534,6 +5549,7 @@ mod tests {
 
         assert_eq!(class.name, "module-info");
         assert_eq!(class.access_flags, ACC_MODULE);
+        assert!(class.super_name.is_none());
         assert_sample_module(
             class
                 .module
@@ -5647,6 +5663,53 @@ mod dead_code_regression {
     use super::*;
 
     #[test]
+    fn conditional_fallthrough_preserves_code_and_removes_empty_handlers() {
+        let mut writer = ClassWriter::new(0);
+        writer.visit(52, 0, constants::ACC_PUBLIC, "ConditionalFallthrough", Some("java/lang/Object"), &[]);
+        let mut method = writer.visit_method(constants::ACC_PUBLIC | constants::ACC_STATIC, "value", "()V");
+        let end = Label::new();
+        method.visit_code();
+        method.visit_insn(opcodes::ICONST_0);
+        method.visit_jump_insn(opcodes::IFEQ, end);
+        method.visit_insn(opcodes::NOP);
+        method.visit_label(end);
+        method.visit_insn(opcodes::RETURN);
+        method.visit_maxs(1, 0);
+        method.visit_end(&mut writer);
+        let node = writer.to_class_node().unwrap();
+        let mut code = method_code_attribute(&node.methods[0], false).unwrap();
+        let expected = code.code.clone();
+        code.exception_table.push(ExceptionTableEntry { start_pc: 0, end_pc: 0, handler_pc: 0, catch_type: 0 });
+        normalize_unreachable_code(&mut code).unwrap();
+        assert_eq!(code.code, expected);
+        assert!(code.exception_table.is_empty());
+    }
+
+    #[test]
+    fn forward_goto_still_normalizes_dead_bytes_and_splits_protected_ranges() {
+        let mut writer = ClassWriter::new(0);
+        writer.visit(52, 0, constants::ACC_PUBLIC, "GotoDeadInterval", Some("java/lang/Object"), &[]);
+        let mut method = writer.visit_method(constants::ACC_PUBLIC | constants::ACC_STATIC, "value", "()V");
+        let end = Label::new();
+        method.visit_code();
+        method.visit_jump_insn(opcodes::GOTO, end);
+        method.visit_insn(opcodes::ICONST_0);
+        method.visit_insn(opcodes::POP);
+        method.visit_label(end);
+        method.visit_insn(opcodes::RETURN);
+        method.visit_maxs(1, 0);
+        method.visit_end(&mut writer);
+        let node = writer.to_class_node().unwrap();
+        let mut code = method_code_attribute(&node.methods[0], false).unwrap();
+        code.exception_table.push(ExceptionTableEntry { start_pc: 0, end_pc: 5, handler_pc: 5, catch_type: 0 });
+        normalize_unreachable_code(&mut code).unwrap();
+        assert_eq!(code.code, vec![opcodes::GOTO, 0, 5, opcodes::NOP, opcodes::ATHROW, opcodes::RETURN]);
+        assert_eq!(code.exception_table.len(), 1);
+        assert_eq!(code.exception_table[0].start_pc, 0);
+        assert_eq!(code.exception_table[0].end_pc, 3);
+    }
+
+    #[test]
     fn unreachable_wide_loads_and_exception_ranges_verify_on_the_jvm() {
         let mut writer = ClassWriter::new(COMPUTE_FRAMES | COMPUTE_MAXS);
         writer.visit(52, 0, constants::ACC_PUBLIC, "DeadCodeFrames", Some("java/lang/Object"), &[]);
@@ -5681,5 +5744,60 @@ mod dead_code_regression {
             std::fs::remove_dir_all(dir).unwrap();
             assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
         }
+    }
+}
+
+#[cfg(test)]
+mod serialization_pool_regression {
+    use super::*;
+
+    fn sample(name: &str, padding: usize) -> ClassNode {
+        let mut writer = ClassWriter::new(0);
+        writer.visit(52, 0, constants::ACC_PUBLIC, name, Some("java/lang/Object"), &[]);
+        let mut method = writer.visit_method(constants::ACC_PUBLIC | constants::ACC_STATIC, "value", "()J");
+        method.visit_code();
+        method.visit_ldc_insn(LdcInsnNode::long(42));
+        method.visit_insn(opcodes::LRETURN);
+        method.visit_maxs(2, 0);
+        method.visit_end(&mut writer);
+        let mut node = writer.to_class_node().unwrap();
+        for i in 0..padding { node.constant_pool.push(CpInfo::Utf8(format!("padding-{i}"))); }
+        // The reader/writer API permits duplicate entries and unused constants.
+        // Existing indices, including two-slot constants, must remain intact.
+        for text in ["value", "()J", "Code", "value", "()J", "Code", "nul\0-\u{1f600}"] {
+            node.constant_pool.push(CpInfo::Utf8(text.to_owned()));
+        }
+        node.constant_pool.push(CpInfo::Double(3.5));
+        node.constant_pool.push(CpInfo::Unusable);
+        node
+    }
+
+    fn check(writer: &ClassFileWriter, node: &ClassNode) -> Vec<u8> {
+        let bytes = writer.to_bytes(node).unwrap();
+        let parsed = crate::class_reader::read_class_file(&bytes).unwrap();
+        let name = node.constant_pool.iter().position(|entry| matches!(entry, CpInfo::Utf8(v) if v == "value")).unwrap();
+        let descriptor = node.constant_pool.iter().position(|entry| matches!(entry, CpInfo::Utf8(v) if v == "()J")).unwrap();
+        assert_eq!(parsed.methods[0].name_index, name as u16);
+        assert_eq!(parsed.methods[0].descriptor_index, descriptor as u16);
+        assert_eq!(format!("{:?}", &parsed.constant_pool[..node.constant_pool.len()]), format!("{:?}", node.constant_pool));
+        assert!(parsed.methods[0].attributes.iter().any(|attr| matches!(attr, AttributeInfo::Code(_))));
+        bytes
+    }
+
+    #[test]
+    fn duplicate_utf8_and_two_slot_constants_preserve_existing_indices() {
+        let node = sample("PoolDuplicates", 256);
+        let writer = ClassFileWriter::new(0);
+        assert_eq!(check(&writer, &node), check(&writer, &node));
+    }
+
+    #[test]
+    fn serializing_another_class_does_not_reuse_previous_pool_indices() {
+        let writer = ClassFileWriter::new(0);
+        let first = sample("FirstPool", 256);
+        let second = sample("SecondPool", 2);
+        let before = check(&writer, &first);
+        check(&writer, &second);
+        assert_eq!(before, check(&writer, &first));
     }
 }

@@ -12,7 +12,7 @@ use rust_asm::opcodes;
 // 15.26. Temporary slots also avoid DUP variants for category-2 values.
 enum Place {
     Local(u16, Ty),
-    Field(FieldRef, Option<u16>, Option<Ty>),
+    Field(FieldRef, Option<u16>, Option<Ty>, Option<Ty>),
     Array { array: u16, index: u16, ty: Ty },
 }
 
@@ -20,17 +20,17 @@ impl Place {
     fn ty(&self) -> &Ty {
         match self {
             Self::Local(_, ty) | Self::Array { ty, .. } => ty,
-            Self::Field(f, _, _) => &f.ty,
+            Self::Field(f, _, _, _) => &f.ty,
         }
     }
     fn load(&self, mw: &mut MethodWriter, ctx: &CodegenCtx) {
         match self {
             Self::Local(slot, ty) => mw.visit_var_insn(load_opcode(ty), *slot),
-            Self::Field(f, receiver, receiver_ty) => {
+            Self::Field(f, receiver, receiver_ty, qualifier) => {
                 if let Some(slot) = receiver {
                     mw.visit_var_insn(opcodes::ALOAD, *slot);
                 }
-                ctx.emit_get_field_on(mw, receiver.is_none(), &f.owner, &f.name, &f.descriptor, receiver_ty.as_ref());
+                ctx.emit_get_field_qualified(mw, receiver.is_none(), &f.owner, &f.name, &f.descriptor, receiver_ty.as_ref(), qualifier.as_ref());
                 let erased = f.ty.erasure();
                 if f.descriptor != erased.descriptor()
                     && matches!(erased, Ty::Class(_) | Ty::Array(_))
@@ -52,12 +52,12 @@ impl Place {
                 mw.visit_var_insn(load_opcode(ty), value);
                 mw.visit_var_insn(store_opcode(ty), *slot);
             }
-            Self::Field(f, receiver, receiver_ty) => {
+            Self::Field(f, receiver, receiver_ty, qualifier) => {
                 if let Some(slot) = receiver {
                     mw.visit_var_insn(opcodes::ALOAD, *slot);
                 }
                 mw.visit_var_insn(load_opcode(ty), value);
-                ctx.emit_put_field_on(mw, receiver.is_none(), &f.owner, &f.name, &f.descriptor, receiver_ty.as_ref());
+                ctx.emit_put_field_qualified(mw, receiver.is_none(), &f.owner, &f.name, &f.descriptor, receiver_ty.as_ref(), qualifier.as_ref());
             }
             Self::Array { array, index, .. } => {
                 mw.visit_var_insn(opcodes::ALOAD, *array);
@@ -69,7 +69,7 @@ impl Place {
     }
     fn release_temps(&self, mw: &mut MethodWriter) {
         match self {
-            Self::Field(_, Some(slot), _) => {
+            Self::Field(_, Some(slot), _, _) => {
                 mw.visit_insn(opcodes::ACONST_NULL);
                 mw.visit_var_insn(opcodes::ASTORE, *slot);
             }
@@ -77,7 +77,7 @@ impl Place {
                 mw.visit_insn(opcodes::ACONST_NULL);
                 mw.visit_var_insn(opcodes::ASTORE, *array);
             }
-            Self::Local(..) | Self::Field(_, None, _) => {}
+            Self::Local(..) | Self::Field(_, None, _, _) => {}
         }
     }
 }
@@ -105,19 +105,18 @@ fn prepare(
             {
                 let is_static = field.access_flags & crate::classfile::ACC_STATIC != 0;
                 if is_static {
-                    let qualifier = Ty::class(&field.owner);
-                    return Some(Place::Field(field, None, Some(qualifier)));
+                    return Some(Place::Field(field, None, None, None));
                 }
                 super::values::emit_enclosing_field_this(mw, ctx, &field);
                 let slot = ctx.alloc_temp(&Ty::object());
                 mw.visit_var_insn(opcodes::ASTORE, slot);
-                return Some(Place::Field(field, Some(slot), None));
+                return Some(Place::Field(field, Some(slot), None, None));
             } else {
                 let mut owner = ctx.class_name.as_str();
                 loop {
                     owner = owner.rsplit_once('$')?.0;
                     if let Some(field) = ctx.catalog.resolve_static_field(owner, name.as_str()) {
-                        return Some(Place::Field(field, None, None));
+                        return Some(Place::Field(field, None, None, None));
                     }
                 }
             }
@@ -150,11 +149,15 @@ fn prepare(
     };
     let is_static = field.access_flags & crate::classfile::ACC_STATIC != 0;
     let receiver_ty = receiver.map(|id| if is_static { expr_ty(ctx, body, id) } else { super::values::receiver_ty(ctx, body, id) });
+    let qualifier = receiver.map(|id| expr_ty(ctx, body, id));
     if let Some(receiver) = receiver {
         if super::values::static_class_name(body, receiver).is_none() {
             gen_expr(mw, ctx, body, receiver);
             if is_static {
                 mw.visit_insn(opcodes::POP);
+            } else {
+                ctx.emit_field_receiver_coercion(mw, &field.owner, &field.name, &field.descriptor,
+                    receiver_ty.as_ref().unwrap(), qualifier.as_ref().unwrap());
             }
         } else if !is_static {
             return None;
@@ -169,7 +172,7 @@ fn prepare(
         mw.visit_var_insn(opcodes::ASTORE, slot);
         Some(slot)
     };
-    Some(Place::Field(field, slot, receiver_ty))
+    Some(Place::Field(field, slot, receiver_ty, qualifier))
 }
 
 pub(super) fn emit_assign(

@@ -123,8 +123,9 @@ fn lower_local_var_decl(decl: &JavaSyntaxNode, body: &mut BodyBuilder) -> LowerR
         Some(body.lower_type(&declared_ty)?)
     };
     let mut stmts = Vec::new();
-
-    for declarator in var_declarators(decl) {
+    let declarators = var_declarators(decl);
+    if is_var { validate_var_declarators(&declared_ty, &declarators)?; }
+    for declarator in declarators {
         let name = first_ident(&declarator).ok_or(LowerError::MissingMethodName)?;
         let explicit_ty = explicit_ty.clone().map(|mut ty| {
             for _ in declarator
@@ -208,9 +209,13 @@ fn local_var_type(
     line: u16,
 ) -> LowerResult<Ty> {
     if is_var {
+        body.body.minimum_source_version = body.body.minimum_source_version.max(10);
         if let Some(initializer) = initializer {
             let mut core = initializer;
             while let Expr::Parens(inner) = body.body.exprs[core] { core = inner; }
+            if matches!(body.body.exprs[core], Expr::NullLiteral | Expr::Lambda { .. } | Expr::MethodRef { .. }) {
+                return Err(LowerError::Semantic { message: "var requires an initializer with a standalone non-null type".to_owned(), line, range: None });
+            }
             if let Expr::NewObject { anonymous: Some(info), .. } = &body.body.exprs[core]
                 && info.uses_diamond
             {
@@ -222,15 +227,36 @@ fn local_var_type(
                 return Ok(ty);
             }
         }
-        initializer
-            .map(|expr| body.expr_ty(expr).upward_projection())
-            .ok_or(LowerError::VarRequiresInitializer { line })
+        let initializer = initializer.ok_or(LowerError::VarRequiresInitializer { line })?;
+        let ty = body.expr_ty(initializer);
+        if matches!(ty, Ty::Null | Ty::Void) {
+            return Err(LowerError::Semantic { message: "var requires an initializer with a standalone non-null type".to_owned(), line, range: None });
+        }
+        Ok(ty.upward_projection())
     } else {
         explicit_ty.cloned().ok_or(LowerError::MissingType)
     }
 }
 
+fn validate_var_declarators(declared_ty: &JavaSyntaxNode, declarators: &[JavaSyntaxNode]) -> LowerResult<()> {
+    if declarators.len() != 1
+        || declared_ty.descendants_with_tokens().any(|node| node.kind() == JavaSyntaxKind::LBrack)
+        || declarators.iter().any(|declarator| declarator.children_with_tokens()
+            .filter_map(|node| node.into_token())
+            .take_while(|token| token.kind() != JavaSyntaxKind::Eq)
+            .any(|token| token.kind() == JavaSyntaxKind::LBrack))
+    {
+        return Err(LowerError::Semantic { message: "var requires one variable without array dimensions".to_owned(), line: source_line(declared_ty), range: Some(declared_ty.text_range()) });
+    }
+    Ok(())
+}
+
 fn lower_expr_stmt(stmt: &JavaSyntaxNode, body: &mut BodyBuilder) -> LowerResult<Option<StmtId>> {
+    let expr = lower_statement_expr(stmt, body)?;
+    Ok(Some(body.alloc_stmt_at(Stmt::Expr(expr), source_line(stmt))))
+}
+
+fn lower_statement_expr(stmt: &JavaSyntaxNode, body: &mut BodyBuilder) -> LowerResult<ExprId> {
     let tokens = expr_tokens(stmt);
     if tokens.is_empty() {
         return Err(LowerError::UnsupportedExpression);
@@ -258,9 +284,7 @@ fn lower_expr_stmt(stmt: &JavaSyntaxNode, body: &mut BodyBuilder) -> LowerResult
             range: Some(stmt.text_range()),
         });
     }
-    Ok(Some(
-        body.alloc_stmt_at(Stmt::Expr(expr), source_line(stmt)),
-    ))
+    Ok(expr)
 }
 
 fn lower_return_stmt(stmt: &JavaSyntaxNode, body: &mut BodyBuilder) -> LowerResult<StmtId> {
@@ -408,23 +432,17 @@ fn lower_for_stmt(stmt: &JavaSyntaxNode, body: &mut BodyBuilder) -> LowerResult<
         .map(|node| lower_for_init(&node, body))
         .transpose()?
         .flatten();
-    let header = for_header_segments(stmt)?;
-    let condition = header
-        .get(1)
-        .filter(|tokens| !tokens.is_empty())
-        .map(|tokens| body.lower_expr_tokens(tokens))
+    let condition = stmt.children()
+        .find(|node| node.kind() == JavaSyntaxKind::ForCond)
+        .map(|node| body.lower_expr_tokens(&expr_tokens(&node)))
         .transpose()?
         .flatten();
     let mut update = Vec::new();
     if let Some(condition) = condition {
         body.define_pattern_bindings(crate::hir::pattern::condition(&body.body, condition).0);
     }
-    if let Some(tokens) = header.get(2) {
-        for part in split_top_level_commas(tokens) {
-            if let Some(expr) = body.lower_expr_tokens(part)? {
-                update.push(expr);
-            }
-        }
+    for step in stmt.children().filter(|node| node.kind() == JavaSyntaxKind::ForUpdate) {
+        update.push(lower_statement_expr(&step, body)?);
     }
     let body_node = stmt
         .children()
@@ -460,12 +478,15 @@ fn lower_for_init(init: &JavaSyntaxNode, body: &mut BodyBuilder) -> LowerResult<
         )));
     }
 
-    let Some(expr) = body.lower_expr_tokens(&expr_tokens(init))? else {
-        return Ok(None);
-    };
-    Ok(Some(
-        body.alloc_stmt_at(Stmt::Expr(expr), source_line(init)),
-    ))
+    let mut steps = Vec::new();
+    for step in init.children().filter(|node| node.kind() == JavaSyntaxKind::ExprStmt) {
+        let expr = lower_statement_expr(&step, body)?;
+        steps.push(body.alloc_stmt_at(Stmt::Expr(expr), source_line(&step)));
+    }
+    if steps.len() <= 1 {
+        return Ok(steps.pop());
+    }
+    Ok(Some(body.alloc_stmt_at(Stmt::Block(Block { stmts: steps }), source_line(init))))
 }
 
 fn lower_for_init_var_decl(
@@ -476,19 +497,19 @@ fn lower_for_init_var_decl(
         .children()
         .find(|child| child.kind() == JavaSyntaxKind::Type)
         .ok_or(LowerError::MissingType)?;
-    let ty = body.lower_type(&declared_ty)?;
+    let is_var = is_var_type(&declared_ty);
+    let explicit_ty = if is_var { None } else { Some(body.lower_type(&declared_ty)?) };
     let mut stmts = Vec::new();
-
-    for declarator in init
-        .descendants()
-        .filter(|node| node.kind() == JavaSyntaxKind::VarDeclarator)
-    {
+    let declarators = var_declarators(init);
+    if is_var { validate_var_declarators(&declared_ty, &declarators)?; }
+    for declarator in declarators {
         let name = first_ident(&declarator).ok_or(LowerError::MissingMethodName)?;
         let initializer = if let Some(tokens) = initializer_tokens(&declarator) {
             body.lower_expr_tokens(&tokens)?
         } else {
             None
         };
+        let ty = local_var_type(is_var, explicit_ty.as_ref(), initializer, body, source_line(&declarator))?;
         let name = Ustr::from(name.text());
         body.define_local(name, ty.clone());
         if let Some(expr) = initializer
@@ -701,6 +722,7 @@ fn lower_try_resource(
         .find(|child| child.kind() == JavaSyntaxKind::Type)
     else {
         // Java 9+ effectively-final variable or field-access resource: `try (out) { ... }`
+        body.body.minimum_source_version = body.body.minimum_source_version.max(9);
         let tokens = expr_tokens(resource);
         let init_expr = body
             .lower_expr_tokens(&tokens)?
@@ -709,11 +731,13 @@ fn lower_try_resource(
         let name = Ustr::from(&format!("$resource_{}", init_expr.into_raw().into_u32()));
         return Ok(TryResource {
             ty,
+            infer_type: true,
             name,
             initializer: Some(init_expr),
         });
     };
     let is_var = is_var_type(&declared_ty);
+    if is_var { validate_var_declarators(&declared_ty, std::slice::from_ref(resource))?; }
     let explicit_ty = if is_var {
         None
     } else {
@@ -736,6 +760,7 @@ fn lower_try_resource(
 
     Ok(TryResource {
         ty,
+        infer_type: is_var,
         name,
         initializer,
     })
@@ -842,6 +867,7 @@ pub(super) fn lower_switch_expr(
     switch: &JavaSyntaxNode,
     body: &mut BodyBuilder,
 ) -> LowerResult<ExprId> {
+    body.body.minimum_source_version = body.body.minimum_source_version.max(14);
     let selector = body
         .lower_expr_tokens(&tokens_in_first_parens(switch)?)?
         .ok_or(LowerError::UnsupportedExpression)?;
@@ -930,7 +956,17 @@ fn lower_case_pattern(
             }));
         }
     }
-    body.lower_expr_tokens(&tokens)?.ok_or(LowerError::UnsupportedExpression)
+    let pattern = body.lower_expr_tokens(tokens)?.ok_or(LowerError::UnsupportedExpression)?;
+    // A qualified integral/String constant is valid in old switches. Only a
+    // qualified enum constant needs the Java 21 source-level relaxation.
+    if let Expr::FieldAccess { target, field } = &body.body.exprs[pattern]
+        && let Expr::ClassName(owner) = &body.body.exprs[*target]
+        && body.type_resolver.catalog.resolve_static_field(owner.as_str(), field.as_str())
+            .is_some_and(|field| field.access_flags & crate::classfile::ACC_ENUM != 0)
+    {
+        body.body.minimum_source_version = body.body.minimum_source_version.max(21);
+    }
+    Ok(pattern)
 }
 
 fn lower_switch_label(
@@ -943,6 +979,9 @@ fn lower_switch_label(
 ) -> LowerResult<Vec<SwitchCase>> {
     let rule = label.children().find(|child| child.kind() == JavaSyntaxKind::SwitchRule);
     let is_arrow = rule.is_some();
+    if is_arrow {
+        body.body.minimum_source_version = body.body.minimum_source_version.max(14);
+    }
     let is_default = has_token(label, JavaSyntaxKind::DefaultKw);
     let tokens = case_pattern_tokens(label);
     let source_patterns = label.children().filter(|child| child.kind() == JavaSyntaxKind::PatternExpr).count();
@@ -977,6 +1016,9 @@ fn lower_switch_label(
         if guard.is_some() { return Err(LowerError::Semantic { message: "guard requires a pattern case label".to_owned(), line: source_line(label), range: None }); }
         split_top_level_commas(&tokens).into_iter().map(|tokens| lower_case_pattern(tokens, body, selector_ty)).collect::<LowerResult<Vec<_>>>()?
     };
+    if patterns.len() > 1 {
+        body.body.minimum_source_version = body.body.minimum_source_version.max(14);
+    }
     let statements = if let Some(rule) = rule { lower_switch_rule(&rule, body, switch_ty, is_expr)? }
         else { lower_switch_colon_body(label, body, switch_ty)? };
     let count = patterns.len();
@@ -1140,66 +1182,6 @@ fn is_statement_node(node: &JavaSyntaxNode) -> bool {
     )
 }
 
-fn for_header_segments(stmt: &JavaSyntaxNode) -> LowerResult<Vec<Vec<ExprToken>>> {
-    let mut seen_open = false;
-    let mut paren_depth = 0usize;
-    let mut bracket_depth = 0usize;
-    let mut segments = vec![Vec::new()];
-
-    for token in stmt
-        .descendants_with_tokens()
-        .filter_map(|element| element.into_token())
-    {
-        if !seen_open {
-            if token.kind() == JavaSyntaxKind::LParen {
-                seen_open = true;
-                paren_depth = 1;
-            }
-            continue;
-        }
-
-        match token.kind() {
-            JavaSyntaxKind::LParen => {
-                paren_depth += 1;
-                push_header_token(&mut segments, token);
-            }
-            JavaSyntaxKind::RParen => {
-                paren_depth = paren_depth.saturating_sub(1);
-                if paren_depth == 0 {
-                    return Ok(segments);
-                }
-                push_header_token(&mut segments, token);
-            }
-            JavaSyntaxKind::LBrack => {
-                bracket_depth += 1;
-                push_header_token(&mut segments, token);
-            }
-            JavaSyntaxKind::RBrack => {
-                bracket_depth = bracket_depth.saturating_sub(1);
-                push_header_token(&mut segments, token);
-            }
-            JavaSyntaxKind::Semi if paren_depth == 1 && bracket_depth == 0 => {
-                segments.push(Vec::new());
-            }
-            _ => push_header_token(&mut segments, token),
-        }
-    }
-
-    Err(LowerError::UnsupportedExpression)
-}
-
-fn push_header_token(segments: &mut [Vec<ExprToken>], token: crate::ast::JavaSyntaxToken) {
-    if matches!(
-        token.kind(),
-        JavaSyntaxKind::Whitespace | JavaSyntaxKind::Comment
-    ) {
-        return;
-    }
-    if let Some(segment) = segments.last_mut() {
-        segment.push(ExprToken::from(token));
-    }
-}
-
 fn split_top_level_commas(tokens: &[ExprToken]) -> Vec<&[ExprToken]> {
     let mut parts = Vec::new();
     let mut paren = 0usize;
@@ -1263,7 +1245,12 @@ fn for_each_iterable_tokens(stmt: &JavaSyntaxNode) -> Vec<ExprToken> {
 }
 
 fn catch_var_name(clause: &JavaSyntaxNode) -> LowerResult<Ustr> {
-    last_ident_before(clause, JavaSyntaxKind::RParen)
+    // Parentheses inside a parameter annotation belong to the modifier list.
+    clause.children_with_tokens()
+        .filter_map(|element| element.into_token())
+        .find(|token| token.kind() == JavaSyntaxKind::Ident)
+        .map(|token| Ustr::from(token.text()))
+        .ok_or(LowerError::MissingMethodName)
 }
 
 fn resource_var_name(resource: &JavaSyntaxNode) -> LowerResult<Ustr> {

@@ -137,6 +137,10 @@ pub(super) fn tokens_in_first_parens(node: &JavaSyntaxNode) -> LowerResult<Vec<E
         .filter_map(|element| element.into_token())
     {
         match token.kind() {
+            // An enum constant can have annotations with their own argument
+            // lists before the constructor's opening parenthesis.
+            JavaSyntaxKind::LParen if !seen_open && node.kind() == JavaSyntaxKind::EnumConstant
+                && token.parent().as_ref() != Some(node) => continue,
             JavaSyntaxKind::LParen => {
                 seen_open = true;
                 depth += 1;

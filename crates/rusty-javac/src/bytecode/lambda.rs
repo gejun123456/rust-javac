@@ -1,4 +1,4 @@
-use crate::bytecode::codegen::CodegenCtx;
+use crate::bytecode::codegen::{ClassMemberTables, CodegenCtx};
 use crate::bytecode::expr_gen;
 use crate::bytecode::local_var::return_opcode;
 use crate::bytecode::nest_bridges::NestBridgeTable;
@@ -48,6 +48,7 @@ pub(crate) fn emit_body_lambda_methods(
     owner_name: &str,
     counter: &mut u32,
     bridges: Option<&Rc<RefCell<NestBridgeTable>>>,
+    members: &ClassMemberTables<'_>,
 ) -> LambdaTable {
     let mut lambdas = LambdaTable::new();
     let mut pending = Vec::new();
@@ -213,6 +214,7 @@ pub(crate) fn emit_body_lambda_methods(
                 params,
                 body,
             },
+            members,
         );
     }
     lambdas
@@ -548,6 +550,7 @@ fn emit_synthetic_lambda_method(
     bridges: Option<&Rc<RefCell<NestBridgeTable>>>,
     lambdas: &LambdaTable,
     lambda: LambdaMethod<'_>,
+    members: &ClassMemberTables<'_>,
 ) {
     let mut access_flags = crate::classfile::ACC_PRIVATE | crate::classfile::ACC_SYNTHETIC;
     if !lambda.captures_this {
@@ -556,10 +559,8 @@ fn emit_synthetic_lambda_method(
     let mut mw = writer.visit_method(access_flags, lambda.name, lambda.descriptor);
     mw.visit_code();
 
-    let mut ctx = CodegenCtx::new(writer, type_decl.name, catalog);
+    let mut ctx = CodegenCtx::with_class_members(writer, type_decl.name, catalog, members);
     ctx.set_super_name(ustr::Ustr::from(super_name));
-    ctx.set_fields(&type_decl.fields);
-    ctx.set_methods(&type_decl.methods);
     ctx.set_anonymous_info(type_decl.anonymous.as_ref());
     ctx.bridges = bridges.cloned();
     ctx.lambdas = lambdas.clone();

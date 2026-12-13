@@ -2,6 +2,7 @@
 name = "javac-comparison-driver"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.88"
 license = "MIT"
 publish = false
 
@@ -13,5 +14,17 @@ resolver = "3"
 [dependencies]
 rusty-javac = { path = "crates/rusty-javac" }
 
+[features]
+default = ["fast-allocator"]
+# The compiler library leaves allocator selection to its embedding application.
+fast-allocator = ["dep:mimalloc"]
+
+[target.'cfg(windows)'.dependencies]
+mimalloc = { version = "0.1.52", default-features = false, optional = true }
+
 [patch.crates-io]
 rust-asm = { path = "crates/rust-asm" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

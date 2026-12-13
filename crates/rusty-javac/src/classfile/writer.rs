@@ -28,6 +28,7 @@ pub struct ClassFileWriter {
     emitted_local_types: std::collections::HashSet<String>,
     emit_local_variables: bool,
     emit_parameter_names: bool,
+    retained_class_references: std::collections::BTreeSet<String>,
 }
 
 impl ClassFileWriter {
@@ -56,6 +57,7 @@ impl ClassFileWriter {
             emitted_local_types: Default::default(),
             emit_local_variables: true,
             emit_parameter_names: false,
+            retained_class_references: Default::default(),
         }
     }
 
@@ -73,6 +75,10 @@ impl ClassFileWriter {
     }
 
     pub(crate) fn major_version(&self) -> u16 { self.major_version }
+
+    pub(crate) fn retain_class_reference(&mut self, name: &str) {
+        self.retained_class_references.insert(name.to_owned());
+    }
 
     pub(crate) fn set_local_variable_debug(&mut self, enabled: bool) {
         self.emit_local_variables = enabled;
@@ -202,6 +208,15 @@ impl ClassFileWriter {
             return Err(self.errors.join("\n"));
         }
         let mut class_node = self.cw.to_class_node().map_err(|e| e.to_string())?;
+        // Constant folding can remove every instruction mentioning a constant's
+        // qualifying type. Its symbolic class reference must still survive.
+        if !self.retained_class_references.is_empty() {
+            let mut constants = ConstantPoolBuilder::from_pool(class_node.constant_pool);
+            for name in &self.retained_class_references {
+                constants.class(name);
+            }
+            class_node.constant_pool = constants.into_pool();
+        }
         add_extra_attributes(
             &mut class_node,
             ExtraAttributes {

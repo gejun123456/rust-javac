@@ -84,6 +84,7 @@ pub(crate) fn modifier_list(p: &mut Parser) {
     let mut seen = std::collections::HashSet::new();
     let mut visibility = false;
     loop {
+        if p.is_legacy_sealed_modifier(p.pos) { p.tokens[p.pos].kind = SealedKw; }
         if p.at_any(&mods) {
             let kind = p.kind();
             let repeated = !seen.insert(kind);

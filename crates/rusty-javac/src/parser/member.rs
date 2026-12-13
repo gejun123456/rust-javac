@@ -49,6 +49,7 @@ pub(crate) fn class_member(p: &mut Parser) {
     }
 
     if p.at_any(&[ClassKw, InterfaceKw, EnumKw, RecordKw]) || (p.at(At) && p.look(1) == InterfaceKw)
+        || p.is_legacy_record_declaration(p.pos)
     {
         type_decl::type_decl(p);
         return;

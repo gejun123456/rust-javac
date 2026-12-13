@@ -5,11 +5,28 @@ on:
     branches: [master, main]
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  msrv:
+    name: Minimum Supported Rust (1.88.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup minimum Rust toolchain
+        uses: dtolnay/rust-toolchain@1.88.0
+
+      - name: Check all workspace targets with locked dependencies
+        run: cargo check --locked --workspace --all-targets
+
   test-windows:
     name: Full Native & Tools Gate (Windows, JDK 8 + JDK 21)
     runs-on: windows-latest
@@ -61,6 +78,9 @@ jobs:
           JAVA8_HOME: ${{ steps.jdk8.outputs.path }}
         run: cargo test --locked --workspace --no-fail-fast
 
+      - name: Fetch byte-locked TestNG framework for tools contract tests
+        run: python tools/fetch_testng.py
+
       - name: Run Python tools unit tests
         env:
           JAVA_HOME: ${{ steps.jdk21.outputs.path }}
@@ -68,7 +88,7 @@ jobs:
         run: python -m unittest discover -s tools -p "test_*.py"
 
   build-unix:
-    name: Cross-Platform Build & Lib Tests (${{ matrix.os }})
+    name: Build, Lib Tests & CLI Smoke (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -85,8 +105,28 @@ jobs:
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
 
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - name: Build release CLI binary
         run: cargo build --release --locked --bin rust-javac --bin javac-comparison-driver
 
       - name: Run pure-Rust library unit tests
         run: cargo test --locked --workspace --lib
+
+      - name: Compile and run the Quick Start example for Java 8, 11, 17 and 21
+        shell: bash
+        run: |
+          set -euo pipefail
+          smoke_dir="$RUNNER_TEMP/rust-javac smoke"
+          mkdir -p "$smoke_dir"
+          cp examples/Hello.java "$smoke_dir/Hello.java"
+          for release in 8 11 17 21; do
+            out_dir="$smoke_dir/classes-$release"
+            target/release/rust-javac --release "$release" -d "$out_dir" "$smoke_dir/Hello.java"
+            output=$("$JAVA_HOME/bin/java" -Xverify:all -cp "$out_dir" Hello)
+            test "$output" = 'hello rust-javac'
+          done

@@ -8,6 +8,7 @@ pub(super) fn constructor(
     catalog: &ClassCatalog, from: &str, ctor: &MethodRef,
     subclass_construction: bool, line: Option<u16>,
 ) -> ValidateResult<()> {
+    reject_preview_member(catalog, &ctor.owner, "<init>", &ctor.descriptor, line)?;
     if !catalog.type_accessible_from(&Ty::class(&ctor.owner), from) {
         return Err(BytecodeError::at_line(format!("constructor owner {} is not accessible", ctor.owner), line).with_code("B0106"));
     }
@@ -45,6 +46,7 @@ fn member_accessible(catalog: &ClassCatalog, from: &str, owner: &str, flags: u16
 }
 
 pub(super) fn method(catalog: &ClassCatalog, from: &str, receiver: &Ty, qualified_receiver: bool, method: &MethodRef, line: Option<u16>) -> ValidateResult<()> {
+    reject_preview_member(catalog, &method.owner, &method.name, &method.descriptor, line)?;
     if !catalog.type_accessible_from(receiver, from) {
         return Err(BytecodeError::at_line(format!("method {} is defined in an inaccessible receiver type {receiver}", method.name), line).with_code("B0106"));
     }
@@ -84,10 +86,34 @@ pub(super) fn varargs(catalog: &ClassCatalog, from: &str, method: &MethodRef, ar
 }
 
 pub(super) fn field(catalog: &ClassCatalog, from: &str, receiver: &Ty, field: &FieldRef, line: Option<u16>) -> ValidateResult<()> {
+    reject_preview_member(catalog, &field.owner, &field.name, &field.descriptor, line)?;
     if !catalog.type_accessible_from(receiver, from)
         || !member_accessible(catalog, from, &field.owner, field.access_flags)
     {
         return Err(BytecodeError::at_line(format!("field {}.{} is not accessible", field.owner, field.name), line).with_code("B0106"));
+    }
+    let same_package = from.rsplit_once('/').map(|(package, _)| package)
+        == field.owner.rsplit_once('/').map(|(package, _)| package);
+    if !same_package && field.access_flags & ACC_PROTECTED != 0
+        && field.access_flags & ACC_STATIC == 0
+    {
+        let mut host = from;
+        loop {
+            if catalog.is_subtype(host, &field.owner)
+                && catalog.is_reference_assignable(receiver, &Ty::class(host))
+            { break; }
+            let Some((outer, _)) = host.rsplit_once('$') else {
+                return Err(BytecodeError::at_line(format!("protected field {}.{} requires a subclass receiver", field.owner, field.name), line).with_code("B0106"));
+            };
+            host = outer;
+        }
+    }
+    Ok(())
+}
+
+fn reject_preview_member(catalog: &ClassCatalog, owner: &str, name: &str, descriptor: &str, line: Option<u16>) -> ValidateResult<()> {
+    if catalog.is_preview_member(owner, name, descriptor) {
+        return Err(BytecodeError::at_line(format!("preview API {}.{name} is not supported without --enable-preview", owner.replace('/', ".")), line).with_code("B0106"));
     }
     Ok(())
 }

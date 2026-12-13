@@ -89,6 +89,9 @@ pub(crate) fn emit_jump_if_false(
         Expr::Ternary { condition, then_expr, else_expr } => {
             emit_ternary_branch(mw, ctx, body, *condition, *then_expr, *else_expr, target, BranchSense::False);
         }
+        Expr::Instanceof { expr, ty, binding: Some(name), record: None } => {
+            emit_binding_branch(mw, ctx, body, *expr, ty, *name, target, BranchSense::False);
+        }
         Expr::Unary {
             op: UnaryOp::Not,
             operand,
@@ -149,6 +152,9 @@ pub(crate) fn emit_jump_if_true(
         Expr::Ternary { condition, then_expr, else_expr } => {
             emit_ternary_branch(mw, ctx, body, *condition, *then_expr, *else_expr, target, BranchSense::True);
         }
+        Expr::Instanceof { expr, ty, binding: Some(name), record: None } => {
+            emit_binding_branch(mw, ctx, body, *expr, ty, *name, target, BranchSense::True);
+        }
         Expr::Unary {
             op: UnaryOp::Not,
             operand,
@@ -186,6 +192,39 @@ pub(crate) fn emit_jump_if_true(
 enum BranchSense {
     True,
     False,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn emit_binding_branch(
+    mw: &mut MethodWriter, ctx: &mut CodegenCtx, body: &Body,
+    operand: ExprId, ty: &Ty, name: ustr::Ustr, target: Label, sense: BranchSense,
+) {
+    let mut value = operand;
+    while let Expr::Parens(inner) = body.exprs[value] { value = inner; }
+    // A stack local is stable between instanceof and checkcast. Every other
+    // operand, including fields, must be evaluated exactly once before the new
+    // binding enters scope; field reads can be volatile or change concurrently.
+    let source = if let Expr::Ident(name) = body.exprs[value]
+        && let Some(slot) = ctx.get_local(name)
+    { slot } else {
+        gen_expr(mw, ctx, body, operand);
+        let slot = ctx.alloc_temp(&Ty::object());
+        mw.visit_var_insn(opcodes::ASTORE, slot);
+        slot
+    };
+    let slot = ctx.alloc_local(name, ty.clone());
+    let failed = match sense { BranchSense::False => target, BranchSense::True => Label::new() };
+    mw.visit_var_insn(opcodes::ALOAD, source);
+    mw.visit_type_insn(opcodes::INSTANCEOF, &ty.erasure().internal_name());
+    mw.visit_jump_insn(opcodes::IFEQ, failed);
+    mw.visit_var_insn(opcodes::ALOAD, source);
+    mw.visit_type_insn(opcodes::CHECKCAST, &ty.erasure().internal_name());
+    mw.visit_var_insn(opcodes::ASTORE, slot);
+    mw.visit_local_variable(name.as_str(), &ty.erasure().descriptor(), slot);
+    if matches!(sense, BranchSense::True) {
+        mw.visit_jump_insn(opcodes::GOTO, target);
+        mw.visit_label(failed);
+    }
 }
 
 #[allow(clippy::too_many_arguments)]

@@ -6,6 +6,7 @@ pub mod config;
 mod diagnostic;
 pub mod driver;
 mod incremental;
+mod module_descriptor;
 pub mod pipeline;
 
 pub use config::CompilerConfig;

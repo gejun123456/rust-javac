@@ -96,6 +96,8 @@ pub struct LoadedClassMetadata {
     pub annotation_retention: Option<String>,
     pub annotation_targets: Option<Vec<String>>,
     pub declaration_annotations: Vec<String>,
+    pub preview_feature: bool,
+    pub preview_members: Vec<(String, String)>,
     pub repeatable_container: Option<String>,
     pub annotation_defaults: Vec<String>,
     pub inner_classes: Vec<InnerClassMetadata>,
@@ -306,6 +308,9 @@ impl Default for CatalogInner {
 
 #[derive(Debug, Default)]
 struct CatalogState {
+    // Immutable binary names can be shared; declarations and resolution state
+    // below belong exclusively to this compilation.
+    binary_names: Arc<BinaryNameIndex>,
     method_type_parameters: HashMap<(String, String, String), Vec<crate::ty::TypeParam>>,
     method_throws: HashMap<(String, String, String), Vec<Ty>>,
     method_parameters: HashMap<(String, String, String), Vec<(Option<Ustr>, u16)>>,
@@ -326,6 +331,7 @@ struct CatalogState {
     annotation_retention: HashMap<String, String>,
     annotation_targets: HashMap<String, Vec<String>>,
     declaration_annotations: HashMap<String, Vec<String>>,
+    preview_members: HashSet<(String, String, String)>,
     repeatable_containers: HashMap<String, String>,
     annotation_defaults: HashSet<(String, String)>,
     inner_classes: HashMap<String, InnerClassMetadata>,
@@ -349,7 +355,70 @@ enum SimpleName {
     Ambiguous,
 }
 
+#[derive(Debug, Default)]
+pub(crate) struct BinaryNameIndex {
+    classes: HashMap<String, Ustr>,
+    packages: HashSet<String>,
+    simple_names: HashMap<String, SimpleName>,
+}
+
+#[cfg(test)]
+mod binary_index_tests {
+    use super::*;
+
+    #[test]
+    fn shared_names_keep_source_ambiguity_and_flags_request_local() {
+        let names = Arc::new(BinaryNameIndex::new(vec!["p/Thing".into(), "java/lang/String".into()]));
+        let mut first = ClassCatalog::from_binary_index(names.clone());
+        assert!(first.contains_internal_class("p/Thing"));
+        assert!(first.contains_package("p"));
+        assert_eq!(first.resolve_qualified_name("p.Thing"), Some("p/Thing"));
+        assert_eq!(first.resolve_java_lang("String"), Some("java/lang/String"));
+        first.insert_internal_class("q/Thing");
+        first.mark_interface("p/Thing");
+        assert_eq!(first.resolve_simple_name("Thing"), None);
+        assert!(first.is_interface("p/Thing"));
+        let second = ClassCatalog::from_binary_index(names);
+        assert_eq!(second.resolve_simple_name("Thing"), Some("p/Thing"));
+        assert!(!second.contains_internal_class("q/Thing"));
+        assert!(!second.contains_package("q"));
+        assert!(!second.is_interface("p/Thing"));
+    }
+
+    #[test]
+    fn shadowing_an_indexed_name_does_not_make_it_ambiguous() {
+        let names = Arc::new(BinaryNameIndex::new(vec!["p/Thing".into()]));
+        let mut catalog = ClassCatalog::from_binary_index(names);
+        catalog.insert_internal_class("p/Thing");
+        assert_eq!(catalog.resolve_simple_name("Thing"), Some("p/Thing"));
+    }
+}
+
+impl BinaryNameIndex {
+    pub(crate) fn new(names: Vec<String>) -> Self {
+        let mut state = CatalogState::default();
+        state.classes.reserve(names.len());
+        state.simple_names.reserve(names.len());
+        for name in names { state.insert_internal_class(&name); }
+        Self { classes: state.classes, packages: state.packages, simple_names: state.simple_names }
+    }
+}
+
 impl CatalogState {
+    fn class_name(&self, name: &str) -> Option<&Ustr> {
+        self.classes.get(name).or_else(|| self.binary_names.classes.get(name))
+    }
+
+    fn has_class(&self, name: &str) -> bool { self.class_name(name).is_some() }
+
+    fn has_package(&self, name: &str) -> bool {
+        self.packages.contains(name) || self.binary_names.packages.contains(name)
+    }
+
+    fn is_lazy(&self, name: &str) -> bool {
+        self.lazy_classes.contains(name) || self.binary_names.classes.contains_key(name)
+    }
+
     fn class_variable_scope(&self, owner: &str) -> HashMap<Ustr, crate::ty::TypeVariableId> {
         let mut owners = Vec::new();
         let mut current = owner.to_owned();
@@ -405,12 +474,12 @@ impl CatalogState {
     }
 
     fn insert_normalized_internal_class(&mut self, internal_name: String) {
-        if self.classes.contains_key(&internal_name) {
+        if self.has_class(&internal_name) {
             return;
         }
         let interned = Ustr::from(&internal_name);
         if let Some((package, simple_name)) = internal_name.rsplit_once('/') {
-            if !self.packages.contains(package) {
+            if !self.has_package(package) {
                 self.packages.insert(package.to_string());
             }
             self.insert_simple_name(simple_name, interned);
@@ -426,8 +495,12 @@ impl CatalogState {
                 *slot = SimpleName::Ambiguous;
             }
         } else {
-            self.simple_names
-                .insert(simple_name.to_string(), SimpleName::Unique(internal_name));
+            let entry = match self.binary_names.simple_names.get(simple_name) {
+                Some(SimpleName::Unique(existing)) if *existing == internal_name => SimpleName::Unique(internal_name),
+                Some(_) => SimpleName::Ambiguous,
+                None => SimpleName::Unique(internal_name),
+            };
+            self.simple_names.insert(simple_name.to_string(), entry);
         }
     }
 
@@ -537,6 +610,8 @@ impl CatalogState {
 
     fn apply_loaded_metadata(&mut self, meta: LoadedClassMetadata) {
         let owner = meta.internal_name;
+        self.preview_members.retain(|(declaring, _, _)| *declaring != owner);
+        self.preview_members.extend(meta.preview_members.into_iter().map(|(name, descriptor)| (owner.clone(), name, descriptor)));
         // Classfile declarations replace the fallback platform members. A
         // placeholder on BinaryOperator or UnaryOperator must not hide the
         // abstract apply method inherited from the real generic superinterface.
@@ -546,7 +621,11 @@ impl CatalogState {
         self.class_flags.insert(owner.clone(), meta.access_flags);
         if let Some(permitted) = meta.permitted_subclasses { self.permitted_subclasses.insert(owner.clone(), permitted); }
         else { self.permitted_subclasses.remove(&owner); }
-        self.insert_internal_class(&owner);
+        // Lazy classes have already been indexed for name lookup. In a named
+        // module, loading a hidden superclass must not make it source-visible.
+        if !self.is_lazy(&owner) {
+            self.insert_internal_class(&owner);
+        }
         if meta.is_interface {
             self.mark_interface(&owner);
         }
@@ -1037,6 +1116,25 @@ impl ClassCatalog {
         *self.inner.provider.write().unwrap() = Some(provider);
     }
 
+    pub(crate) fn from_binary_index(names: Arc<BinaryNameIndex>) -> Self {
+        let catalog = Self::default();
+        catalog.inner.state.write().unwrap().binary_names = names;
+        catalog
+    }
+
+    /// Restrict source lookup to exported packages of readable modules, but
+    /// retain binary metadata for signature and hierarchy completion.
+    pub(crate) fn insert_module_classes_bulk(&self, names: Vec<String>, packages: &HashSet<String>) {
+        let mut state = self.inner.state.write().unwrap();
+        state.lazy_classes.reserve(names.len());
+        for name in names {
+            if name.rsplit_once('/').is_some_and(|(package, _)| packages.contains(package)) {
+                state.insert_normalized_internal_class(name.clone());
+            }
+            state.lazy_classes.insert(name);
+        }
+    }
+
     pub fn insert_lazy_classes_bulk(&self, names: Vec<String>) {
         let mut state = self.inner.state.write().unwrap();
         let count = names.len();
@@ -1167,7 +1265,7 @@ impl ClassCatalog {
         for name in self.lookup_order(owner) {
             let state = self.inner.state.read().unwrap();
             if !state.loaded_classes.contains(name.as_str())
-                && !state.lazy_classes.contains(name.as_str())
+                && !state.is_lazy(name.as_str())
                 && !platform::classes().any(|known| known == name.as_str())
                 && !platform::interfaces().any(|known| known == name.as_str())
             {
@@ -1192,7 +1290,7 @@ impl ClassCatalog {
         {
             let state = self.inner.state.read().unwrap();
             if state.loaded_classes.contains(internal_name)
-                || !state.lazy_classes.contains(internal_name)
+                || !state.is_lazy(internal_name)
             {
                 let (ptr2, epoch2) = self.cache_key();
                 let u = Ustr::from(internal_name);
@@ -1215,7 +1313,7 @@ impl ClassCatalog {
         {
             let state = self.inner.state.read().unwrap();
             if state.loaded_classes.contains(internal_name)
-                || !state.lazy_classes.contains(internal_name)
+                || !state.is_lazy(internal_name)
             {
                 return;
             }
@@ -1249,6 +1347,7 @@ impl ClassCatalog {
 
     pub fn clear_declared_members(&self, owner: &str) {
         let mut state = self.inner.state.write().unwrap();
+        state.preview_members.retain(|(declaring, _, _)| declaring != owner);
         state.methods.remove(owner);
         state
             .fields
@@ -1262,6 +1361,7 @@ impl ClassCatalog {
         methods: impl IntoIterator<Item = (&'a MethodSig, u16, bool)>,
     ) {
         let mut state = self.inner.state.write().unwrap();
+        state.preview_members.retain(|(declaring, _, _)| declaring != owner);
         state.methods.remove(owner);
         state
             .fields
@@ -2884,16 +2984,33 @@ impl ClassCatalog {
         let mut targets = HashMap::new();
         bind_invariant(match_return, target, &mut targets);
         crate::ty::generic::bind(match_return, target, &mut targets);
-        fn bind_target_bounds(formal: &Ty, target: &Ty, bindings: &mut HashMap<crate::ty::TypeVariableId, Ty>) {
+        fn bind_target_bounds(catalog: &ClassCatalog, formal: &Ty, target: &Ty, bindings: &mut HashMap<crate::ty::TypeVariableId, Ty>) {
             match (formal, target) {
-                (_, Ty::Wildcard(Some(bound)) | Ty::WildcardSuper(bound)) => bind_target_bounds(formal, bound, bindings),
+                // Descending through an outer wildcard can expose another
+                // pair, e.g. Box<? extends T> against Box<? extends Void>.
+                // Keep the two bounds aligned for the candidate check below.
+                (Ty::Wildcard(Some(formal)), Ty::Wildcard(Some(target)))
+                | (Ty::WildcardSuper(formal), Ty::WildcardSuper(target)) => {
+                    bind_target_bounds(catalog, formal, target, bindings);
+                }
+                (_, Ty::Wildcard(Some(bound)) | Ty::WildcardSuper(bound)) => bind_target_bounds(catalog, formal, bound, bindings),
                 (Ty::Applied(owner, arguments), Ty::Applied(other, targets)) if owner == other => {
-                    for (argument, target) in arguments.iter().zip(targets) { bind_target_bounds(argument, target, bindings); }
+                    for (argument, target) in arguments.iter().zip(targets) { bind_target_bounds(catalog, argument, target, bindings); }
+                }
+                // A wildcard may hide a supertype application below the
+                // return's outermost layer (e.g. Mono<T> <: Publisher<T>).
+                (Ty::Applied(_, _), Ty::Applied(owner, _)) => {
+                    if let Some(projected @ Ty::Applied(..)) =
+                        catalog.resolve_supertype_application_from(formal, owner.as_str())
+                        && projected.internal_name() == owner.as_str()
+                    {
+                        bind_target_bounds(catalog, &projected, target, bindings);
+                    }
                 }
                 (Ty::Enclosed(outer, member), Ty::Enclosed(target_outer, target_member)) => {
-                    bind_target_bounds(outer, target_outer, bindings);bind_target_bounds(member, target_member, bindings);
+                    bind_target_bounds(catalog, outer, target_outer, bindings);bind_target_bounds(catalog, member, target_member, bindings);
                 }
-                (Ty::Array(element), Ty::Array(target)) => bind_target_bounds(element, target, bindings),
+                (Ty::Array(element), Ty::Array(target)) => bind_target_bounds(catalog, element, target, bindings),
                 (Ty::TypeVar(..), _) => crate::ty::generic::bind(formal, target, bindings),
                 _ => {},
             }
@@ -2901,7 +3018,7 @@ impl ClassCatalog {
         // A wildcard's bound may itself contain invariant applied sections:
         // Consumer<Members<A>> <: Consumer<? super Members<B>> fixes A = B.
         // Existing invariant equalities retain precedence over these bounds.
-        bind_target_bounds(match_return, target, &mut targets);
+        bind_target_bounds(self, match_return, target, &mut targets);
         targets.retain(|name, _| parameters.iter().any(|parameter| parameter.id == *name));
         if targets.is_empty() { return None; }
         let mut candidates = vec![];
@@ -2942,16 +3059,16 @@ impl ClassCatalog {
         let has_functional_arg = arguments
             .iter()
             .any(|arg| matches!(arg, Ty::Functional(_) | Ty::MethodReference(..)));
-        if has_functional_arg {
-            fn mentions_var(ty: &Ty, var: crate::ty::TypeVariableId) -> bool {
-                match ty {
-                    Ty::TypeVar(id, _) => *id == var,
-                    Ty::Enclosed(outer, member) => mentions_var(outer, var) || mentions_var(member, var),
-                    Ty::Applied(_, args) | Ty::Intersection(args) => args.iter().any(|a| mentions_var(a, var)),
-                    Ty::Array(elem) | Ty::Wildcard(Some(elem)) | Ty::WildcardSuper(elem) => mentions_var(elem, var),
-                    _ => false,
-                }
+        fn mentions_var(ty: &Ty, var: crate::ty::TypeVariableId) -> bool {
+            match ty {
+                Ty::TypeVar(id, _) => *id == var,
+                Ty::Enclosed(outer, member) => mentions_var(outer, var) || mentions_var(member, var),
+                Ty::Applied(_, args) | Ty::Intersection(args) => args.iter().any(|a| mentions_var(a, var)),
+                Ty::Array(elem) | Ty::Wildcard(Some(elem)) | Ty::WildcardSuper(elem) => mentions_var(elem, var),
+                _ => false,
             }
+        }
+        if has_functional_arg {
             for (formal, actual) in raw_arg_types.iter().zip(arguments) {
                 if matches!(actual, Ty::DeferredInvocation(_)) {
                     let mut local = HashMap::new();
@@ -3032,6 +3149,51 @@ impl ClassCatalog {
             }
         }
         if let Ty::TypeVar(name, bounds) = &raw.return_ty {
+            // An unconstrained T extends F<T> has no finite expanded upper
+            // bound. Keep the self reference as a variable so F<T> can prove
+            // compatibility with F<?> without requiring F<?> <: F<F<?>>.
+            // A finite chain of upper wildcards can use the same proof:
+            // U extends F<U> implies F<? extends F<?>>. Each step consumes
+            // a target argument, so we never expand the bound recursively.
+            fn covers_recursive_bound(
+                bound: &Ty,
+                variable: crate::ty::TypeVariableId,
+                target: &Ty,
+            ) -> bool {
+                let (Ty::Applied(owner, args), Ty::Applied(other, required)) = (bound, target)
+                    else { return false };
+                owner == other
+                    && args.len() == required.len()
+                    && args.iter().zip(required).all(|(arg, constraint)| match constraint {
+                        Ty::Wildcard(None) => true,
+                        Ty::Wildcard(Some(upper))
+                            if matches!(arg, Ty::TypeVar(id, _) if *id == variable) =>
+                        {
+                            covers_recursive_bound(bound, variable, upper)
+                        }
+                        _ => false,
+                    })
+            }
+            if upper.is_none()
+                && !inferred.contains_key(name)
+                && let Some(parameter) = parameters.iter().find(|p| p.id == *name)
+                && parameter.bounds.iter().any(|bound| {
+                    mentions_var(bound, *name)
+                        && (target.is_reifiable() || covers_recursive_bound(bound, *name, target))
+                })
+            {
+                let mut bounds: Vec<_> = parameter.bounds.iter()
+                    .map(|bound| crate::ty::generic::substitute(bound, &inferred))
+                    .collect();
+                // Retain the proven finite projection alongside the original
+                // bound. Its self reference has no bounds of its own.
+                if !target.is_reifiable() {
+                    bounds.push(target.clone());
+                }
+                let mut recursive = inferred.clone();
+                recursive.insert(*name, Ty::TypeVar(*name, bounds));
+                candidates.push(recursive);
+            }
             let intersection_upper = inferred.get(name).cloned().or_else(|| {
                 (bounds.iter().all(closed) && closed(target)).then(|| upper.clone()).flatten()
             });
@@ -4342,12 +4504,7 @@ impl ClassCatalog {
     }
 
     pub fn contains_internal_class(&self, internal_name: &str) -> bool {
-        self.inner
-            .state
-            .read()
-            .unwrap()
-            .classes
-            .contains_key(internal_name)
+        self.inner.state.read().unwrap().has_class(internal_name)
     }
 
     pub fn insert_package(&mut self, package: &str) {
@@ -4358,7 +4515,7 @@ impl ClassCatalog {
     }
 
     pub fn contains_package(&self, package: &str) -> bool {
-        self.inner.state.read().unwrap().packages.contains(package)
+        self.inner.state.read().unwrap().has_package(package)
     }
 
     pub(crate) fn insert_header_dependency(&self, owner: &str, qualifier: &str) {
@@ -4384,7 +4541,7 @@ impl ClassCatalog {
         let mut internal_name = name.replace('.', "/");
         let state = self.inner.state.read().unwrap();
         loop {
-            if let Some(interned) = state.classes.get(&internal_name) {
+            if let Some(interned) = state.class_name(&internal_name) {
                 return Some(interned.as_str());
             }
             let index = internal_name.rfind('/')?;
@@ -4398,14 +4555,13 @@ impl ClassCatalog {
             .state
             .read()
             .unwrap()
-            .classes
-            .get(internal_name.as_str())
+            .class_name(internal_name.as_str())
             .map(|u| u.as_str())
     }
 
     pub fn resolve_simple_name(&self, simple_name: &str) -> Option<&str> {
         let state = self.inner.state.read().unwrap();
-        match state.simple_names.get(simple_name)? {
+        match state.simple_names.get(simple_name).or_else(|| state.binary_names.simple_names.get(simple_name))? {
             SimpleName::Unique(internal_name) => Some(internal_name.as_str()),
             SimpleName::Ambiguous => None,
         }
@@ -4905,6 +5061,11 @@ impl ClassCatalog {
             .declaration_annotations
             .get(owner)
             .is_some_and(|annotations| annotations.iter().any(|a| a == descriptor))
+    }
+
+    pub(crate) fn is_preview_member(&self, owner: &str, name: &str, descriptor: &str) -> bool {
+        self.ensure_loaded(owner);
+        self.inner.state.read().unwrap().preview_members.contains(&(owner.to_owned(), name.to_owned(), descriptor.to_owned()))
     }
 
     pub fn set_annotation_targets(&self, owner: &str, targets: Vec<String>) {
@@ -6291,7 +6452,7 @@ impl ClassCatalog {
             let state = self.inner.state.read().unwrap();
             let parents = state.parents.get(owner).cloned().unwrap_or_default();
             let is_known_class = owner != OBJECT_CLASS
-                && state.classes.contains_key(owner)
+                && state.has_class(owner)
                 && !state.interfaces.contains(owner);
             (parents, is_known_class)
         };

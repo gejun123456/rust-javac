@@ -17,6 +17,7 @@ const ACC_FINAL: u16 = 0x0010;
 const ACC_VARARGS: u16 = 0x0080;
 const ACC_ABSTRACT: u16 = 0x0400;
 
+#[derive(Clone)]
 pub(crate) struct JavaSource {
     pub label: String,
     pub source: String,
@@ -25,8 +26,8 @@ pub(crate) struct JavaSource {
 }
 
 impl JavaSource {
-    pub(crate) fn parse_new(label: String, source: String, is_primary: bool) -> Self {
-        let parse = crate::parser::Parser::parse(&source);
+    pub(crate) fn parse_new(label: String, source: String, is_primary: bool, source_version: u32) -> Self {
+        let parse = crate::parser::Parser::parse_with_source_version(&source, source_version);
         Self {
             label,
             source,
@@ -1558,7 +1559,9 @@ impl SourceTypeResolver<'_> {
                     })
                     .map(|arg| {
                         if arg.kind() == JavaSyntaxKind::WildcardType {
-                            if has_token(&arg, JavaSyntaxKind::SuperKw) {
+                            // In ? extends Check<? super T>, the nested super
+                            // belongs to Check, not to the outer wildcard.
+                            if arg.children_with_tokens().any(|child| child.kind() == JavaSyntaxKind::SuperKw) {
                                 return Some(Ty::WildcardSuper(Box::new(self.resolve_type(
                                     &arg.children().find(|n| n.kind() == JavaSyntaxKind::Type)?,
                                 )?)));

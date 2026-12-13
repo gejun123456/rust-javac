@@ -721,7 +721,9 @@ impl Validator {
                             let mut bad_resource = false;
                             match &body.exprs[expr_id] {
                                 Expr::Ident(ident) => {
-                                    if !try_scope.locals.contains_key(ident) {
+                                    if try_scope.locals.contains_key(ident) {
+                                        bad_resource = try_scope.non_effectively_final.expression(initializer, ident);
+                                    } else {
                                         let this_ty = self.catalog.symbolic_type(self.class_name.as_str());
                                         let field = self.catalog.resolve_field(&this_ty, ident.as_str())
                                             .or_else(|| self.catalog.enclosing_field(self.class_name.as_str(), ident.as_str()))
@@ -1110,6 +1112,12 @@ impl Validator {
         if infer_throws && !polymorphic_reference {
             scope.expr_types.borrow_mut().remove(&expr_id);
             self.validate_method_call(body, scope, *target, *method, args)?;
+        }
+        // An implicit lambda parameter can prevent early resolution of an
+        // explicit invocation. Keep the result specialized in this scope so
+        // its fixed arguments cannot be inferred again from the SAM result.
+        if body.explicit_type_arguments.contains_key(&expr_id) {
+            scope.expr_types.borrow_mut().insert(expr_id, reference.return_ty);
         }
         Ok(())
     }
@@ -2008,7 +2016,12 @@ impl Validator {
 
         let receiver = self.expr_ty(body, scope, target);
         if let Some(reference) = self.catalog.resolve_field_from(&receiver, field.as_str(), self.class_name.as_str()) {
-            access::field(&self.catalog, self.class_name.as_str(), &receiver, &reference, scope.line)?;
+            let access_receiver = match &body.exprs[target] {
+                Expr::Super => self.catalog.symbolic_type(self.class_name.as_str()),
+                Expr::QualifiedSuper { owner, .. } => owner.clone(),
+                _ => receiver.clone(),
+            };
+            access::field(&self.catalog, self.class_name.as_str(), &access_receiver, &reference, scope.line)?;
             return Ok(());
         }
         if self.is_current_class_ty(&receiver) && self.fields.contains_key(&field) {
@@ -3160,7 +3173,7 @@ fn collect_non_effectively_final(
     body: &Body,
     params: &[ParamDecl],
     block: &Block,
-) -> LocalFinality {
+) -> std::rc::Rc<LocalFinality> {
     #[derive(Clone, Copy)]
     enum Site { Expression(ExprId), Statement(StmtId) }
     #[derive(Default)]
@@ -3329,6 +3342,15 @@ fn collect_non_effectively_final(
                 scopes.push(HashMap::new());
                 for r in &try_stmt.resources {
                     if let Some(init) = r.initializer {
+                        if r.name.as_str().starts_with("$resource_") {
+                            let mut expr = init;
+                            while let Expr::Parens(inner) = body.exprs[expr] {
+                                expr = inner;
+                            }
+                            if let Expr::Ident(name) = body.exprs[expr] {
+                                tracker.capture(scopes, Site::Expression(init), name);
+                            }
+                        }
                         visit_expr(
                             body,
                             init,
@@ -3522,7 +3544,7 @@ fn collect_non_effectively_final(
     visit_block(body, block, &mut scopes, &mut tracker, false);
     let mut result = LocalFinality {
         names: tracker.names,
-        guards: std::sync::Arc::new(scope::GuardSites { reads: tracker.guard_reads, writes: tracker.guard_writes }),
+        guards: scope::GuardSites { reads: tracker.guard_reads, writes: tracker.guard_writes },
         ..LocalFinality::default()
     };
     for (site, name, declaration) in tracker.captures {
@@ -3533,5 +3555,5 @@ fn collect_non_effectively_final(
             }
         }
     }
-    result
+    std::rc::Rc::new(result)
 }

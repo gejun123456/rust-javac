@@ -9,6 +9,7 @@ pub(crate) fn type_decl(p: &mut Parser) {
         InterfaceKw => interface_decl(p),
         EnumKw => enum_decl(p),
         RecordKw => record_decl(p),
+        Ident if p.is_legacy_record_declaration(p.pos) => record_decl(p),
         At if p.look(1) == InterfaceKw => annotation_decl(p),
         _ => {
             p.err_type_declaration();
@@ -41,7 +42,7 @@ pub(crate) fn class_decl(p: &mut Parser) {
         ty::type_list(p);
         m.complete(p, ImplementsClause);
     }
-    if p.at(PermitsKw) {
+    if p.at(PermitsKw) || p.legacy_keyword_at(p.pos, "permits") {
         permits_clause(p);
     }
     class_body(p);
@@ -61,7 +62,7 @@ pub(crate) fn interface_decl(p: &mut Parser) {
         ty::type_list(p);
         m.complete(p, ExtendsClause);
     }
-    if p.at(PermitsKw) {
+    if p.at(PermitsKw) || p.legacy_keyword_at(p.pos, "permits") {
         permits_clause(p);
     }
     class_body(p);
@@ -88,6 +89,7 @@ pub(crate) fn enum_decl(p: &mut Parser) {
 pub(crate) fn record_decl(p: &mut Parser) {
     use JavaSyntaxKind::*;
     let m = p.start();
+    if p.is_legacy_record_declaration(p.pos) { p.tokens[p.pos].kind = RecordKw; }
     p.expect(RecordKw);
     p.expect_type_identifier();
     if p.at(Lt) {
@@ -116,6 +118,7 @@ pub(crate) fn annotation_decl(p: &mut Parser) {
 pub(crate) fn permits_clause(p: &mut Parser) {
     use JavaSyntaxKind::*;
     let m = p.start();
+    if p.legacy_keyword_at(p.pos, "permits") { p.tokens[p.pos].kind = PermitsKw; }
     p.expect(PermitsKw);
     ty::type_list(p);
     m.complete(p, PermitsClause);

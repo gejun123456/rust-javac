@@ -5,6 +5,7 @@ use crate::parser::display::token_display;
 use rowan::GreenNodeBuilder;
 use text_size::{TextRange, TextSize};
 
+#[derive(Clone)]
 pub struct Parse {
     pub green_node: rowan::GreenNode,
     pub errors: Vec<ParseError>,
@@ -79,16 +80,49 @@ impl Parser {
         )
     }
     pub fn parse(source: &str) -> Parse {
+        Self::parse_with_source_version(source, 21)
+    }
+
+    /// Parse using the contextual keywords of the selected source release.
+    pub fn parse_with_source_version(source: &str, source_version: u32) -> Parse {
+        Self::parse_internal(source, source_version, &[])
+    }
+
+    /// Reparse a synthetic wrapper without losing identifier classifications
+    /// already established by the original source parser.
+    pub(crate) fn parse_with_identifier_offsets(source: &str, identifiers: &[usize]) -> Parse {
+        Self::parse_internal(source, 21, identifiers)
+    }
+
+    fn parse_internal(source: &str, source_version: u32, identifiers: &[usize]) -> Parse {
         let translated = source.contains("\\u").then(|| crate::lexer::unicode_esc::translate_unicode(source));
         let effective = translated.as_ref().map_or(source, |translated| translated.text.as_str());
         let lexer = Lexer::new(effective);
-        let tokens: Vec<_> = lexer
-            .map(|t| Token {
-                kind: t.kind,
-                text: t.text,
-                offset: u32::from(t.range.start()) as usize,
-            })
-            .collect();
+        // Keep the modern parser's hot path unchanged. Older releases adapt
+        // tokens during collection, without re-lexing or changing source text.
+        let mut tokens: Vec<_> = if source_version >= 17 {
+            lexer.map(|t| Token {
+                kind: t.kind, text: t.text, offset: u32::from(t.range.start()) as usize,
+            }).collect()
+        } else {
+            lexer.map(|t| Token {
+                kind: match t.kind {
+                    JavaSyntaxKind::Underscore if source_version < 9 => JavaSyntaxKind::Ident,
+                    JavaSyntaxKind::VarKw if source_version < 10 => JavaSyntaxKind::Ident,
+                    JavaSyntaxKind::YieldKw if source_version < 14 => JavaSyntaxKind::Ident,
+                    JavaSyntaxKind::RecordKw if source_version < 16 => JavaSyntaxKind::Ident,
+                    JavaSyntaxKind::SealedKw | JavaSyntaxKind::PermitsKw if source_version < 17 => JavaSyntaxKind::Ident,
+                    kind => kind,
+                },
+                text: t.text, offset: u32::from(t.range.start()) as usize,
+            }).collect()
+        };
+        if !identifiers.is_empty() {
+            for token in &mut tokens {
+                let offset = translated.as_ref().map_or(token.offset, |text| text.raw_offsets[token.offset]);
+                if identifiers.binary_search(&offset).is_ok() { token.kind = JavaSyntaxKind::Ident; }
+            }
+        }
         let literal_errors = tokens.iter().flat_map(|token|
             crate::diagnostics::javac::literal_diagnostics(&token.text, token.kind, token.offset)).collect();
 
@@ -125,6 +159,37 @@ impl Parser {
             }
         }
         result
+    }
+
+    pub(crate) fn is_legacy_record_declaration(&self, position: usize) -> bool {
+        self.legacy_keyword_at(position, "record")
+            && self.tokens.get(position + 1).is_some_and(|token| Self::is_identifier(token.kind))
+            && self.tokens.get(position + 2).is_some_and(|token|
+                matches!(token.kind, JavaSyntaxKind::LParen | JavaSyntaxKind::Lt))
+    }
+
+    pub(crate) fn legacy_keyword_at(&self, position: usize, text: &str) -> bool {
+        self.tokens.get(position).is_some_and(|token|
+            token.kind == JavaSyntaxKind::Ident && token.text == text)
+    }
+
+    pub(crate) fn is_legacy_sealed_modifier(&self, position: usize) -> bool {
+        use JavaSyntaxKind::*;
+        if !self.legacy_keyword_at(position, "sealed") { return false; }
+        let mut next = Lookahead { tokens: &self.tokens, pos: position + 1 };
+        loop {
+            if next.at_any(&[PublicKw, ProtectedKw, PrivateKw, AbstractKw, FinalKw,
+                StaticKw, StrictfpKw, SealedKw, NonSealedKw])
+                || self.legacy_keyword_at(next.position(), "sealed") {
+                next.advance();
+            } else if next.at(At) {
+                let before = next.position();
+                next.skip_annotations();
+                if next.position() == before { return false; }
+            } else {
+                return next.at_any(&[ClassKw, InterfaceKw]);
+            }
+        }
     }
 
     pub(crate) fn start(&mut self) -> Marker {

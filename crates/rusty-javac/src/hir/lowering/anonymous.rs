@@ -8,6 +8,155 @@ use crate::ty::{MethodSig, Ty};
 use std::sync::Arc;
 use ustr::Ustr;
 
+// Anonymous classes are lowered before an enclosing implicit lambda has a
+// target type. Resolve the super invocation and captured fields together once
+// the lambda parameters have their final types.
+pub(super) fn finish_lambda_classes(
+    builder: &mut BodyBuilder,
+    owners: &std::collections::HashMap<ExprId, ExprId>,
+) {
+    for (&id, &lambda) in owners {
+        let Expr::NewObject {
+            class,
+            args,
+            anonymous: Some(site),
+        } = &builder.body.exprs[id]
+        else {
+            continue;
+        };
+        if site.is_local || (site.captured_locals.is_empty() && args.is_empty()) {
+            continue;
+        }
+        let Expr::Lambda {
+            params,
+            captured_locals,
+            ..
+        } = &builder.body.exprs[lambda]
+        else {
+            continue;
+        };
+        let class_name = site.class_name;
+        let mut changes = Vec::new();
+        for (index, cap) in site.captured_locals.iter().enumerate() {
+            if cap.ty != Ty::object() {
+                continue;
+            }
+            let name = cap.source_name.unwrap_or(cap.name);
+            let inferred = params
+                .iter()
+                .find(|p| p.name == name && !p.explicit_ty)
+                .and_then(|p| p.ty.as_ref())
+                .or_else(|| {
+                    captured_locals
+                        .iter()
+                        .find(|outer| outer.source_name.unwrap_or(outer.name) == name)
+                        .map(|outer| &outer.ty)
+                });
+            if let Some(ty) = inferred.filter(|ty| **ty != cap.ty) {
+                changes.push((index, name, ty.clone()));
+            }
+        }
+        let resolved = if args.is_empty() {
+            None
+        } else {
+            let receiver = constructor_invocation_site(class, site.uses_diamond);
+            let args = args.clone();
+            let locals = captured_locals
+                .iter()
+                .map(|c| (c.source_name.unwrap_or(c.name), c.ty.clone()))
+                .chain(params.iter().filter_map(|p| Some((p.name, p.ty.clone()?))))
+                .collect::<Vec<_>>();
+            builder.enter_scope();
+            for (name, ty) in locals {
+                builder.define_local(name, ty);
+            }
+            let actual = args
+                .iter()
+                .map(|arg| builder.invocation_arg_ty(*arg))
+                .collect::<Vec<_>>();
+            builder.exit_scope();
+            builder
+                .type_resolver
+                .resolve_constructor(&receiver, &actual)
+        };
+        if changes.is_empty() && resolved.is_none() {
+            continue;
+        }
+        let Some(decl) = builder
+            .anonymous_types
+            .iter_mut()
+            .find(|d| d.name == class_name)
+        else {
+            continue;
+        };
+        let decl = Arc::make_mut(decl);
+        let Some(info) = &mut decl.anonymous else {
+            continue;
+        };
+        let Expr::NewObject {
+            anonymous: Some(site),
+            ..
+        } = &mut builder.body.exprs[id]
+        else {
+            unreachable!()
+        };
+        let ctor = &mut decl.methods[0];
+        if let Some(method) = resolved.filter(|m| m.params != site.constructor_params) {
+            let start = info.super_constructor.arg_offset;
+            let end = start + site.constructor_params.len();
+            let mut params = anonymous_constructor_params(None, &method.params);
+            let metadata = builder
+                .type_resolver
+                .catalog
+                .method_parameter_metadata(&method);
+            for (param, (name, flags)) in params.iter_mut().zip(metadata) {
+                param.metadata_name = name;
+                param.metadata_flags = flags;
+            }
+            ctor.params.splice(start..end, params);
+            ctor.signature
+                .params
+                .splice(start..end, method.params.iter().cloned());
+            site.constructor_params = method.params.clone();
+            info.super_constructor.params = method.params;
+            ctor.constructor_call = Some(info.super_constructor.clone());
+        }
+        if changes.is_empty() {
+            continue;
+        }
+        let prefix = ctor.params.len() - info.captured_locals.len();
+        for (index, _, ty) in &changes {
+            let field_name = info.captured_locals[*index].name;
+            info.captured_locals[*index].ty = ty.clone();
+            site.captured_locals[*index].ty = ty.clone();
+            ctor.params[prefix + index].ty = ty.clone();
+            ctor.signature.params[prefix + index] = ty.clone();
+            for field in &mut decl.fields {
+                if field.name == field_name
+                    && field.access_flags & crate::classfile::ACC_SYNTHETIC != 0
+                {
+                    field.ty = ty.clone();
+                }
+            }
+        }
+        // Re-resolve reads through the final scope, including any shadowing
+        // locals, instead of retaining a provisional type on the identifier.
+        for member in decl
+            .methods
+            .iter_mut()
+            .map(|m| &mut m.body)
+            .chain(decl.fields.iter_mut().map(|f| &mut f.body))
+            .chain(decl.initializers.iter_mut().map(|i| &mut i.body))
+        {
+            member.expr_types.retain(|id, ty| {
+                !(*ty == Ty::object()
+                    && matches!(member.exprs[*id], Expr::Ident(name)
+                    if changes.iter().any(|(_, source, _)| *source == name)))
+            });
+        }
+    }
+}
+
 pub(super) fn lower_object(
     body: &mut BodyBuilder,
     base_type: Ty,
@@ -413,16 +562,19 @@ fn next_class_name(body: &mut BodyBuilder, tokens: &[ExprToken]) -> LowerResult<
 }
 
 fn parse_class_body(tokens: &[ExprToken]) -> LowerResult<crate::ast::ClassBody> {
-    let body_source = token_source(tokens);
-    let source = if tokens
+    let (body_source, mut identifiers) = token_source(tokens);
+    let prefix = if tokens
         .first()
         .is_some_and(|token| token.kind == JavaSyntaxKind::LBrace)
     {
-        format!("class Anonymous {body_source}")
+        "class Anonymous "
     } else {
-        format!("class Anonymous {{ {body_source} }}")
+        "class Anonymous { "
     };
-    let parse = crate::parser::Parser::parse(&source);
+    for offset in &mut identifiers { *offset += prefix.len(); }
+    let mut source = format!("{prefix}{body_source}");
+    if !tokens.first().is_some_and(|token| token.kind == JavaSyntaxKind::LBrace) { source.push_str(" }"); }
+    let parse = crate::parser::Parser::parse_with_identifier_offsets(&source, &identifiers);
     if !parse.errors.is_empty() {
         return Err(unsupported_anonymous_class(tokens));
     }
@@ -444,8 +596,9 @@ fn unsupported_anonymous_class(tokens: &[ExprToken]) -> LowerError {
         .unwrap_or(LowerError::UnsupportedExpression)
 }
 
-fn token_source(tokens: &[ExprToken]) -> String {
+fn token_source(tokens: &[ExprToken]) -> (String, Vec<usize>) {
     let mut source = String::new();
+    let mut identifiers = Vec::new();
     let mut line = 1u16;
     for token in tokens {
         while line < token.line {
@@ -455,9 +608,12 @@ fn token_source(tokens: &[ExprToken]) -> String {
         if !source.ends_with(['\n', ' ', '{', '(']) {
             source.push(' ');
         }
+        if token.kind == JavaSyntaxKind::Ident
+            && matches!(token.text.as_str(), "_" | "var" | "yield" | "record" | "sealed" | "permits")
+        { identifiers.push(source.len()); }
         source.push_str(&token.text);
     }
-    source
+    (source, identifiers)
 }
 
 fn anonymous_constructor_params(

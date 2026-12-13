@@ -172,28 +172,53 @@ fn annotation_value(cursor: &mut Cursor<'_>, cp: &[CpEntry<'_>]) -> Result<Vec<S
         }
     })
 }
+fn is_preview_feature_annotation(descriptor: &str) -> bool {
+    // ct.sym deliberately rewrites the JDK-internal annotation descriptor;
+    // its release signatures and the current SDK's jmods use different names.
+    matches!(descriptor, "Ljdk/internal/javac/PreviewFeature;" | "Ljdk/internal/PreviewFeature+Annotation;")
+}
+
 fn read_annotation(
     cursor: &mut Cursor<'_>,
     cp: &[CpEntry<'_>],
-) -> Result<(String, Vec<String>), String> {
+) -> Result<(String, Vec<String>, bool), String> {
     let descriptor = cp_utf8(cp, cursor.read_u16()?)?.into_owned();
     let mut values = Vec::new();
+    let mut reflective = false;
     for _ in 0..cursor.read_u16()? {
-        cursor.skip(2)?;
-        values.extend(annotation_value(cursor, cp)?);
+        let name = cp_utf8(cp, cursor.read_u16()?)?;
+        if is_preview_feature_annotation(&descriptor)
+            && name == "reflective"
+            && cursor.data.get(cursor.pos) == Some(&b'Z')
+        {
+            cursor.read_u8()?;
+            reflective = matches!(cp.get(cursor.read_u16()? as usize), Some(CpEntry::Int(1)));
+        } else {
+            values.extend(annotation_value(cursor, cp)?);
+        }
     }
-    Ok((descriptor, values))
+    let requires_preview = is_preview_feature_annotation(&descriptor) && !reflective;
+    Ok((descriptor, values, requires_preview))
+}
+
+fn requires_preview_annotation(cursor: &mut Cursor<'_>, cp: &[CpEntry<'_>]) -> Result<bool, String> {
+    let mut requires_preview = false;
+    for _ in 0..cursor.read_u16()? {
+        requires_preview |= read_annotation(cursor, cp)?.2;
+    }
+    Ok(requires_preview)
 }
 
 fn read_method_attributes<'a>(
     cursor: &mut Cursor<'a>,
     cp: &[CpEntry<'a>],
-) -> Result<(Option<Cow<'a, str>>, bool, Vec<crate::ty::Ty>, Option<Vec<(Option<String>, u16)>>), String> {
+) -> Result<(Option<Cow<'a, str>>, bool, Vec<crate::ty::Ty>, Option<Vec<(Option<String>, u16)>>, bool), String> {
     let count = cursor.read_u16()?;
     let mut sig = None;
     let mut has_default = false;
     let mut exceptions = Vec::new();
     let mut parameters = None;
+    let mut requires_preview = false;
     for _ in 0..count {
         let name_index = cursor.read_u16()?;
         let len = cursor.read_u32()? as usize;
@@ -232,6 +257,9 @@ fn read_method_attributes<'a>(
                 values.push((name, flags));
             }
             parameters = Some(values);
+        } else if matches!(cp.get(name_index as usize), Some(CpEntry::Utf8(b"RuntimeVisibleAnnotations" | b"RuntimeInvisibleAnnotations"))) {
+            let mut attr = Cursor::new(cursor.read_bytes(len)?);
+            requires_preview |= requires_preview_annotation(&mut attr, cp)?;
         } else {
             if matches!(
                 cp.get(name_index as usize),
@@ -242,7 +270,7 @@ fn read_method_attributes<'a>(
             cursor.skip(len)?;
         }
     }
-    Ok((sig, has_default, exceptions, parameters))
+    Ok((sig, has_default, exceptions, parameters, requires_preview))
 }
 
 /// Fast, zero-copy metadata reader for JVM `.class` files.
@@ -339,6 +367,7 @@ pub(crate) fn parse_class_metadata(bytes: &[u8]) -> Result<LoadedClassMetadata, 
     let fields_count = cursor.read_u16()? as usize;
     let mut fields = Vec::with_capacity(fields_count);
     let mut constants = Vec::new();
+    let mut preview_members = Vec::new();
     for _ in 0..fields_count {
         let field_flags = cursor.read_u16()?;
         if (field_flags & 0x0007).count_ones() > 1 || field_flags & 0x0050 == 0x0050 {
@@ -348,6 +377,7 @@ pub(crate) fn parse_class_metadata(bytes: &[u8]) -> Result<LoadedClassMetadata, 
         let desc_idx = cursor.read_u16()?;
         let mut constant = None;
         let mut generic_signature = None;
+        let mut requires_preview = false;
         let count = cursor.read_u16()?;
         for _ in 0..count {
             let attribute_name = cursor.read_u16()?;
@@ -361,6 +391,9 @@ pub(crate) fn parse_class_metadata(bytes: &[u8]) -> Result<LoadedClassMetadata, 
                 constant = cp.get(cursor.read_u16()? as usize).copied();
             } else if len == 2 && matches!(cp.get(attribute_name as usize), Some(CpEntry::Utf8(b"Signature"))) {
                 generic_signature = Some(cp_utf8(&cp, cursor.read_u16()?)?.into_owned());
+            } else if matches!(cp.get(attribute_name as usize), Some(CpEntry::Utf8(b"RuntimeVisibleAnnotations" | b"RuntimeInvisibleAnnotations"))) {
+                let mut attr = Cursor::new(cursor.read_bytes(len)?);
+                requires_preview |= requires_preview_annotation(&mut attr, &cp)?;
             } else {
                 cursor.skip(len)?;
             }
@@ -368,6 +401,9 @@ pub(crate) fn parse_class_metadata(bytes: &[u8]) -> Result<LoadedClassMetadata, 
         if let (Ok(name), Ok(descriptor)) = (cp_utf8(&cp, name_idx), cp_utf8(&cp, desc_idx))
             && let Some(ty) = descriptor_to_ty(&descriptor)
         {
+            if requires_preview {
+                preview_members.push((name.to_string(), descriptor.to_string()));
+            }
             if field_flags & 0x0010 != 0 {
                 let value = match constant {
                     Some(CpEntry::Int(v)) => Some(ConstantValue::Int(v)),
@@ -408,10 +444,13 @@ pub(crate) fn parse_class_metadata(bytes: &[u8]) -> Result<LoadedClassMetadata, 
         }
         let name_idx = cursor.read_u16()?;
         let desc_idx = cursor.read_u16()?;
-        let (method_sig_attr, has_default, attr_throws, parameters) = read_method_attributes(&mut cursor, &cp)?;
+        let (method_sig_attr, has_default, attr_throws, parameters, requires_preview) = read_method_attributes(&mut cursor, &cp)?;
         if let (Ok(name), Ok(descriptor)) = (cp_utf8(&cp, name_idx), cp_utf8(&cp, desc_idx))
             && let Some(mut sig) = method_descriptor_to_sig(&name, &descriptor)
         {
+            if requires_preview {
+                preview_members.push((name.to_string(), descriptor.to_string()));
+            }
             if let Some(parameters) = parameters {
                 method_parameters.push((name.to_string(), descriptor.to_string(), parameters));
             }
@@ -442,6 +481,7 @@ pub(crate) fn parse_class_metadata(bytes: &[u8]) -> Result<LoadedClassMetadata, 
     let mut annotation_retention = None;
     let mut annotation_targets = None;
     let mut declaration_annotations = Vec::new();
+    let mut preview_feature = false;
     let mut repeatable_container = None;
     let mut inner_classes = Vec::new();
     let mut permitted_subclasses = None;
@@ -501,7 +541,8 @@ pub(crate) fn parse_class_metadata(bytes: &[u8]) -> Result<LoadedClassMetadata, 
             "Signature" => class_sig_attr = Some(cp_utf8(&cp, attribute.read_u16()?)?),
             "RuntimeVisibleAnnotations" => {
                 for _ in 0..attribute.read_u16()? {
-                    let (descriptor, values) = read_annotation(&mut attribute, &cp)?;
+                    let (descriptor, values, requires_preview) = read_annotation(&mut attribute, &cp)?;
+                    preview_feature |= requires_preview;
                     declaration_annotations.push(descriptor.clone());
                     match descriptor.as_str() {
                         "Ljava/lang/annotation/Retention;" => {
@@ -518,6 +559,9 @@ pub(crate) fn parse_class_metadata(bytes: &[u8]) -> Result<LoadedClassMetadata, 
                         _ => {}
                     }
                 }
+            }
+            "RuntimeInvisibleAnnotations" => {
+                preview_feature |= requires_preview_annotation(&mut attribute, &cp)?;
             }
             _ => {}
         }
@@ -584,6 +628,8 @@ pub(crate) fn parse_class_metadata(bytes: &[u8]) -> Result<LoadedClassMetadata, 
         annotation_retention,
         annotation_targets,
         declaration_annotations,
+        preview_feature,
+        preview_members,
         repeatable_container,
         annotation_defaults,
         inner_classes,

@@ -2,24 +2,29 @@
 mod classfile_meta;
 #[path = "classpath/source.rs"]
 mod source;
+#[path = "classpath/cache.rs"]
+pub(crate) mod cache;
 
 pub(crate) use self::source::JavaSource;
 pub(crate) use self::classfile_meta::{BadMemberClass, BadMemberKind};
 pub(crate) use self::source::register_scoped_type;
 use crate::call_resolver::{ClassCatalog, ClassMetadataProvider, LoadedClassMetadata};
+use crate::call_resolver::BinaryNameIndex;
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::fs;
-use std::io::{BufReader, Read};
+use std::io::{BufReader, Cursor, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use zip::ZipArchive;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum ArchiveKind {
     Jar,
+    PlatformJar,
     Jmod,
+    PlatformJmod,
     CtSym(char),
 }
 
@@ -45,7 +50,30 @@ enum ClassLocation {
     LooseClassFile(PathBuf),
 }
 
-struct ArchiveSlot(Mutex<ZipArchive<BufReader<fs::File>>>);
+enum ArchiveReader {
+    File(BufReader<fs::File>),
+    Snapshot(Cursor<Arc<[u8]>>),
+}
+
+impl Read for ArchiveReader {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        match self { Self::File(r) => r.read(buf), Self::Snapshot(r) => r.read(buf) }
+    }
+}
+
+impl Seek for ArchiveReader {
+    fn seek(&mut self, pos: SeekFrom) -> std::io::Result<u64> {
+        match self { Self::File(r) => r.seek(pos), Self::Snapshot(r) => r.seek(pos) }
+    }
+}
+
+struct ArchiveSlot {
+    reader: Mutex<ZipArchive<ArchiveReader>>,
+    platform: bool,
+    // Cache raw metadata only. Each catalog gets its own copy before applying
+    // source overrides, parameter-name policy or generic substitutions.
+    metadata: Option<Mutex<HashMap<usize, LoadedClassMetadata>>>,
+}
 
 impl std::fmt::Debug for ArchiveSlot {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -71,8 +99,38 @@ impl std::fmt::Debug for ClassLocation {
 
 #[derive(Debug)]
 struct LazyClasspathProvider {
-    archives: Vec<ArchiveSlot>,
-    locations: HashMap<String, ClassLocation>,
+    archives: Vec<Arc<ArchiveSlot>>,
+    locations: Arc<HashMap<String, ClassLocation>>,
+}
+
+// Cache only immutable names/locations. Archive handles are rebuilt from this
+// request's validated snapshots; weak identities cannot pin evicted ZIP data.
+struct ClasspathIndex {
+    locations: Arc<HashMap<String, ClassLocation>>,
+    names: Arc<BinaryNameIndex>,
+}
+
+enum IndexKey {
+    Archive {
+        slot: Weak<ArchiveSlot>,
+        entries: Arc<Vec<(String, usize)>>,
+    },
+    Loose(PathBuf, String),
+}
+
+impl IndexKey {
+    fn same(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Archive { slot: a, entries: ae }, Self::Archive { slot: b, entries: be }) => {
+                // Repacking may change ZIP bytes while leaving every binary
+                // name and entry position intact. Only that immutable mapping
+                // is reused; metadata is read from this request's archive slot.
+                Weak::ptr_eq(a, b) || ae == be
+            },
+            (Self::Loose(a, an), Self::Loose(b, bn)) => a == b && an == bn,
+            _ => false,
+        }
+    }
 }
 
 impl ClassMetadataProvider for LazyClasspathProvider {
@@ -82,33 +140,106 @@ impl ClassMetadataProvider for LazyClasspathProvider {
 
     fn load_class_result(&self, internal_name: &str) -> Result<Option<LoadedClassMetadata>, String> {
         let Some(location) = self.locations.get(internal_name) else { return Ok(None); };
-        let bytes = match location {
+        let meta = match location {
             ClassLocation::ArchiveEntry { archive_idx, entry_idx } => {
-                let mut archive = self.archives[*archive_idx].0.lock().unwrap();
-                let mut entry = archive.by_index(*entry_idx).map_err(|error| error.to_string())?;
-                let mut buf = Vec::with_capacity(entry.size() as usize);
-                entry.read_to_end(&mut buf).map_err(|error| error.to_string())?;
-                buf
+                let slot = &self.archives[*archive_idx];
+                let cached = slot.metadata.as_ref().and_then(|cache| cache.lock().unwrap().get(entry_idx).cloned());
+                let mut meta = if let Some(meta) = cached { meta } else {
+                    let buf = {
+                        let mut archive = slot.reader.lock().unwrap();
+                        let mut entry = archive.by_index(*entry_idx).map_err(|error| error.to_string())?;
+                        let mut buf = Vec::with_capacity(entry.size() as usize);
+                        entry.read_to_end(&mut buf).map_err(|error| error.to_string())?;
+                        buf
+                    };
+                    // Parsing is CPU work and does not touch the ZIP reader.
+                    // Keep it outside the archive lock, including in cold mode.
+                    let meta = classfile_meta::parse_class_metadata(&buf)?;
+                    if let Some(cache) = &slot.metadata { cache.lock().unwrap().insert(*entry_idx, meta.clone()); }
+                    meta
+                };
+                if !slot.platform {
+                    meta.preview_feature = false;
+                    meta.preview_members.clear();
+                }
+                meta
             }
-            ClassLocation::LooseClassFile(path) => fs::read(path).map_err(|error| error.to_string())?,
+            ClassLocation::LooseClassFile(path) => {
+                let mut meta = classfile_meta::parse_class_metadata(&fs::read(path).map_err(|error| error.to_string())?)?;
+                meta.preview_feature = false;
+                meta.preview_members.clear();
+                meta
+            }
         };
-        let meta = classfile_meta::parse_class_metadata(&bytes)?;
+        // javac applies its internal PreviewFeature marker to platform APIs,
+        // not to ordinary classpath libraries that happen to carry it.
         if meta.internal_name != internal_name {
             return Err(format!("class file contains wrong class: {}", meta.internal_name));
+        }
+        if meta.preview_feature {
+            return Err(format!("preview API {} is not supported without --enable-preview", internal_name.replace('/', ".")));
         }
         Ok(Some(meta))
     }
 }
 
+#[derive(Clone)]
 struct ScannedArchive {
-    archive: ZipArchive<BufReader<fs::File>>,
-    class_entries: Vec<(String, usize)>,
+    archive: Arc<ArchiveSlot>,
+    class_entries: Arc<Vec<(String, usize)>>,
     java_sources: Vec<JavaSource>,
 }
 
 pub(crate) fn has_explicit_module_source(source_files: &[String]) -> bool {
-    source_files.iter().any(|file| Path::new(file).file_name().and_then(|name| name.to_str())
-        .is_some_and(|name| name.eq_ignore_ascii_case("module-info.java")))
+    source_files.iter().any(|file| is_module_source(file))
+}
+
+pub(super) fn is_module_source(file: &str) -> bool {
+    Path::new(file).file_name().and_then(|name| name.to_str())
+        .is_some_and(|name| name.eq_ignore_ascii_case("module-info.java"))
+}
+
+/// Index only the platform archives selected for this compilation. In particular,
+/// --release must not resolve a requires directive against a newer host JDK.
+#[derive(Default)]
+pub(super) struct PlatformModules(HashMap<String, (Arc<ArchiveSlot>, usize)>);
+
+impl PlatformModules {
+    fn index(&mut self, path: &Path, kind: ArchiveKind, slot: &Arc<ArchiveSlot>) {
+        match kind {
+            ArchiveKind::PlatformJmod => {
+                if let Some(name) = path.file_stem().and_then(|s| s.to_str())
+                    && let Some(index) = slot.reader.lock().unwrap().index_for_name("classes/module-info.class")
+                {
+                    self.0.insert(name.to_owned(), (slot.clone(), index));
+                }
+            }
+            ArchiveKind::CtSym(code) => {
+                let reader = slot.reader.lock().unwrap();
+                for index in 0..reader.len() {
+                    if let Some(path) = reader.name_for_index(index)
+                        && let Some(prefix) = path.strip_suffix("/module-info.sig")
+                        && let Some((versions, name)) = prefix.split_once('/')
+                        && versions.contains(code)
+                    {
+                        self.0.insert(name.to_owned(), (slot.clone(), index));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(super) fn load(&self, name: &str) -> Result<rust_asm::nodes::ModuleNode, String> {
+        let (slot, index) = self.0.get(name).ok_or_else(|| format!("module not found: {name}"))?;
+        let mut bytes = Vec::new();
+        slot.reader.lock().unwrap().by_index(*index).map_err(|e| e.to_string())?
+            .read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+        rust_asm::class_reader::ClassReader::new(&bytes).to_class_node()
+            .map_err(|e| format!("cannot read module {name}: {e}"))?
+            .module.filter(|module| module.name == name)
+            .ok_or_else(|| format!("invalid descriptor for module {name}"))
+    }
 }
 
 pub(crate) fn output_module_draw_error(output_dir: &str) -> Option<String> {
@@ -160,15 +291,28 @@ pub(crate) fn ambiguous_return_on_classpath(classpath: &[String], requested: &st
 fn ct_sym_release_code(java_version: u32) -> Option<char> {
     match java_version {
         5..=9 => char::from_digit(java_version, 10),
-        10..=20 => Some((b'A' + (java_version - 10) as u8) as char),
+        10..=35 => Some((b'A' + (java_version - 10) as u8) as char),
         _ => None,
     }
+}
+
+fn installed_java_version(home: &Path) -> Option<u32> {
+    let release = fs::read_to_string(home.join("release")).ok()?;
+    let value = release.lines().find_map(|line| line.strip_prefix("JAVA_VERSION="))?;
+    let value = value.trim().trim_matches('"');
+    value.strip_prefix("1.").unwrap_or(value)
+        .split(['.', '-', '+', '_'])
+        .next()?
+        .parse().ok()
 }
 
 pub(crate) fn build_class_catalog(
     classpath: &[String],
     source_files: &[String],
     java_version: u32,
+    use_host_platform: bool,
+    cache: Option<&cache::ArchiveCache>,
+    descriptor: Option<&mut super::module_descriptor::ModuleSource>,
 ) -> Result<(ClassCatalog, Vec<Result<JavaSource, String>>), Vec<String>> {
     let trace = std::env::var_os("RUSTY_JAVAC_TRACE").is_some();
     let profile = std::env::var_os("RUSTY_JAVAC_PROFILE").is_some();
@@ -177,20 +321,41 @@ pub(crate) fn build_class_catalog(
     let mut ordered_items = Vec::new();
     let mut errors = Vec::new();
     let mut deferred_jmods = Vec::new();
+    let mut needs_release_symbols = false;
+    let mut has_platform_archives = false;
 
     if let Some(java_home) = std::env::var_os("JAVA_HOME") {
         let home = PathBuf::from(java_home);
+        let installed_version = installed_java_version(&home);
+        if let Some(installed) = installed_version
+            && java_version > installed
+        {
+            return Err(vec![format!(
+                "Java {java_version} requires a JDK {java_version} or newer for platform APIs; JAVA_HOME points to JDK {installed}"
+            )]);
+        }
+        needs_release_symbols = !use_host_platform
+            && installed_version != Some(java_version);
         let modules = home.join("jmods");
+        let ct_sym = home.join("lib").join("ct.sym");
+        if needs_release_symbols && !ct_sym.is_file() {
+            return Err(vec![format!(
+                "JAVA_HOME does not provide Java {java_version} platform signatures in lib/ct.sym; install a JDK with symbols for the requested release"
+            )]);
+        }
         if modules.is_dir() {
-            let ct_sym = home.join("lib").join("ct.sym");
-            let release_code = ct_sym_release_code(java_version).filter(|_| ct_sym.is_file());
+            has_platform_archives = true;
+            let release_code = ct_sym_release_code(java_version)
+                .filter(|_| !use_host_platform && ct_sym.is_file());
             if let Some(code) = release_code {
                 ordered_items.push(ClasspathItem::Archive {
                     path: ct_sym,
                     kind: ArchiveKind::CtSym(code),
                 });
             }
-            if let Ok(entries) = fs::read_dir(modules) {
+            // A historical release must use ct.sym exclusively or fail below.
+            // Its host jmods cannot contribute types, so never scan them.
+            if !needs_release_symbols && let Ok(entries) = fs::read_dir(modules) {
                 let mut paths = entries
                     .filter_map(Result::ok)
                     .map(|e| e.path())
@@ -200,7 +365,7 @@ pub(crate) fn build_class_catalog(
                 for path in paths {
                     let item = ClasspathItem::Archive {
                         path,
-                        kind: ArchiveKind::Jmod,
+                        kind: ArchiveKind::PlatformJmod,
                     };
                     if release_code.is_some() {
                         deferred_jmods.push(item);
@@ -210,6 +375,7 @@ pub(crate) fn build_class_catalog(
                 }
             }
         } else {
+            has_platform_archives = home.join("jre/lib/rt.jar").is_file();
             // Java 8 distributes bootstrap APIs across several archives:
             // javax.crypto, for example, lives in jce.jar rather than rt.jar.
             for name in [
@@ -225,7 +391,7 @@ pub(crate) fn build_class_catalog(
                 if path.is_file() {
                     ordered_items.push(ClasspathItem::Archive {
                         path,
-                        kind: ArchiveKind::Jar,
+                        kind: ArchiveKind::PlatformJar,
                     });
                 }
             }
@@ -239,7 +405,7 @@ pub(crate) fn build_class_catalog(
                 for path in paths {
                     ordered_items.push(ClasspathItem::Archive {
                         path,
-                        kind: ArchiveKind::Jar,
+                        kind: ArchiveKind::PlatformJar,
                     });
                 }
             }
@@ -338,7 +504,10 @@ pub(crate) fn build_class_catalog(
                     }
                     let idx = archive_order[pos];
                     let (ref path, kind) = archive_specs[idx];
-                    let res = scan_archive_index(path, kind);
+                    let res = match cache {
+                        Some(cache) => cache.scan(path, kind, java_version),
+                        None => scan_archive_index(path, kind, java_version),
+                    };
                     *archive_slots[idx].lock().unwrap() = Some(res);
                 }
                 loop {
@@ -348,7 +517,7 @@ pub(crate) fn build_class_catalog(
                     }
                     let path = &source_files[idx];
                     let res = match fs::read_to_string(path) {
-                        Ok(src) => Ok(JavaSource::parse_new(path.clone(), src, true)),
+                        Ok(src) => Ok(JavaSource::parse_new(path.clone(), src, true, java_version)),
                         Err(err) => Err(format!("failed to read {path}: {err}")),
                     };
                     *primary_slots[idx].lock().unwrap() = Some(res);
@@ -364,6 +533,7 @@ pub(crate) fn build_class_catalog(
                             path.display().to_string(),
                             src,
                             false,
+                            java_version,
                         )),
                         Err(err) => Err(format!(
                             "failed to read classpath source {}: {err}",
@@ -385,52 +555,124 @@ pub(crate) fn build_class_catalog(
         prof_t = std::time::Instant::now();
     }
 
-    let mut catalog = ClassCatalog::platform();
     let mut locations: HashMap<String, ClassLocation> = HashMap::new();
-    let mut archives: Vec<ArchiveSlot> = Vec::with_capacity(archive_specs.len());
+    let mut archives: Vec<Arc<ArchiveSlot>> = Vec::with_capacity(archive_specs.len());
     let mut lazy_names: Vec<String> = Vec::new();
     let mut classpath_sources: Vec<JavaSource> = Vec::new();
     let mut scanned_slots: Vec<Option<Result<ScannedArchive, String>>> = archive_slots
         .into_iter()
         .map(|slot| Some(slot.into_inner().unwrap().unwrap()))
         .collect();
+    // Historical platform signatures are the complete API for that release.
+    // Filling missing types from the host JDK would silently accept APIs that
+    // cannot run on the requested release. A JDK's own release has no .sig
+    // entries in ct.sym, so its platform jmods remain necessary in that case.
+    let has_release_symbols = archive_specs.iter().enumerate().any(|(index, (_, kind))| {
+        matches!(kind, ArchiveKind::CtSym(_))
+            && scanned_slots[index]
+                .as_ref()
+                .is_some_and(|result| result.as_ref().is_ok_and(|scan| !scan.class_entries.is_empty()))
+    });
+    if needs_release_symbols && !has_release_symbols {
+        return Err(vec![format!(
+            "JAVA_HOME does not provide Java {java_version} platform signatures in lib/ct.sym; install a JDK with symbols for the requested release"
+        )]);
+    }
+    // The built-in fallback includes types such as java.lang.Record. Whenever
+    // real SDK metadata exists, including a current JDK 8 rt.jar, all platform
+    // types must come from that SDK rather than making newer stubs appear to
+    // exist. Keep the fallback only for the library's SDK-free mode.
+    let mut catalog = if has_platform_archives {
+        ClassCatalog::default()
+    } else {
+        ClassCatalog::platform()
+    };
+
+    let cwd = std::env::current_dir().ok();
+    // Archive snapshots can be shared, but a module's readable packages depend
+    // on the current descriptor. Never reuse the ordinary classpath name index.
+    let mut modules = descriptor.as_ref().map(|_| PlatformModules::default());
+    let index_key = if descriptor.is_none() && cache.is_some() && has_platform_archives && errors.is_empty() {
+        let mut key = Vec::new();
+        let mut eligible = true;
+        for entry in &ordered_entries {
+            match entry {
+                OrderedEntry::Archive(slot) => {
+                    if has_release_symbols && matches!(archive_specs[*slot].1, ArchiveKind::PlatformJmod) { continue; }
+                    match scanned_slots[*slot].as_ref().unwrap() {
+                        Ok(scan) => key.push(IndexKey::Archive {
+                            slot: Arc::downgrade(&scan.archive),
+                            entries: scan.class_entries.clone(),
+                        }),
+                        Err(_) => { eligible = false; break; }
+                    }
+                }
+                OrderedEntry::Loose { path, fallback_internal_name: Some(name) } => {
+                    if let Some(cwd) = &cwd { key.push(IndexKey::Loose(cwd.join(path), name.clone())); }
+                    else { eligible = false; break; }
+                }
+                // Explicit .class inputs obtain their name from current file
+                // contents, so continue using the uncached eager path.
+                OrderedEntry::Loose { .. } => { eligible = false; break; }
+            }
+        }
+        eligible.then_some(key)
+    } else { None };
+    let cached_index = index_key.as_ref().and_then(|key| cache.unwrap().index(key));
 
     for entry in ordered_entries {
         match entry {
-            OrderedEntry::Archive(slot_idx) => match scanned_slots[slot_idx].take().unwrap() {
+            OrderedEntry::Archive(slot_idx) => {
+                if has_release_symbols && matches!(archive_specs[slot_idx].1, ArchiveKind::PlatformJmod) {
+                    continue;
+                }
+                match scanned_slots[slot_idx].take().unwrap() {
                 Ok(mut scanned) => {
+                    if let Some(modules) = &mut modules {
+                        // A named module does not read the unnamed classpath.
+                        if !scanned.archive.platform { continue; }
+                        let (path, kind) = &archive_specs[slot_idx];
+                        modules.index(path, *kind, &scanned.archive);
+                    }
                     let archive_idx = archives.len();
-                    archives.push(ArchiveSlot(Mutex::new(scanned.archive)));
+                    archives.push(scanned.archive);
+                    if cached_index.is_none() {
                     lazy_names.reserve(scanned.class_entries.len());
-                    for (internal_name, entry_idx) in scanned.class_entries {
-                        if !locations.contains_key(&internal_name) {
+                    for (internal_name, entry_idx) in scanned.class_entries.iter() {
+                        if !locations.contains_key(internal_name) {
                             locations.insert(
                                 internal_name.clone(),
                                 ClassLocation::ArchiveEntry {
                                     archive_idx,
-                                    entry_idx,
+                                    entry_idx: *entry_idx,
                                 },
                             );
-                            lazy_names.push(internal_name);
+                            lazy_names.push(internal_name.clone());
                         }
+                    }
                     }
                     classpath_sources.append(&mut scanned.java_sources);
                 }
                 Err(err) => errors.push(err),
+                }
             },
             OrderedEntry::Loose {
                 path,
                 fallback_internal_name,
             } => {
+                if descriptor.is_some() { continue; }
                 if let Some(internal_name) = fallback_internal_name {
-                    if !locations.contains_key(&internal_name) {
+                    if cached_index.is_none() && !locations.contains_key(&internal_name) {
+                        let path = if index_key.is_some() { cwd.as_ref().unwrap().join(path) } else { path };
                         locations.insert(internal_name.clone(), ClassLocation::LooseClassFile(path));
                         lazy_names.push(internal_name);
                     }
                 } else {
                     match fs::read(&path) {
                         Ok(bytes) => match classfile_meta::parse_class_metadata(&bytes) {
-                            Ok(meta) => {
+                            Ok(mut meta) => {
+                                meta.preview_feature = false;
+                                meta.preview_members.clear();
                                 if !locations.contains_key(&meta.internal_name) {
                                     catalog.insert_class_metadata(meta);
                                 }
@@ -452,7 +694,8 @@ pub(crate) fn build_class_catalog(
 
     for slot in extra_java_slots {
         match slot.into_inner().unwrap().unwrap() {
-            Ok(src) => classpath_sources.push(src),
+            Ok(src) if descriptor.is_none() => classpath_sources.push(src),
+            Ok(_) => {}
             Err(err) => errors.push(err),
         }
     }
@@ -472,7 +715,7 @@ pub(crate) fn build_class_catalog(
         }
     }
 
-    let lazy_count = lazy_names.len();
+    let lazy_count = cached_index.as_ref().map_or(lazy_names.len(), |index| index.locations.len());
     if profile {
         eprintln!(
             "PROFILE\tcatalog_merge_locations\t{:.3}\tlazy_classes={}",
@@ -481,11 +724,31 @@ pub(crate) fn build_class_catalog(
         );
         prof_t = std::time::Instant::now();
     }
-    catalog.insert_lazy_classes_bulk(lazy_names);
+    let locations = if let Some(key) = index_key {
+        let index = if let Some(index) = &cached_index { index.clone() } else {
+            let index = Arc::new(ClasspathIndex {
+                locations: Arc::new(locations),
+                names: Arc::new(BinaryNameIndex::new(lazy_names)),
+            });
+            if errors.is_empty() { cache.unwrap().store_index(key, index.clone()); }
+            index
+        };
+        catalog = ClassCatalog::from_binary_index(index.names.clone());
+        index.locations.clone()
+    } else if let (Some(descriptor), Some(modules)) = (descriptor, modules) {
+        if !errors.is_empty() { return Err(errors); }
+        let packages = descriptor.bind_platform(&modules)?;
+        catalog.insert_module_classes_bulk(lazy_names, packages);
+        Arc::new(locations)
+    } else {
+        catalog.insert_lazy_classes_bulk(lazy_names);
+        Arc::new(locations)
+    };
     if profile {
         eprintln!(
-            "PROFILE\tcatalog_insert_lazy_bulk\t{:.3}",
-            prof_t.elapsed().as_secs_f64() * 1000.0
+            "PROFILE\tcatalog_insert_lazy_bulk\t{:.3}\tindex_hit={}",
+            prof_t.elapsed().as_secs_f64() * 1000.0,
+            cached_index.is_some()
         );
         prof_t = std::time::Instant::now();
     }
@@ -527,10 +790,14 @@ pub(crate) fn build_class_catalog(
     }
 }
 
-fn scan_archive_index(path: &Path, kind: ArchiveKind) -> Result<ScannedArchive, String> {
+fn scan_archive_index(path: &Path, kind: ArchiveKind, source_version: u32) -> Result<ScannedArchive, String> {
     let file = fs::File::open(path)
         .map_err(|error| format!("failed to open jar {}: {}", path.display(), error))?;
-    let mut archive = ZipArchive::new(BufReader::with_capacity(64 * 1024, file))
+    scan_archive_reader(path, kind, source_version, ArchiveReader::File(BufReader::with_capacity(64 * 1024, file)), false)
+}
+
+fn scan_archive_reader(path: &Path, kind: ArchiveKind, source_version: u32, reader: ArchiveReader, cached: bool) -> Result<ScannedArchive, String> {
+    let mut archive = ZipArchive::new(reader)
         .map_err(|error| format!("failed to read jar {}: {}", path.display(), error))?;
 
     let mut class_entries = Vec::with_capacity(archive.len());
@@ -570,12 +837,17 @@ fn scan_archive_index(path: &Path, kind: ArchiveKind) -> Result<ScannedArchive, 
             format!("{}!{}", path.display(), entry_name),
             source,
             false,
+            source_version,
         ));
     }
 
     Ok(ScannedArchive {
-        archive,
-        class_entries,
+        archive: Arc::new(ArchiveSlot {
+            reader: Mutex::new(archive),
+            platform: matches!(kind, ArchiveKind::CtSym(_) | ArchiveKind::PlatformJmod | ArchiveKind::PlatformJar),
+            metadata: cached.then(|| Mutex::new(HashMap::new())),
+        }),
+        class_entries: Arc::new(class_entries),
         java_sources,
     })
 }
@@ -599,8 +871,8 @@ fn internal_name_from_entry(raw_name: &str, kind: ArchiveKind) -> Option<String>
         return (!stripped.is_empty()).then(|| stripped.to_string());
     }
     let rel = match kind {
-        ArchiveKind::Jmod => entry_name.strip_prefix("classes/")?,
-        ArchiveKind::Jar => entry_name.as_ref(),
+        ArchiveKind::Jmod | ArchiveKind::PlatformJmod => entry_name.strip_prefix("classes/")?,
+        ArchiveKind::Jar | ArchiveKind::PlatformJar => entry_name.as_ref(),
         ArchiveKind::CtSym(_) => unreachable!(),
     };
     if !rel.ends_with(".class")
@@ -617,11 +889,20 @@ fn internal_name_from_entry(raw_name: &str, kind: ArchiveKind) -> Option<String>
 }
 
 fn collect_classpath_entry(path: &Path, items: &mut Vec<ClasspathItem>, errors: &mut Vec<String>) {
-    if !path.exists() {
-        errors.push(format!("classpath entry not found: {}", path.display()));
-        return;
-    }
-    if path.is_dir() {
+    let metadata = match fs::metadata(path) {
+        Ok(metadata) => metadata,
+        // javac permits optional build outputs on the classpath even before
+        // they exist, such as an empty Kotlin compilation output directory.
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
+        Err(error) => {
+            errors.push(format!(
+                "failed to read classpath metadata {}: {error}",
+                path.display()
+            ));
+            return;
+        }
+    };
+    if metadata.is_dir() {
         collect_directory(path, path, items, errors);
     } else {
         match extension(path).as_deref() {
@@ -667,7 +948,10 @@ fn collect_directory(
         match entry {
             Ok(entry) => {
                 let path = entry.path();
-                if path.is_dir() {
+                let is_directory = entry.file_type()
+                    .map(|kind| if kind.is_symlink() { path.is_dir() } else { kind.is_dir() })
+                    .unwrap_or_else(|_| path.is_dir());
+                if is_directory {
                     collect_directory(root, &path, items, errors);
                 } else {
                     match extension(&path).as_deref() {

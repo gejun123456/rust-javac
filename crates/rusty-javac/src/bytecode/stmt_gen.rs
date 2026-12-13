@@ -13,9 +13,18 @@ pub fn gen_stmt(mw: &mut MethodWriter, ctx: &mut CodegenCtx, body: &Body, stmt_i
         Stmt::Return(Some(expr_id)) => {
             let return_ty = ctx.return_ty.clone();
             crate::bytecode::expr_gen::gen_expr_as(mw, ctx, body, *expr_id, &return_ty);
+            let mut value = *expr_id;
+            while let Expr::Parens(inner) | Expr::Cast { expr: inner, .. } = body.exprs[value] { value = inner; }
+            let conditional = matches!(body.exprs[value], Expr::Ternary { .. });
+            if conditional { emit_line_number(mw, body, stmt_id); }
+            if ctx.cleanup_scopes.is_empty() {
+                mw.visit_insn(return_opcode(&return_ty));
+                return;
+            }
             let slot = ctx.alloc_temp(&return_ty);
             mw.visit_var_insn(store_opcode(&return_ty), slot);
             if !emit_abrupt_cleanups(mw, ctx, body) {
+                if conditional { emit_line_number(mw, body, stmt_id); }
                 mw.visit_var_insn(load_opcode(&return_ty), slot);
                 mw.visit_insn(return_opcode(&return_ty));
             }
@@ -744,10 +753,30 @@ fn emit_try_stmt(mw: &mut MethodWriter, ctx: &mut CodegenCtx, body: &Body, try_s
     ctx.local_constants = constants;
 }
 
+fn structurally_empty_block(body: &Body, block: &Block) -> bool {
+    let mut pending = block.stmts.clone();
+    while let Some(statement) = pending.pop() {
+        match &body.stmts[statement] {
+            Stmt::Empty => {}
+            Stmt::Block(block) => pending.extend(block.stmts.iter().copied()),
+            Stmt::Try(inner) if inner.resources.is_empty() => {
+                // Catches are unreachable when the protected body emits no
+                // instructions. Still inspect its finally block for effects.
+                pending.extend(inner.body.stmts.iter().copied());
+                if let Some(finally) = &inner.finally {
+                    pending.extend(finally.stmts.iter().copied());
+                }
+            }
+            _ => return false,
+        }
+    }
+    true
+}
+
 fn emit_try_scoped(mw: &mut MethodWriter, ctx: &mut CodegenCtx, body: &Body, try_stmt: &TryStmt) {
     // An empty protected body cannot throw. A second copy of finally for a
     // synthetic handler duplicates nested empty try/finally exponentially.
-    if try_stmt.resources.is_empty() && try_stmt.body.stmts.is_empty() {
+    if try_stmt.resources.is_empty() && structurally_empty_block(body, &try_stmt.body) {
         if let Some(finally) = &try_stmt.finally { emit_block(mw, ctx, body, finally); }
         return;
     }
@@ -1193,7 +1222,9 @@ fn stmt_exits_mode(ctx: &CodegenCtx, body: &Body, stmt_id: StmtId, count_local_j
             ) {
                 return crate::hir::flow::loop_cannot_complete(body, *stmt, Some(*label));
             }
-            !stmt_has_switch_break(body, *stmt)
+            // A break targeting this label completes the labeled statement,
+            // even when it originates inside a nested loop or switch.
+            !crate::hir::flow::label_can_break(body, *stmt, *label)
                 && stmt_exits_mode(ctx, body, *stmt, count_local_jump)
         }
         Stmt::Switch { selector, cases } => {

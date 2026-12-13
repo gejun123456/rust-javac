@@ -66,14 +66,22 @@ impl Validator {
                                 scope,
                             );
                         }
-                        self.diamond_constraints(
-                            &raw.return_ty,
-                            expected,
-                            &names,
-                            &mut bindings,
-                            true,
-                            scope,
-                        );
+                        // An unconstrained method result T may widen to Object.
+                        // Treating that upper bound as T = Object would force
+                        // nested arguments such as Extractor<List<E>> to
+                        // implement Extractor<Object> during the first pass.
+                        if !matches!(&raw.return_ty, Ty::TypeVar(id, _) if names.contains(id)
+                            && *expected == Ty::object())
+                        {
+                            self.diamond_constraints(
+                                &raw.return_ty,
+                                expected,
+                                &names,
+                                &mut bindings,
+                                true,
+                                scope,
+                            );
+                        }
                         let actual_arg_types = args
                             .iter()
                             .map(|arg| self.expr_ty(body, scope, *arg))
@@ -340,6 +348,7 @@ impl Validator {
         match (formal, actual) {
             (Ty::TypeVar(name, _), _) if names.contains(name) => {
                 let is_wildcard_super = matches!(actual, Ty::WildcardSuper(_));
+                let is_wildcard_extends = matches!(actual, Ty::Wildcard(Some(_)));
                 let (actual, strong) = match actual {
                     Ty::Wildcard(None) => return,
                     Ty::Wildcard(Some(bound)) if **bound == Ty::object() => return,
@@ -370,7 +379,11 @@ impl Validator {
                     return;
                 }
                 match bindings.get(name) {
-                    Some(_) if strong => {
+                    // A method argument can first be checked against ? extends K
+                    // and later against ? extends String after the result target
+                    // fixes K. Keep caller variables and constructor evidence.
+                    Some(previous) if strong || (target && is_wildcard_extends && !proper(previous, scope)
+                        && proper(&actual, scope)) => {
                         bindings.insert(*name, actual);
                     }
                     Some(previous) if !target || is_wildcard_super => {

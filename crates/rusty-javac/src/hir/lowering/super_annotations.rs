@@ -311,8 +311,17 @@ pub(super) fn anonymous(tokens: &[ExprToken], interface: bool, resolver: &TypeRe
     if !tokens.iter().any(|token| token.kind == K::At) {return Ok(Vec::new());}
     // Reuse the type parser for the original creation type tokens. This wrapper
     // is only a syntax container; no declaration from it enters the catalog.
-    let source = format!("class __TypeAnnotations extends {} {{}}", tokens.iter().map(|token| token.text.as_str()).collect::<Vec<_>>().join(" "));
-    let parsed = crate::parser::Parser::parse(&source);
+    let mut source = "class __TypeAnnotations extends ".to_owned();
+    let mut identifiers = Vec::new();
+    for (index, token) in tokens.iter().enumerate() {
+        if index != 0 { source.push(' '); }
+        if token.kind == K::Ident
+            && matches!(token.text.as_str(), "_" | "var" | "yield" | "record" | "sealed" | "permits")
+        { identifiers.push(source.len()); }
+        source.push_str(&token.text);
+    }
+    source.push_str(" {}");
+    let parsed = crate::parser::Parser::parse_with_identifier_offsets(&source, &identifiers);
     if !parsed.errors.is_empty() {return Err(LowerError::UnsupportedExpression);}
     let root = JavaSyntaxNode::new_root(parsed.green_node);
     let ty = root.descendants().find(|node| node.kind() == K::ExtendsClause)

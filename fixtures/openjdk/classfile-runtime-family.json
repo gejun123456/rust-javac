@@ -101,6 +101,243 @@
         "multicatch/Pos05.java": "45746b0b177b4ae5c0412a5b245533662c6a09061f35a032186b1110ee4de51c"
       },
       "review": "Reads own nested Pos05sub test Code exception table; asserts three entries with identical handler/range."
+    },
+    "7153958/CPoolRefClassContainingInlinedCts.java#1": {
+      "source_sha256": "019d12b933478a75809e679c5dbecedcb375caf69c202042b65caa5c6af26e82",
+      "main": "CPoolRefClassContainingInlinedCts",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "7153958/pkg/ClassToBeStaticallyImportedA.java": "650c1eb7d51b5f27b582de2ab8fbc7a46c6267f88da845fc0573e0c1d18f649b",
+        "7153958/pkg/ClassToBeStaticallyImportedB.java": "8935dfb35dc692df1db0eabe60e03308897bf5af435e18196e803b258aeeacd4",
+        "7153958/CPoolRefClassContainingInlinedCts.java": "019d12b933478a75809e679c5dbecedcb375caf69c202042b65caa5c6af26e82"
+      },
+      "review": "Checks sixteen required CONSTANT_Class references for inlined constants in its own classfile; the two additional Java inputs only declare static constants.",
+      "actions": [
+        {
+          "kind": "compile",
+          "expect_failure": false,
+          "sources": [
+            "7153958/pkg/ClassToBeStaticallyImportedA.java",
+            "7153958/pkg/ClassToBeStaticallyImportedB.java",
+            "7153958/CPoolRefClassContainingInlinedCts.java"
+          ],
+          "javac_flags": [],
+          "diagnostic_reference": null
+        },
+        {
+          "kind": "run",
+          "main": "CPoolRefClassContainingInlinedCts",
+          "args": []
+        }
+      ]
+    },
+    "defaultMethods/super/TestDirectSuperInterfaceInvoke.java#1": {
+      "source_sha256": "e849590b25595ad13a0ff8d64ee64341286d74a566ec648b060df6f65ebbdbda",
+      "main": "TestDirectSuperInterfaceInvoke",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "defaultMethods/super/TestDirectSuperInterfaceInvoke.java": "e849590b25595ad13a0ff8d64ee64341286d74a566ec648b060df6f65ebbdbda"
+      },
+      "review": "Executes default/super method dispatch and reads own TestClass/TestInterface invokespecial owners; no compiler invocation.",
+      "actions": [
+        {
+          "kind": "compile",
+          "expect_failure": false,
+          "sources": [
+            "defaultMethods/super/TestDirectSuperInterfaceInvoke.java"
+          ],
+          "javac_flags": [],
+          "diagnostic_reference": null
+        },
+        {
+          "kind": "run",
+          "main": "TestDirectSuperInterfaceInvoke",
+          "args": []
+        }
+      ]
+    },
+    "linenumbers/ConditionalLineNumberTest.java#1": {
+      "source_sha256": "0c64ca786a3670481ae630c12a06c4753ac4643e1bf3842612b5f58bde67e4b7",
+      "main": "ConditionalLineNumberTest",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "linenumbers/ConditionalLineNumberTest.java": "0c64ca786a3670481ae630c12a06c4753ac4643e1bf3842612b5f58bde67e4b7"
+      },
+      "review": "Reads own conditional-expression method LineNumberTable and requires five consecutive source-line entries; no compiler invocation."
+    },
+    "constDebug/ConstDebugTest.java#1": {
+      "source_sha256": "58af7a8b50ca5aafaf27bbb629a5c7c54038e4fbd974a99cf240673fff7c7a03",
+      "main": "ConstDebugTest",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "constDebug/ConstDebugTest.java": "58af7a8b50ca5aafaf27bbb629a5c7c54038e4fbd974a99cf240673fff7c7a03"
+      },
+      "review": "Compiles with -g and reads its own methods, rejecting any unnecessary <clinit> for a constant field; no compiler invocation.",
+      "actions": [
+        {
+          "kind": "compile",
+          "expect_failure": false,
+          "sources": [
+            "constDebug/ConstDebugTest.java"
+          ],
+          "javac_flags": [
+            "-g"
+          ],
+          "diagnostic_reference": null
+        },
+        {
+          "kind": "run",
+          "main": "ConstDebugTest",
+          "args": []
+        }
+      ]
+    },
+    "jvm/ClassRefDupInConstantPoolTest.java#1": {
+      "source_sha256": "72060d8cb6e3a4eca623734eec3464fe9fb1882049323d38a8d3dcade9f51ce7",
+      "main": "ClassRefDupInConstantPoolTest",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "jvm/ClassRefDupInConstantPoolTest.java": "72060d8cb6e3a4eca623734eec3464fe9fb1882049323d38a8d3dcade9f51ce7"
+      },
+      "review": "After the original precompile clean directive, reads its own nested Duplicates class and rejects duplicate CONSTANT_Class entries sharing a name_index. No compiler service or generated source.",
+      "assertion_scope": "constant_pool_deduplication",
+      "actions": [
+        {
+          "kind": "clean",
+          "classes": [
+            "ClassRefDupInConstantPoolTest$Duplicates"
+          ]
+        },
+        {
+          "kind": "run",
+          "main": "ClassRefDupInConstantPoolTest",
+          "args": []
+        }
+      ]
+    },
+    "T7053059/DoubleCastTest.java#1": {
+      "source_sha256": "a1b23b19c73557daa6d17abb77db9f35d6b902e2e3b2489d41e833140486901c",
+      "main": "DoubleCastTest",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile",
+        "jdk.compiler/com.sun.tools.javac.util"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "T7053059/DoubleCastTest.java": "a1b23b19c73557daa6d17abb77db9f35d6b902e2e3b2489d41e833140486901c"
+      },
+      "review": "Reads its own nested C methods and rejects adjacent CHECKCAST instructions to the identical constant-pool class; original optimization assertion retained.",
+      "assertion_scope": "optimization_quality",
+      "actions": [
+        {
+          "kind": "run",
+          "main": "DoubleCastTest",
+          "args": []
+        }
+      ]
+    },
+    "T8022186/DeadCodeGeneratedForEmptyTryTest.java#1": {
+      "source_sha256": "a1bd152cffedf28fd0248a9f8e1c538d3df462ec42d127e125df290e9e272e10",
+      "main": "DeadCodeGeneratedForEmptyTryTest",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile",
+        "jdk.compiler/com.sun.tools.javac.util"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "T8022186/DeadCodeGeneratedForEmptyTryTest.java": "a1bd152cffedf28fd0248a9f8e1c538d3df462ec42d127e125df290e9e272e10"
+      },
+      "review": "Reads all eight own TestN classfiles and requires exactly one instruction reference to STR_TO_LOOK_FOR after empty/nested-empty try-catch-finally lowering.",
+      "assertion_scope": "optimization_quality"
+    },
+    "expression/_super/NonDirectSuper/NonDirectSuper.java#1": {
+      "source_sha256": "acbbe821ad67eb30118d17b20eeaf1b71cc5f4460874bd8fee6873bff644b529",
+      "main": "test.NonDirectSuper",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "expression/_super/NonDirectSuper/Base.java": "6a475961083952995e81ddecfb800204bf422ef9d7673ee2580e46edf2861377",
+        "expression/_super/NonDirectSuper/NonDirectSuper.java": "acbbe821ad67eb30118d17b20eeaf1b71cc5f4460874bd8fee6873bff644b529"
+      },
+      "review": "Executes only a reader of its own compiled test package and checks method/field reference owners for super, qualified-super, qualified-this, inherited protected and private-nest members. Base.java is an original target compiled by each compiler.",
+      "assertion_scope": "binary_member_reference_owners",
+      "actions": [
+        {
+          "kind": "compile",
+          "expect_failure": false,
+          "sources": [
+            "expression/_super/NonDirectSuper/Base.java",
+            "expression/_super/NonDirectSuper/NonDirectSuper.java"
+          ],
+          "javac_flags": [],
+          "diagnostic_reference": null
+        },
+        {
+          "kind": "run",
+          "main": "test.NonDirectSuper",
+          "args": []
+        }
+      ]
+    },
+    "patterns/NoUnnecessaryCast.java#1": {
+      "source_sha256": "20cb593f566977b3e9b20bda307dfcc53b9247c71775507ed08f42aa9997d1f5",
+      "main": "NoUnnecessaryCast",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "patterns/NoUnnecessaryCast.java": "20cb593f566977b3e9b20bda307dfcc53b9247c71775507ed08f42aa9997d1f5"
+      },
+      "review": "Reads own pattern-and-short-circuit method and compares the exact original instruction mnemonic sequence; differences are optimization-contract failures, not automatically invalid JVM bytecode.",
+      "assertion_scope": "exact_instruction_optimization_contract",
+      "actions": [
+        {
+          "kind": "compile",
+          "expect_failure": false,
+          "sources": [
+            "patterns/NoUnnecessaryCast.java"
+          ],
+          "javac_flags": [],
+          "diagnostic_reference": null
+        },
+        {
+          "kind": "run",
+          "main": "NoUnnecessaryCast",
+          "args": []
+        }
+      ]
+    },
+    "T8011181/EmptyUTF8ForInnerClassNameTest.java#1": {
+      "source_sha256": "4f2c2537235f9c42e75f4651324e6e855805635c6e2561e1e3ab8ad553573e73",
+      "main": "EmptyUTF8ForInnerClassNameTest",
+      "module_exports": [
+        "jdk.jdeps/com.sun.tools.classfile",
+        "jdk.compiler/com.sun.tools.javac.util"
+      ],
+      "unused_libraries": [],
+      "target_sources": {
+        "T8011181/EmptyUTF8ForInnerClassNameTest.java": "4f2c2537235f9c42e75f4651324e6e855805635c6e2561e1e3ab8ad553573e73"
+      },
+      "review": "Reads its own enum-switch helper and nested EnumPlusSwitch classfiles and rejects empty CONSTANT_Utf8 values. RC1 direct probe proved both compilers already emit the original expected $1 and $EnumPlusSwitch artifacts and pass the unchanged original assertion; no artificial helper is generated by the adapter.",
+      "assertion_scope": "constant_pool_and_inner_class_metadata"
     }
   }
 }

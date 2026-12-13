@@ -1,5 +1,5 @@
 use crate::bytecode::codegen::CodegenCtx;
-use crate::bytecode::expr_gen::{arrays, coerce, expr_ty, gen_expr, literals, values};
+use crate::bytecode::expr_gen::{arrays, expr_ty, gen_expr, literals, values};
 use crate::call_resolver::{FieldRef, MethodRef};
 use crate::classfile::MethodWriter;
 use crate::hir::{Body, ExprId};
@@ -76,50 +76,21 @@ pub(super) fn emit_field_access(
         return true;
     }
 
-    if values::is_current_instance(body, target)
-        && let Some(ty) = ctx.field_ty(field)
-    {
-        mw.visit_var_insn(opcodes::ALOAD, 0);
-        mw.visit_field_insn(
-            opcodes::GETFIELD,
-            ctx.class_name.as_str(),
-            field.as_str(),
-            &ty.descriptor(),
-        );
-        return true;
-    }
-
-    if matches!(expr_ty(ctx, body, target).erasure(), Ty::Class(owner) if owner == ctx.class_name)
-        && let Some(ty) = ctx.field_ty(field)
-        && !ctx.field_is_static(field)
-    {
-        gen_expr(mw, ctx, body, target);
-        mw.visit_field_insn(
-            opcodes::GETFIELD,
-            ctx.class_name.as_str(),
-            field.as_str(),
-            &ty.descriptor(),
-        );
-        return true;
-    }
-
     if let Some(reference) = ctx
         .catalog
         .resolve_field_from(&expr_ty(ctx, body, target), field.as_str(), ctx.class_name.as_str())
     {
         gen_expr(mw, ctx, body, target);
-        coerce(
-            mw,
-            &expr_ty(ctx, body, target),
-            &Ty::class(&reference.owner),
-        );
-        ctx.emit_get_field_on(
+        ctx.emit_field_receiver_coercion(mw, &reference.owner, &reference.name, &reference.descriptor,
+            &values::receiver_ty(ctx, body, target), &expr_ty(ctx, body, target));
+        ctx.emit_get_field_qualified(
             mw,
             false,
             &reference.owner,
             &reference.name,
             &reference.descriptor,
             Some(&values::receiver_ty(ctx, body, target)),
+            Some(&expr_ty(ctx, body, target)),
         );
         if let Some(raw) = crate::ty::descriptor::descriptor_to_ty(&reference.descriptor)
             && raw.erasure() != reference.ty.erasure()
@@ -183,18 +154,16 @@ fn emit_method_call_inner(mw: &mut MethodWriter, ctx: &mut CodegenCtx, body: &Bo
             &arg_types,
         ) {
             gen_expr(mw, ctx, body, target);
-            coerce(
-                mw,
-                &expr_ty(ctx, body, target),
-                &Ty::class(&method_ref.owner),
-            );
+            ctx.emit_method_receiver_coercion(mw, &method_ref.owner, &method_ref.name, &method_ref.descriptor,
+                &values::receiver_ty(ctx, body, target));
             emit_call_args(mw, ctx, body, args, &method_ref);
             if emit_qualified_super_invoke(mw, ctx, body, target, &method_ref) {
                 emit_instantiated_result(mw, &method_ref, ctx);
                 return true;
             }
             if values::is_super(body, target) {
-                let owner = expr_ty(ctx, body, target).internal_name();
+                let owner = if method_ref.owner == "java/lang/Object" { method_ref.owner.clone() }
+                    else { expr_ty(ctx, body, target).internal_name() };
                 ctx.emit_call_line(mw);
         mw.visit_method_insn(
                     opcodes::INVOKESPECIAL,
@@ -394,7 +363,8 @@ fn emit_spilled_method_call(
         if !is_static {
             if let Some(target) = target {
                 gen_expr(mw, ctx, body, target);
-                coerce(mw, &expr_ty(ctx, body, target), &Ty::class(&reference.owner));
+                ctx.emit_method_receiver_coercion(mw, &reference.owner, &reference.name, &reference.descriptor,
+                    &values::receiver_ty(ctx, body, target));
             } else {
                 values::emit_enclosing_this(mw, ctx, &Ty::class(&reference.owner));
             }
@@ -408,7 +378,8 @@ fn emit_spilled_method_call(
         if target.is_some_and(|target| emit_qualified_super_invoke(mw, ctx, body, target, &reference)) {
             // Receiver and arguments were evaluated directly above.
         } else if let Some(target) = target.filter(|target| values::is_super(body, *target)) {
-            let owner = expr_ty(ctx, body, target).internal_name();
+            let owner = if reference.owner == "java/lang/Object" { reference.owner.clone() }
+                else { expr_ty(ctx, body, target).internal_name() };
             ctx.emit_call_line(mw);
             mw.visit_method_insn(
                 opcodes::INVOKESPECIAL,
@@ -500,13 +471,9 @@ fn emit_spilled_method_call(
     }
     if let Some(receiver) = receiver {
         mw.visit_var_insn(opcodes::ALOAD, receiver);
-        coerce(
-            mw,
-            &target
-                .map(|target| expr_ty(ctx, body, target))
-                .unwrap_or_else(|| Ty::class(&reference.owner)),
-            &Ty::class(&reference.owner),
-        );
+        ctx.emit_method_receiver_coercion(mw, &reference.owner, &reference.name, &reference.descriptor,
+            &target.map(|target| values::receiver_ty(ctx, body, target))
+                .unwrap_or_else(|| Ty::class(&reference.owner)));
     }
     for (slot, ty) in values {
         mw.visit_var_insn(load_opcode(&ty), slot);
@@ -517,7 +484,8 @@ fn emit_spilled_method_call(
     if target.is_some_and(|target| emit_qualified_super_invoke(mw, ctx, body, target, &reference)) {
         // Receiver and arguments have already been restored above.
     } else if let Some(target) = target.filter(|target| values::is_super(body, *target)) {
-        let owner = expr_ty(ctx, body, target).internal_name();
+        let owner = if reference.owner == "java/lang/Object" { reference.owner.clone() }
+            else { expr_ty(ctx, body, target).internal_name() };
         ctx.emit_call_line(mw);
         mw.visit_method_insn(
             opcodes::INVOKESPECIAL,
@@ -676,12 +644,13 @@ fn emit_qualified_super_invoke(mw: &mut MethodWriter, ctx: &mut CodegenCtx, body
     target: ExprId, method: &MethodRef) -> bool {
     let crate::hir::Expr::QualifiedSuper { owner, super_ty } = &body.exprs[target] else { return false; };
     let host = owner.internal_name();
-    let parent = super_ty.internal_name();
+    let parent = if method.owner == "java/lang/Object" { method.owner.clone() }
+        else { super_ty.internal_name() };
     if host == ctx.class_name.as_str() {
         ctx.emit_call_line(mw);
         mw.visit_method_insn(opcodes::INVOKESPECIAL, &parent, &method.name, &method.descriptor, false);
     } else if let Some(bridges) = &ctx.bridges
-        && let Some((name, desc)) = bridges.borrow_mut().request_lexical_access(&host, &parent,
+        && let Some((name, desc)) = bridges.borrow_mut().request_lexical_access_on(&host, &method.owner, &parent,
             &method.name, &method.descriptor, 2, false) {
         ctx.emit_call_line(mw);
         mw.visit_method_insn(opcodes::INVOKESTATIC, &host, &name, &desc, false);

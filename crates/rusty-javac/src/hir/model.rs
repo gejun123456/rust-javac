@@ -200,6 +200,8 @@ pub struct Body {
     pub incompatible_diamond_targets: HashSet<ExprId>,
     /// Minimum non-preview source level required by constructs in this body.
     pub minimum_source_version: u32,
+    /// Source-level unqualified calls to `yield` are forbidden from Java 14.
+    pub unqualified_yield_call: bool,
     /// Expression captures retain their identity when a lowering/codegen pass clones the body.
     pub capture_scope: std::sync::Arc<()>,
     /// Source declarations visible in this body, excluding invocation inference variables.
@@ -414,6 +416,8 @@ pub struct TryStmt {
 #[derive(Debug, Clone)]
 pub struct TryResource {
     pub ty: Ty,
+    /// The type comes from the initializer (`var` or a Java 9 resource expression).
+    pub infer_type: bool,
     pub name: Ustr,
     pub initializer: Option<ExprId>,
 }

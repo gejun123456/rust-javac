@@ -11,7 +11,15 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process;
 
-const VERSION: &str = "0.1.0";
+#[cfg(all(windows, feature = "fast-allocator"))]
+#[global_allocator]
+// Avoid contending on the system heap during parallel lowering and codegen.
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[path = "rust-javac/worker.rs"]
+mod worker;
 
 fn print_help() {
     println!(
@@ -23,34 +31,48 @@ fn print_help() {
            -d <directory>              Specify where to place generated class files (default: .)\n\
            -cp, -classpath <path>      Specify where to find user class files and JARs\n\
            --class-path <path>         Same as -classpath\n\
-           -p, --module-path <path>    Additional module/JAR classpath entries\n\
-           -sourcepath <path>          Specify where to find input source files\n\
+           -sourcepath <path>          Read source metadata (list compilation inputs explicitly)\n\
            --release <8|11|17|21>      Compile for a specific Java LTS release (default: 21)\n\
-           -source <release>           Provide source compatibility with specified release\n\
-           -target <release>           Generate class files suitable for specified release\n\
+           -source <release>           Set language level; requires a matching -target\n\
+           -target <release>           Set classfile level; requires a matching -source\n\
            -parameters                 Generate metadata for reflection on method parameters\n\
-           -g[:lines,vars,source|none] Generate debugging information\n\
-           -encoding <charset>         Character encoding used by source files (UTF-8)\n\
+           -g[:lines,vars,source]      Include local variables; source/line tables always enabled\n\
+           -encoding <UTF-8>           Source files must use UTF-8\n\
            -proc:none                  Disable annotation processing (accepted)\n\
-           -implicit:<none|class>      Specify whether to generate class files for implicitly referenced files\n\
-           -Xlint[:...], -nowarn       Lint/warning flags (accepted)\n\
+           -implicit:none             Compile only the explicitly listed source files\n\
+           -Xlint[:...], -nowarn       Accepted for build tools; lint checks are not implemented\n\
            -J<flag>                    JVM flags passed by build tools (ignored; no JVM needed)\n\
            @<filename>                 Read options and source filenames from file\n\
            -version, --version         Print compiler version\n\
            -help, --help               Print this help message\n\
          \n\
+         Optional persistent worker:\n\
+           --worker                   Start a worker; print its local endpoint\n\
+           --worker-stop              Stop the worker selected by RUST_JAVAC_WORKER\n\
+         \n\
          Environment:\n\
+           RUST_JAVAC_WORKER            Route compilation to this worker endpoint (opt-in)\n\
            JAVA_HOME                   JDK installation used for standard library platform APIs\n\
                                        (auto-detected from `javac` on PATH if unset)\n"
     );
 }
 
-fn ensure_java_home() {
-    if env::var_os("JAVA_HOME").is_some_and(|v| !v.is_empty()) {
-        return;
+fn has_platform_metadata(home: &Path) -> bool {
+    home.join("jmods/java.base.jmod").is_file() || home.join("jre/lib/rt.jar").is_file()
+}
+
+fn ensure_java_home() -> Result<(), String> {
+    if let Some(home) = env::var_os("JAVA_HOME").filter(|v| !v.is_empty()) {
+        if has_platform_metadata(Path::new(&home)) {
+            return Ok(());
+        }
+        return Err(format!(
+            "JAVA_HOME '{}' does not contain JDK platform metadata (jmods/java.base.jmod or jre/lib/rt.jar)",
+            Path::new(&home).display()
+        ));
     }
     let Some(path_var) = env::var_os("PATH") else {
-        return;
+        return Err("set JAVA_HOME to a JDK installation before compiling Java sources".to_owned());
     };
     let exe_name = if cfg!(windows) { "javac.exe" } else { "javac" };
     for dir in env::split_paths(&path_var) {
@@ -58,14 +80,24 @@ fn ensure_java_home() {
         if candidate.is_file() {
             let resolved = fs::canonicalize(&candidate).unwrap_or(candidate);
             if let Some(home) = resolved.parent().and_then(Path::parent) {
+                if !has_platform_metadata(home) {
+                    continue;
+                }
                 // SAFETY: called at startup on the main thread before any worker threads exist.
                 unsafe {
                     env::set_var("JAVA_HOME", home);
                 }
-                return;
+                return Ok(());
             }
         }
     }
+    Err("could not locate JDK platform metadata; set JAVA_HOME to a JDK installation".to_owned())
+}
+
+fn unsupported_option(option: &str) -> String {
+    format!(
+        "option '{option}' is not supported by rust-javac yet (use --help for supported options)"
+    )
 }
 
 fn parse_java_version(raw: &str) -> Result<u32, String> {
@@ -78,7 +110,7 @@ fn parse_java_version(raw: &str) -> Result<u32, String> {
             "unsupported Java version '{raw}': rust-javac {VERSION} supports Java 8 / 11 / 17 / 21 LTS (Java 25 LTS is planned for the next milestone)"
         ));
     }
-    if !(5..=21).contains(&version) {
+    if !(8..=21).contains(&version) {
         return Err(format!("unsupported Java version: {raw}"));
     }
     Ok(version)
@@ -231,12 +263,23 @@ fn parse_cli(raw_args: &[String]) -> Result<CliAction, String> {
     let mut source_ver: Option<u32> = None;
     let mut target_ver: Option<u32> = None;
     let mut saw_output_dir = false;
+    let mut saw_classpath = false;
+    let mut source_paths = Vec::new();
+    let mut lint_requested = false;
+    let mut processing_disabled = false;
+    let mut generated_source_dir_requested = false;
     let mut i = 0;
 
     while i < args.len() {
         let arg = &args[i];
         match arg.as_str() {
-            "-version" | "--version" | "-fullversion" => {
+            "-version" => {
+                // Build tools probe the Java compatibility level using javac's
+                // prefix. Keep our identity visible and package version separate.
+                println!("javac 21 (rust-javac {VERSION}; Java 8/11/17/21 LTS, pure Rust)");
+                return Ok(CliAction::ExitOk);
+            }
+            "--version" | "-fullversion" => {
                 println!("rust-javac {VERSION} (Java 8/11/17/21 LTS, pure Rust)");
                 return Ok(CliAction::ExitOk);
             }
@@ -248,16 +291,24 @@ fn parse_cli(raw_args: &[String]) -> Result<CliAction, String> {
                 config.output_dir = take_value(&args, &mut i, arg)?;
                 saw_output_dir = true;
             }
-            "-cp" | "-classpath" | "--class-path" | "-p" | "--module-path" | "-sourcepath"
-            | "--source-path" => {
+            "-cp" | "-classpath" | "--class-path" => {
                 let val = take_value(&args, &mut i, arg)?;
+                config.classpath.clear();
                 push_classpath_entries(&mut config.classpath, &val);
+                saw_classpath = true;
+            }
+            "-sourcepath" | "--source-path" => {
+                let val = take_value(&args, &mut i, arg)?;
+                source_paths.clear();
+                push_classpath_entries(&mut source_paths, &val);
             }
             "--classpath-file" => {
                 let path = take_value(&args, &mut i, arg)?;
                 let content = fs::read_to_string(&path)
                     .map_err(|e| format!("failed to read classpath file '{path}': {e}"))?;
+                config.classpath.clear();
                 push_classpath_entries(&mut config.classpath, content.trim());
+                saw_classpath = true;
             }
             "--sources" => {
                 let path = take_value(&args, &mut i, arg)?;
@@ -286,18 +337,31 @@ fn parse_cli(raw_args: &[String]) -> Result<CliAction, String> {
                 config.debug_locals = true;
             }
             "-g:none" => {
-                config.debug_locals = false;
+                return Err(unsupported_option(arg));
             }
-            "-proc:none" | "-nowarn" | "-verbose" | "-deprecation" | "-Werror" | "-Xprefer:source"
-            | "-Xprefer:newer" | "--enable-preview" => {}
-            "-proc:only" => {
-                return Err(
-                    "annotation processing (-proc:only) is not supported by rust-javac yet"
-                        .to_owned(),
-                );
+            "-proc:none" => processing_disabled = true,
+            "-s" => {
+                let _directory = take_value(&args, &mut i, arg)?;
+                generated_source_dir_requested = true;
             }
-            "-encoding"
-            | "-s"
+            "-nowarn" | "-verbose" | "-implicit:none" => {}
+            "-deprecation" => lint_requested = true,
+            "-encoding" => {
+                let encoding = take_value(&args, &mut i, arg)?;
+                if !encoding.eq_ignore_ascii_case("UTF-8") && !encoding.eq_ignore_ascii_case("UTF8")
+                {
+                    return Err(format!(
+                        "unsupported source encoding '{encoding}': rust-javac reads UTF-8 source files"
+                    ));
+                }
+            }
+            "-Werror"
+            | "--enable-preview"
+            | "-implicit:class"
+            | "-Xprefer:source"
+            | "-Xprefer:newer"
+            | "-proc:only"
+            | "-proc:full"
             | "-h"
             | "-bootclasspath"
             | "-extdirs"
@@ -306,8 +370,8 @@ fn parse_cli(raw_args: &[String]) -> Result<CliAction, String> {
             | "--processor-path"
             | "--processor-module-path"
             | "-processor"
-            | "-Xmaxerrs"
-            | "-Xmaxwarns"
+            | "-p"
+            | "--module-path"
             | "--add-exports"
             | "--add-opens"
             | "--add-reads"
@@ -318,11 +382,30 @@ fn parse_cli(raw_args: &[String]) -> Result<CliAction, String> {
             | "--system"
             | "--module-source-path"
             | "--default-module-for-created-files" => {
-                let _ignored = take_value(&args, &mut i, arg)?;
+                return Err(unsupported_option(arg));
+            }
+            "-Xmaxerrs" | "-Xmaxwarns" => {
+                let value = take_value(&args, &mut i, arg)?;
+                value
+                    .parse::<u32>()
+                    .map_err(|_| format!("invalid value for {arg}: {value}"))?;
             }
             s if s.starts_with("-g:") => {
                 let kinds = &s[3..];
-                config.debug_locals = kinds.split(',').any(|k| k == "vars");
+                let kinds: Vec<_> = kinds.split(',').collect();
+                if kinds
+                    .iter()
+                    .any(|kind| !matches!(*kind, "lines" | "vars" | "source"))
+                {
+                    return Err(format!("invalid debug option: {s}"));
+                }
+                if !kinds.contains(&"lines") || !kinds.contains(&"source") {
+                    return Err(format!(
+                        "{}; SourceFile and LineNumberTable are currently always emitted",
+                        unsupported_option(s)
+                    ));
+                }
+                config.debug_locals = kinds.contains(&"vars");
             }
             s if s.starts_with("--release=") => {
                 release_ver = Some(parse_java_version(&s["--release=".len()..])?);
@@ -334,28 +417,40 @@ fn parse_cli(raw_args: &[String]) -> Result<CliAction, String> {
                 target_ver = Some(parse_java_version(&s["--target=".len()..])?);
             }
             s if s.starts_with("--class-path=") => {
+                config.classpath.clear();
                 push_classpath_entries(&mut config.classpath, &s["--class-path=".len()..]);
+                saw_classpath = true;
             }
             s if s.starts_with("--module-path=") => {
-                push_classpath_entries(&mut config.classpath, &s["--module-path=".len()..]);
+                return Err(unsupported_option(s));
             }
             s if s.starts_with("--source-path=") => {
-                push_classpath_entries(&mut config.classpath, &s["--source-path=".len()..]);
+                source_paths.clear();
+                push_classpath_entries(&mut source_paths, &s["--source-path=".len()..]);
             }
-            s if s.starts_with("-Xlint")
-                || s.starts_with("-Xdoclint")
+            // Gradle requests javac's unshared symbol table. Rust has no shared
+            // javac table, so this implementation-specific memory option is inert.
+            "-XDuseUnsharedTable=true" => {}
+            "-Xlint" => lint_requested = true,
+            s if s.starts_with("-Xlint:") => {
+                lint_requested |= &s["-Xlint:".len()..] != "none";
+            }
+            s if s.starts_with("-Xdoclint")
                 || s.starts_with("-Xpkginfo")
                 || s.starts_with("-Xplugin")
                 || s.starts_with("-implicit:")
                 || s.starts_with("-A")
-                || s.starts_with("-J")
                 || s.starts_with("-proc:")
                 || s.starts_with("--add-exports=")
                 || s.starts_with("--add-opens=")
                 || s.starts_with("--add-reads=")
                 || s.starts_with("--add-modules=")
                 || s.starts_with("--limit-modules=")
-                || s.starts_with("--patch-module=") => {}
+                || s.starts_with("--patch-module=") =>
+            {
+                return Err(unsupported_option(s));
+            }
+            s if s.starts_with("-J") && s.len() > 2 => {}
             s if s.starts_with('-') => {
                 return Err(format!("unrecognized option: {s} (use --help for usage)"));
             }
@@ -366,27 +461,82 @@ fn parse_cli(raw_args: &[String]) -> Result<CliAction, String> {
         i += 1;
     }
 
+    if generated_source_dir_requested && !processing_disabled {
+        return Err("-s is supported only with explicit -proc:none; annotation processing is not implemented".to_owned());
+    }
     if config.source_files.is_empty() {
         return Err("no source files specified (use --help for usage)".to_owned());
     }
 
+    if release_ver.is_some() && (source_ver.is_some() || target_ver.is_some()) {
+        return Err("--release cannot be combined with -source or -target".to_owned());
+    }
+    if source_ver.is_some() != target_ver.is_some() {
+        return Err("-source and -target must both be specified with matching levels; use --release for a complete release profile".to_owned());
+    }
+    if let (Some(source), Some(target)) = (source_ver, target_ver) {
+        if source != target {
+            return Err("different -source and -target levels are not supported; use matching levels or --release".to_owned());
+        }
+    }
     config.java_version = release_ver.or(target_ver).or(source_ver).unwrap_or(21);
+    // javac's -source/-target pair controls language/classfile compatibility,
+    // but does not restrict APIs to that release. Only --release does that.
+    config.use_host_platform = source_ver.is_some() || target_ver.is_some();
+    if !saw_classpath {
+        if let Some(classpath) = env::var_os("CLASSPATH") {
+            push_classpath_entries(&mut config.classpath, &classpath.to_string_lossy());
+        }
+    }
+    for path in source_paths {
+        if !config.classpath.contains(&path) {
+            config.classpath.push(path);
+        }
+    }
+    if lint_requested {
+        eprintln!(
+            "rust-javac: warning: lint diagnostics are not implemented; accepting -Xlint/-deprecation for build-tool compatibility"
+        );
+    }
     if !saw_output_dir {
         config.output_dir = ".".to_owned();
     } else {
-        fs::create_dir_all(PathBuf::from(&config.output_dir))
-            .map_err(|e| format!("failed to create output directory '{}': {e}", config.output_dir))?;
+        fs::create_dir_all(PathBuf::from(&config.output_dir)).map_err(|e| {
+            format!(
+                "failed to create output directory '{}': {e}",
+                config.output_dir
+            )
+        })?;
     }
 
     Ok(CliAction::Compile(config))
 }
 
 fn main() {
-    ensure_java_home();
     let raw_args: Vec<String> = env::args().skip(1).collect();
+    if raw_args == ["--worker"] {
+        if let Err(error) = worker::server() { eprintln!("{error}"); process::exit(2); }
+        return;
+    }
+    if raw_args == ["--worker-stop"] {
+        match worker::client(None) {
+            Ok((code, errors)) => { for error in errors { eprintln!("{error}"); } process::exit(code); }
+            Err(error) => { eprintln!("{error}"); process::exit(2); }
+        }
+    }
     match parse_cli(&raw_args) {
         Ok(CliAction::ExitOk) => {}
         Ok(CliAction::Compile(config)) => {
+            if let Err(message) = ensure_java_home() {
+                eprintln!("rust-javac: error: {message}");
+                process::exit(2);
+            }
+            if env::var_os("RUST_JAVAC_WORKER").is_some() {
+                match worker::client(Some(config)) {
+                    Ok((code, errors)) => { for error in errors { eprintln!("{error}"); } process::exit(code); }
+                    Err(error) => { eprintln!("{error}"); process::exit(2); }
+                }
+            }
             if let Err(errors) = compile(config) {
                 for err in errors {
                     eprintln!("{err}");

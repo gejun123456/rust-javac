@@ -4,6 +4,7 @@ mod platform;
 use crate::ty::Ty;
 pub use catalog::{ClassCatalog, ClassMetadataProvider, InnerClassMetadata, LoadedClassMetadata, RecordComponentMetadata};
 pub(crate) use catalog::{
+    BinaryNameIndex,
     ConstructorInference, ConstructorPolyArgument, SourceHeaderBatch, SourceMemberBatch,
     SourceTypeSigBatch,
 };

@@ -101,7 +101,7 @@ fn is_local_type_decl(p: &Parser) -> bool {
             StrictfpKw,
             SealedKw,
             NonSealedKw,
-        ]) {
+        ]) || p.is_legacy_sealed_modifier(la.position()) {
             la.advance();
         } else if la.at(At) && la.kind() != Error {
             let before = la.kind();
@@ -114,6 +114,7 @@ fn is_local_type_decl(p: &Parser) -> bool {
         }
     }
     la.at_any(&[ClassKw, InterfaceKw, EnumKw])
+        || p.is_legacy_record_declaration(la.position())
         || (la.eat(RecordKw) && Parser::is_identifier(la.kind()))
 }
 
@@ -151,11 +152,13 @@ pub(crate) fn for_stmt(p: &mut Parser) {
         for_init(p);
         p.expect(Semi);
         if !p.at(Semi) {
+            let condition = p.start();
             expr::expr(p);
+            condition.complete(p, ForCond);
         }
         p.expect(Semi);
         if !p.at(RParen) {
-            expr::expr_list(p);
+            for_expressions(p, ForUpdate);
         }
         p.expect(RParen);
         stmt(p);
@@ -200,6 +203,19 @@ pub(crate) fn for_each(p: &mut Parser) {
     m.complete(p, ForEach);
 }
 
+// Keep the expression boundaries from parsing. A comma inside type
+// arguments, an array initializer or a call does not separate loop steps.
+fn for_expressions(p: &mut Parser, kind: JavaSyntaxKind) {
+    loop {
+        let step = p.start();
+        expr::expr(p);
+        step.complete(p, kind);
+        if !p.eat(JavaSyntaxKind::Comma) {
+            break;
+        }
+    }
+}
+
 pub(crate) fn for_init(p: &mut Parser) {
     use JavaSyntaxKind::*;
     let m = p.start();
@@ -225,10 +241,7 @@ pub(crate) fn for_init(p: &mut Parser) {
         }
         vlm.complete(p, VarDeclaratorList);
     } else {
-        expr::expr(p);
-        if p.eat(Comma) {
-            expr::expr_list(p);
-        }
+        for_expressions(p, ExprStmt);
     }
     m.complete(p, ForInit);
 }

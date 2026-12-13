@@ -74,6 +74,10 @@ fn run() -> Result<(), String> {
         };
     }
     let mut config = CompilerConfig::new();
+    // Reviewed upstream classfile-reader tests need the host JDK's internal
+    // reader APIs, matching javac -source/-target with --add-exports. Ordinary
+    // --release invocations retain the release-specific platform catalogue.
+    config.use_host_platform = args.iter().any(|arg| arg == "--host-platform");
     config.debug_locals = args.iter().any(|arg| arg == "--debug-locals");
     config.emit_parameter_names = args.iter().any(|arg| matches!(arg.as_str(), "--parameters" | "-parameters"));
     config.source_files = source_files;

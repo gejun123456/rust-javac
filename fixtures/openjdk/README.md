@@ -41,8 +41,8 @@ python tools/run_openjdk_tests.py --jdk C:\path\to\jdk21 --include '4917091/*' -
 python tools/run_openjdk_tests.py --jdk C:\path\to\jdk21 --failed-from target/openjdk-tests/<上次运行>/report.json --max-tests 0 --jobs 4
 python tools/run_openjdk_tests.py --jdk C:\path\to\jdk21 --failed-from target/openjdk-tests/<上次运行>/report.json --include 'lambda/*' --max-tests 0 --jobs 4
 
-# 重跑当前跨轮追踪清单中的剩余项
-python tools/run_openjdk_tests.py --jdk C:\path\to\jdk21 --case-list results/openjdk-remaining.txt --max-tests 0 --jobs 3
+# 按自行准备的测试 ID 清单重跑，每行一个完整 ID
+python tools/run_openjdk_tests.py --jdk C:\path\to\jdk21 --case-list path/to/cases.txt --max-tests 0 --jobs 3
 ```
 
 完成复测后，使用原始报告更新追踪清单；各轮保留自己的编译器哈希，不合并成当前版本全量通过率：

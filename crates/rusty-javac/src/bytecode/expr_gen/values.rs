@@ -45,7 +45,7 @@ pub(crate) fn emit_name(mw: &mut MethodWriter, ctx: &mut CodegenCtx, name: Ustr)
             mw.visit_var_insn(opcodes::ALOAD, 0);
         }
         emit_get_field_casted(mw, ctx, is_static, &field);
-    } else if !ctx.fields.contains_key(&name)
+    } else if ctx.field_info(name).is_none()
         && let Some(capture) = ctx
             .captured_locals
             .iter()
@@ -71,8 +71,7 @@ pub(crate) fn emit_name(mw: &mut MethodWriter, ctx: &mut CodegenCtx, name: Ustr)
         if !is_static {
             emit_enclosing_field_this(mw, ctx, &field);
         }
-        emit_get_field_casted_on(mw, ctx, is_static, &field,
-            is_static.then(|| Ty::class(&field.owner)).as_ref());
+        emit_get_field_casted_on(mw, ctx, is_static, &field, None);
     } else if let Some(ty) = ctx.field_ty(name) {
         if ctx.field_is_static(name) {
             mw.visit_field_insn(

@@ -11,3 +11,4 @@ pub mod ty;
 
 pub use compiler::config::CompilerConfig;
 pub use compiler::pipeline::compile;
+pub use compiler::pipeline::CompilerSession;

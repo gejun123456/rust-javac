@@ -10,10 +10,10 @@ pub(super) struct GuardSites {
     pub writes: HashSet<ExprId>,
 }
 
-#[derive(Clone, Default)]
+#[derive(Default)]
 pub(super) struct LocalFinality {
     pub names: HashSet<Ustr>,
-    pub guards: std::sync::Arc<GuardSites>,
+    pub guards: GuardSites,
     pub expressions: HashMap<ExprId, HashSet<Ustr>>,
     pub statements: HashMap<StmtId, HashSet<Ustr>>,
 }
@@ -53,7 +53,9 @@ pub(super) struct MethodScope {
     pub is_static: bool,
     pub expr_types: Rc<RefCell<HashMap<ExprId, Ty>>>,
     pub diamond_targets: Rc<RefCell<HashMap<ExprId, Vec<Ty>>>>,
-    pub non_effectively_final: LocalFinality,
+    // Flow facts are computed once for the whole body, including closures.
+    // Nested validation scopes only read them; keep branch clones inexpensive.
+    pub non_effectively_final: Rc<LocalFinality>,
     pub allowed_throws: Vec<Ty>,
     pub inferred_throws: Rc<RefCell<HashMap<crate::ty::TypeVariableId, Ty>>>,
     pub defer_method_throws: bool,

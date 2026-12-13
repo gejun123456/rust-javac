@@ -15,6 +15,7 @@ type CompileResult<T> = Result<T, Vec<String>>;
 
 pub struct Compiler {
     config: CompilerConfig,
+    cache: Option<std::sync::Arc<super::classpath::cache::ArchiveCache>>,
 }
 
 struct ClassArtifact {
@@ -50,10 +51,14 @@ fn requires_java15_literal(parse: &Parse) -> bool {
 
 impl Compiler {
     pub fn new(config: CompilerConfig) -> Self {
-        Self { config }
+        Self { config, cache: None }
     }
 
-    pub fn compile(self) -> CompileResult<()> {
+    pub(crate) fn with_cache(config: CompilerConfig, cache: std::sync::Arc<super::classpath::cache::ArchiveCache>) -> Self {
+        Self { config, cache: Some(cache) }
+    }
+
+    pub fn compile(mut self) -> CompileResult<()> {
         let profile = std::env::var_os("RUSTY_JAVAC_PROFILE").is_some();
         let profile_start = std::time::Instant::now();
         let mut profile_stage = profile_start;
@@ -61,8 +66,8 @@ impl Compiler {
         if trace {
             eprintln!("TRACE building class catalog");
         }
-        let module_error = (self.config.java_version >= 9
-            && !crate::compiler::classpath::has_explicit_module_source(&self.config.source_files))
+        let mut descriptor = super::module_descriptor::ModuleSource::take(&mut self.config)?;
+        let module_error = (self.config.java_version >= 9 && descriptor.is_none())
             .then(|| crate::compiler::classpath::output_module_error(&self.config.output_dir)).flatten();
         if let Some(module_error) = module_error {
             let module_error = crate::compiler::classpath::output_module_draw_error(&self.config.output_dir)
@@ -81,28 +86,18 @@ impl Compiler {
             result.extend(unmodeled);
             return Err(result);
         }
-        if self.config.java_version == 21 && self.config.source_files.len() == 1 {
+        if descriptor.is_none() && self.config.java_version == 21 && self.config.source_files.len() == 1 {
             if let Ok(source) = std::fs::read_to_string(&self.config.source_files[0]) {
                 let sources = vec![(self.config.source_files[0].clone(), source)];
-                let report = crate::diagnostics::javac::DrawDiagnosticReport::bad_member_sources(
-                    &sources, &self.config.classpath, &self.config.output_dir).or_else(||
-                    crate::diagnostics::javac::DrawDiagnosticReport::missing_interface_sources(
-                        &sources, &self.config.classpath, &self.config.output_dir)).or_else(||
-                    crate::diagnostics::javac::DrawDiagnosticReport::array_limit_sources(
-                        &sources, &self.config.classpath, &self.config.output_dir)).or_else(||
-                    crate::diagnostics::javac::DrawDiagnosticReport::ambiguous_return_sources(
-                        &sources, &self.config.classpath, &self.config.output_dir)).or_else(||
-                    crate::diagnostics::javac::DrawDiagnosticReport::reference_overload_sources(
-                        &sources, &self.config.classpath, &self.config.output_dir)).or_else(||
-                    crate::diagnostics::javac::DrawDiagnosticReport::known_conversion_sources(
-                        &sources, &self.config.classpath, &self.config.output_dir)).or_else(||
-                    crate::diagnostics::javac::DrawDiagnosticReport::fixed_call_sources(
-                        &sources, &self.config.classpath, &self.config.output_dir));
+                let report = crate::diagnostics::javac::DrawDiagnosticReport::semantic_sources(
+                    &sources, &self.config.classpath, &self.config.output_dir);
                 if let Some(report) = report { return Err(vec![report.output.trim_end_matches('\n').to_owned()]); }
             }
         }
-        let (mut catalog, parsed_sources) =
-            build_class_catalog(&self.config.classpath, &self.config.source_files, self.config.java_version)?;
+        let (mut catalog, parsed_sources) = build_class_catalog(
+            &self.config.classpath, &self.config.source_files, self.config.java_version,
+            self.config.use_host_platform, self.cache.as_deref(), descriptor.as_mut(),
+        )?;
         catalog.retain_binary_parameter_metadata(self.config.emit_parameter_names);
         let diagnostic_sources = parsed_sources.iter().filter_map(|source| source.as_ref().ok())
             .map(|source| (source.label.as_str(), source.source.as_str(), &source.parse)).collect::<Vec<_>>();
@@ -129,8 +124,10 @@ impl Compiler {
                 }
             }
         }
-        for package in &self.config.source_packages {
-            catalog.insert_package(package);
+        if descriptor.is_none() {
+            for package in &self.config.source_packages {
+                catalog.insert_package(package);
+            }
         }
         if profile {
             eprintln!(
@@ -266,6 +263,14 @@ impl Compiler {
             }
         }
 
+        // Resolve services only after all source types, including nested providers,
+        // have been entered. Delay writing the descriptor until codegen succeeds.
+        let module_bytes = if errors.is_empty() {
+            descriptor.map(|module| module.compile(&catalog, &binary_names, self.config.java_version)).transpose()?
+        } else {
+            None
+        };
+
         for (_, _, plan) in &mut plans {
             crate::hir::lowering::finalize_enclosing_captures(&mut plan.unit, &catalog);
         }
@@ -371,6 +376,11 @@ impl Compiler {
 
         errors.extend(catalog.class_loading_errors());
         if errors.is_empty() {
+            if let Some(bytes) = module_bytes {
+                write_class_file(&self.config.output_dir, &ClassArtifact {
+                    internal_name: "module-info".to_owned(), bytes,
+                })?;
+            }
             Ok(())
         } else {
             Err(errors)

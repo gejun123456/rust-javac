@@ -42,11 +42,20 @@ Or in `Cargo.toml`:
 rusty-javac = "VERSION"
 ```
 
+For repeated compilations, keep a `rusty_javac::CompilerSession` and call
+`session.compile(config)` with a new `CompilerConfig` for each request. The
+session reuses immutable archive indices and binary metadata while rereading
+source files, directory dependencies and archive contents. Each request still
+compiles its complete source list. Keep `JAVA_HOME` fixed and serialize changes
+to the process environment or working directory. See the repository's
+[persistent compiler instructions](../../benchmarks/worker/README.md) for the
+optional CLI worker and cache limits.
+
 ## Build
 
 Requirements:
 
-- Rust 1.85+
+- Rust 1.88+
 - cargo
 
 ```bash

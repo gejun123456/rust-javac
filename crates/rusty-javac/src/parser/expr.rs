@@ -534,13 +534,6 @@ pub(crate) fn argument_list(p: &mut Parser) {
     }
 }
 
-pub(crate) fn expr_list(p: &mut Parser) {
-    expr(p);
-    while p.eat(JavaSyntaxKind::Comma) {
-        expr(p);
-    }
-}
-
 fn is_lambda_paren(p: &mut Parser) -> bool {
     use JavaSyntaxKind::*;
     let mut depth = 1;
@@ -629,14 +622,23 @@ fn lambda_param(p: &mut Parser) {
         top_level::modifier_list(p);
         ty::type_(p);
         p.eat(Ellipsis);
-        p.expect(Ident);
+        lambda_param_name(p);
         while p.eat(LBrack) {
             p.expect(RBrack);
         }
     } else {
-        p.expect(Ident);
+        lambda_param_name(p);
     }
     m.complete(p, LambdaParam);
+}
+
+fn lambda_param_name(p: &mut Parser) {
+    // Java 8 permits `_` elsewhere, but not as a lambda parameter. Restrict
+    // this extra diagnostic to the remapped legacy token; modern errors stay unchanged.
+    if p.kind() == JavaSyntaxKind::Ident && p.tokens[p.pos].text == "_" {
+        p.err("underscore cannot be used as a lambda parameter");
+    }
+    p.expect(JavaSyntaxKind::Ident);
 }
 
 fn lambda_body(p: &mut Parser) {

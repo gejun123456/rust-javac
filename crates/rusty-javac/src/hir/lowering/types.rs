@@ -5,6 +5,7 @@ use crate::hir::lowering::{LowerError, LowerResult};
 use crate::hir::{Import, Package};
 use crate::ty::Ty;
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 use ustr::Ustr;
 
 #[derive(Debug, Clone, Default)]
@@ -13,23 +14,24 @@ pub(super) struct TypeResolver {
     pub(super) lexical_constants: HashMap<Ustr, crate::hir::constant::ConstantValue>,
     pub(super) lexical_fields: Vec<crate::hir::CapturedField>,
     pub(super) lexical_static_owner: Option<Ustr>,
-    exact_imports: HashMap<String, String>,
+    // Imports are fixed after for_class; method and nested-class resolvers share them.
+    exact_imports: Arc<HashMap<String, String>>,
     local_types: HashMap<String, String>,
     local_type_scopes: Vec<HashMap<String, String>>,
-    wildcard_imports: Vec<String>,
+    wildcard_imports: Arc<Vec<String>>,
     current_class: Option<String>,
     class_header: bool,
     class_base: bool,
     super_class: Option<String>,
     pub(super) catalog: ClassCatalog,
     pub(super) package: Option<Package>,
-    pub(super) imports: Vec<Import>,
+    pub(super) imports: Arc<[Import]>,
     type_vars: HashMap<Ustr, Vec<Ty>>,
     type_variable_ids: HashMap<Ustr, crate::ty::TypeVariableId>,
     type_variable_bounds: HashMap<crate::ty::TypeVariableId, Vec<Ty>>,
     type_variable_scopes: HashMap<Ustr, TypeVariableScope>,
     method_scope: bool,
-    static_imports: Vec<(String, Option<String>)>,
+    static_imports: Arc<Vec<(String, Option<String>)>>,
 }
 
 #[derive(Debug, Clone)]
@@ -119,31 +121,30 @@ impl TypeResolver {
             lexical_constants: HashMap::new(),
             lexical_fields: Vec::new(),
             lexical_static_owner: None,
-            exact_imports: HashMap::new(),
+            exact_imports: Arc::default(),
             local_types: HashMap::new(),
             local_type_scopes: Vec::new(),
-            wildcard_imports: Vec::new(),
+            wildcard_imports: Arc::default(),
             current_class: Some(current_class.to_string()),
             class_header: false,
             class_base: false,
             super_class: Some("java/lang/Object".to_string()),
             catalog: catalog.for_calling_class(current_class),
             package: package.cloned(),
-            imports: imports.to_vec(),
+            imports: imports.into(),
             type_vars: HashMap::new(),
             type_variable_ids: HashMap::new(),
             type_variable_bounds: HashMap::new(),
             type_variable_scopes: HashMap::new(),
             method_scope: false,
-            static_imports: Vec::new(),
+            static_imports: Arc::default(),
         };
 
         for import in imports {
             resolver.add_import(import)?;
         }
         if let Some(package) = package {
-            resolver
-                .wildcard_imports
+            Arc::make_mut(&mut resolver.wildcard_imports)
                 .push(package.name.as_str().replace('.', "/"));
         }
 
@@ -245,18 +246,22 @@ impl TypeResolver {
 
     pub(super) fn with_type_parameters(&self, params: &[crate::ty::TypeParam]) -> Self {
         let mut resolver = self.clone();
+        resolver.add_type_parameters(params);
+        resolver
+    }
+
+    fn add_type_parameters(&mut self, params: &[crate::ty::TypeParam]) {
         for param in params {
-            resolver.type_vars.insert(param.name, param.bounds.clone());
-            if let Some(previous) = resolver.type_variable_ids.insert(param.name, param.id)
+            self.type_vars.insert(param.name, param.bounds.clone());
+            if let Some(previous) = self.type_variable_ids.insert(param.name, param.id)
                 && previous != param.id && previous.is_unscoped() {
-                resolver.type_variable_bounds.remove(&previous);
+                self.type_variable_bounds.remove(&previous);
             }
-            resolver.type_variable_bounds.insert(param.id, param.bounds.clone());
-            resolver.type_variable_scopes.insert(param.name, TypeVariableScope {
+            self.type_variable_bounds.insert(param.id, param.bounds.clone());
+            self.type_variable_scopes.insert(param.name, TypeVariableScope {
                 owner: self.current_class.clone(), method: self.method_scope,
             });
         }
-        resolver
     }
 
     pub(super) fn declared_type_var_names(&self) -> Vec<Ustr> {
@@ -266,7 +271,8 @@ impl TypeResolver {
     pub(super) fn with_method_type_parameters(&self, params: &[crate::ty::TypeParam]) -> Self {
         let mut resolver = self.clone();
         resolver.method_scope = true;
-        resolver.with_type_parameters(params)
+        resolver.add_type_parameters(params);
+        resolver
     }
 
     pub fn resolve_instance_method(
@@ -556,7 +562,7 @@ impl TypeResolver {
                 {
                     self.add_exact_import(member, internal, import)?;
                 }
-                self.static_imports.push((owner, member));
+                Arc::make_mut(&mut self.static_imports).push((owner, member));
             } else {
                 return Err(LowerError::UnknownImport {
                     name: path.to_owned(),
@@ -589,7 +595,7 @@ impl TypeResolver {
             })?
         };
         if import.is_wildcard {
-            self.wildcard_imports.push(internal);
+            Arc::make_mut(&mut self.wildcard_imports).push(internal);
         } else if let Some(simple) = path.rsplit('.').next() {
             self.add_exact_import(simple, internal, import)?;
         }
@@ -613,7 +619,7 @@ impl TypeResolver {
                 range: import.source_range,
             });
         }
-        self.exact_imports.insert(simple.to_owned(), internal);
+        Arc::make_mut(&mut self.exact_imports).insert(simple.to_owned(), internal);
         Ok(())
     }
 
@@ -679,7 +685,7 @@ impl TypeResolver {
     ) -> LowerResult<Option<crate::call_resolver::FieldRef>> {
         for single in [true, false] {
             let mut chosen: Option<crate::call_resolver::FieldRef> = None;
-            for (owner, member) in &self.static_imports {
+            for (owner, member) in self.static_imports.iter() {
                 if member.is_some() != single || member.as_deref().is_some_and(|m| m != name) {
                     continue;
                 }
@@ -736,7 +742,7 @@ impl TypeResolver {
 
     pub(super) fn imported_field_site(&self, name: &str, field: &crate::call_resolver::FieldRef) -> Option<&str> {
         for single in [true, false] {
-            for (owner, member) in &self.static_imports {
+            for (owner, member) in self.static_imports.iter() {
                 if member.is_some() != single || member.as_deref().is_some_and(|member| member != name) { continue; }
                 if self.catalog.resolve_static_field_from(owner, name, self.current_class_name().unwrap_or(""))
                     .is_some_and(|candidate| candidate.owner == field.owner && candidate.name == field.name) {
@@ -759,7 +765,7 @@ impl TypeResolver {
         if let Some(internal) = self.catalog.resolve_java_lang(name) {
             candidates.insert(internal.to_owned());
         }
-        for owner in &self.wildcard_imports {
+        for owner in self.wildcard_imports.iter() {
             let candidate = if self.catalog.contains_internal_class(owner) {
                 self.catalog.member_type(owner, name)
             } else {
@@ -771,7 +777,7 @@ impl TypeResolver {
                 candidates.insert(candidate);
             }
         }
-        for (owner, member) in &self.static_imports {
+        for (owner, member) in self.static_imports.iter() {
             if member.is_none() && let Some(candidate) = self.catalog.member_type(owner, name) {
                 let flags = self.member_type_flags(&Ty::class(&candidate));
                 if flags & crate::classfile::ACC_STATIC != 0 && self.import_accessible(&candidate, flags) {

@@ -47,6 +47,8 @@ enum AccessorKey {
     LexicalAccess {
         host: String,
         owner: String,
+        symbolic_owner: String,
+        receiver_owner: String,
         name: String,
         descriptor: String,
         kind: u8,
@@ -296,16 +298,21 @@ impl NestBridgeTable {
         Some(synthetic_descriptor)
     }
 
-    pub(crate) fn request_lexical_access(&mut self, host: &str, owner: &str, name: &str,
+    pub(crate) fn request_lexical_access_on(&mut self, host: &str, owner: &str, symbolic_owner: &str, name: &str,
         descriptor: &str, kind: u8, is_static: bool) -> Option<(String, String)> {
+        self.request_lexical_access_on_receiver(host, owner, symbolic_owner, name, descriptor, kind, is_static, host)
+    }
+
+    pub(crate) fn request_lexical_access_on_receiver(&mut self, host: &str, owner: &str, symbolic_owner: &str, name: &str,
+        descriptor: &str, kind: u8, is_static: bool, receiver_owner: &str) -> Option<(String, String)> {
         if !self.nest_classes.contains(&Ustr::from(host)) { return None; }
         let key = AccessorKey::LexicalAccess { host: host.into(), owner: owner.into(), name: name.into(),
-            descriptor: descriptor.into(), kind, is_static };
+            symbolic_owner: symbolic_owner.into(), receiver_owner: receiver_owner.into(), descriptor: descriptor.into(), kind, is_static };
         if let Some(&index) = self.requests.get(&key) {
             let request = &self.ordered_requests[index];
             return Some((request.synthetic_name.clone(), request.synthetic_descriptor.clone()));
         }
-        let receiver = if is_static { String::new() } else { format!("L{host};") };
+        let receiver = if is_static { String::new() } else { format!("L{receiver_owner};") };
         let synthetic_descriptor = match kind {
             0 => format!("({receiver}){descriptor}"),
             1 => format!("({receiver}{descriptor})V"),
@@ -467,7 +474,7 @@ impl NestBridgeTable {
                     mw.visit_maxs(0, 0);
                     mw.visit_end(writer);
                 }
-                AccessorKey::LexicalAccess { host, owner, name, descriptor, kind, is_static } => {
+                AccessorKey::LexicalAccess { host, owner: _, symbolic_owner, receiver_owner: _, name, descriptor, kind, is_static } => {
                     let Some(writer) = writers.get_mut(host) else { continue; };
                     let mut mw = writer.visit_method(ACC_STATIC | ACC_SYNTHETIC,
                         &req.synthetic_name, &req.synthetic_descriptor);
@@ -480,7 +487,7 @@ impl NestBridgeTable {
                         for param in &sig.params { mw.visit_var_insn(load_opcode(param), slot); slot += slot_size(param); }
                         let opcode = if *is_static { opcodes::INVOKESTATIC }
                             else if *kind == 2 { opcodes::INVOKESPECIAL } else { opcodes::INVOKEVIRTUAL };
-                        mw.visit_method_insn(opcode, owner, name, descriptor, false);
+                        mw.visit_method_insn(opcode, symbolic_owner, name, descriptor, false);
                         mw.visit_insn(return_opcode(&sig.return_type));
                     } else {
                         let Some(ty) = crate::ty::descriptor::descriptor_to_ty(descriptor) else { continue; };
@@ -489,7 +496,7 @@ impl NestBridgeTable {
                             (0, true) => opcodes::GETSTATIC, (0, false) => opcodes::GETFIELD,
                             (_, true) => opcodes::PUTSTATIC, (_, false) => opcodes::PUTFIELD,
                         };
-                        mw.visit_field_insn(opcode, owner, name, descriptor);
+                        mw.visit_field_insn(opcode, symbolic_owner, name, descriptor);
                         mw.visit_insn(if *kind == 0 { return_opcode(&ty) } else { opcodes::RETURN });
                     }
                     mw.visit_maxs(0, 0);

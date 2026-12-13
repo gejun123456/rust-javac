@@ -94,6 +94,33 @@ fn compute_method_frames(
         });
     }
 
+    // With no branches, handlers or early terminators, every instruction has
+    // exactly one incoming frame. Execute the same transfers without storing
+    // and cloning a frame at every bytecode offset. Non-terminating methods
+    // retain the general path's missing-instruction diagnostic.
+    if code.exception_table.is_empty()
+        && matches!(insns.last().unwrap().opcode, opcodes::IRETURN..=opcodes::RETURN | opcodes::ATHROW)
+        && insns[..insns.len() - 1].iter().all(|insn| !matches!(insn.opcode,
+            opcodes::IFEQ..=opcodes::JSR | opcodes::RET | opcodes::WIDE
+            | opcodes::IFNULL | opcodes::IFNONNULL | opcodes::GOTO_W | opcodes::JSR_W
+            | opcodes::TABLESWITCH | opcodes::LOOKUPSWITCH
+            | opcodes::IRETURN..=opcodes::RETURN | opcodes::ATHROW))
+    {
+        let mut frame = initial;
+        let mut max_stack = stack_slots(&frame.stack);
+        let mut max_locals = frame.locals.len();
+        for insn in &insns {
+            frame = execute_instruction_owned(insn, frame, class_name, raw_cp)?;
+            max_stack = max_stack.max(stack_slots(&frame.stack));
+            max_locals = max_locals.max(frame.locals.len());
+        }
+        return Ok(ComputedCodeFrames {
+            max_stack: max_stack as u16,
+            max_locals: max_locals as u16,
+            stack_map: Vec::new(),
+        });
+    }
+
     let mut insn_index = HashMap::with_capacity(insns.len());
     for (index, insn) in insns.iter().enumerate() {
         insn_index.insert(insn.offset, index);
@@ -474,6 +501,11 @@ fn store_local(locals: &mut Vec<FrameType>, index: u16, value: FrameType) {
     if locals.len() <= idx {
         locals.resize(idx + 1, FrameType::Top);
     }
+    // Reusing the second slot of a long or double invalidates the whole
+    // previous value, including on edges to exception handlers (JVMS 2.6.1).
+    if idx > 0 && is_category2(&locals[idx - 1]) {
+        locals[idx - 1] = FrameType::Top;
+    }
     locals[idx] = value.clone();
     if is_category2(&value) {
         if locals.len() <= idx + 1 {
@@ -489,8 +521,16 @@ fn execute_instruction(
     class_name: &str,
     cp: &[CpInfo],
 ) -> Result<FrameState, String> {
-    let mut locals = frame.locals.clone();
-    let mut stack = frame.stack.clone();
+    execute_instruction_owned(insn, frame.clone(), class_name, cp)
+}
+
+fn execute_instruction_owned(
+    insn: &ParsedInstruction,
+    frame: FrameState,
+    class_name: &str,
+    cp: &[CpInfo],
+) -> Result<FrameState, String> {
+    let FrameState { mut locals, mut stack } = frame;
 
     let pop = |stack: &mut Vec<FrameType>| {
         stack
@@ -1420,4 +1460,36 @@ fn read_i4(code: &[u8], pos: &mut usize) -> Result<i32, String> {
         .ok_or_else(|| "unexpected eof".to_string())?;
     *pos += 4;
     Ok(i32::from_be_bytes([slice[0], slice[1], slice[2], slice[3]]))
+}
+
+#[cfg(test)]
+mod frame_join_regression {
+    use super::*;
+
+    #[test]
+    fn null_reference_joins_and_missing_locals_reach_a_fixed_point() {
+        let catalog = ClassCatalog::default();
+        let reference = FrameType::Object("java/lang/String".to_owned());
+        let left = FrameState { locals: vec![reference.clone(), FrameType::Long, FrameType::Top], stack: vec![FrameType::Null] };
+        let right = FrameState { locals: vec![FrameType::Null, FrameType::Long, FrameType::Top, FrameType::Integer], stack: vec![reference.clone()] };
+        let original_left = left.clone();
+        let original_right = right.clone();
+        let joined = merge_frame(&left, Some(&right), &catalog).unwrap();
+        assert_eq!(joined, FrameState { locals: vec![reference.clone(), FrameType::Long, FrameType::Top, FrameType::Top], stack: vec![reference] });
+        assert!(merge_frame(&right, Some(&joined), &catalog).is_none());
+        assert!(merge_frame(&joined, Some(&joined), &catalog).is_none());
+        assert_eq!(left, original_left);
+        assert_eq!(right, original_right);
+    }
+
+    #[test]
+    fn different_uninitialized_allocation_sites_remain_distinct_at_joins() {
+        let catalog = ClassCatalog::default();
+        let left = FrameState { locals: vec![FrameType::UninitializedThis], stack: vec![FrameType::Uninitialized(11)] };
+        let right = FrameState { locals: vec![FrameType::Object("p/Constructed".to_owned())], stack: vec![FrameType::Uninitialized(22)] };
+        assert_eq!(merge_frame(&left, Some(&right), &catalog), Some(FrameState {
+            locals: vec![FrameType::Object("java/lang/Object".to_owned())], stack: vec![FrameType::Top],
+        }));
+        assert!(merge_frame(&left, Some(&left), &catalog).is_none());
+    }
 }

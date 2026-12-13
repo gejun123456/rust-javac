@@ -40,10 +40,9 @@ impl TypeEnvironment for CodegenCtx<'_> {
                 if owner != self.class_name.as_str() {
                     return None;
                 }
-                self.fields
-                    .get(&ustr::Ustr::from(name))
-                    .filter(|field| field.access_flags & crate::classfile::ACC_STATIC != 0)
-                    .map(|field| field.ty.clone())
+                self.field_info(ustr::Ustr::from(name))
+                    .filter(|(_, flags)| flags & crate::classfile::ACC_STATIC != 0)
+                    .map(|(ty, _)| ty.clone())
             })
     }
 

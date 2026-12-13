@@ -1,4 +1,4 @@
-use crate::bytecode::codegen::CodegenCtx;
+use crate::bytecode::codegen::{ClassMemberTables, CodegenCtx};
 use crate::bytecode::error::BytecodeError;
 use crate::bytecode::lambda::{self, LambdaTable};
 use crate::bytecode::nest_bridges::{NestBridgeTable, build_synthetic_tag_writer};
@@ -167,10 +167,14 @@ pub fn gen_classes_with_source_file_options(
 
 // Even declarations eliminated with constant branches must be type checked.
 fn validate_nested_types(type_decl: &TypeDecl, catalog: &ClassCatalog, java_version: u32) -> Result<(), BytecodeError> {
+    validate_declaration_source_version(type_decl, catalog, java_version)?;
     let bodies = type_decl.fields.iter().map(|field| &field.body)
         .chain(type_decl.methods.iter().map(|method| &method.body))
         .chain(type_decl.initializers.iter().map(|initializer| &initializer.body));
     for body in bodies {
+        if java_version >= 14 && body.unqualified_yield_call {
+            return Err(BytecodeError::new("unqualified calls to yield are not allowed in Java 14 or later").with_code("B0106"));
+        }
         let switches = body.exprs.iter().filter_map(|(_, expr)| match expr { Expr::Switch { cases, .. } => Some(cases), _ => None })
             .chain(body.stmts.iter().filter_map(|(_, stmt)| match stmt { Stmt::Switch { cases, .. } => Some(cases), _ => None }));
         let enhanced = switches.into_iter().any(|cases| cases.iter().any(|case| matches!(case, SwitchCase::Case { is_pattern: true, .. })
@@ -181,6 +185,85 @@ fn validate_nested_types(type_decl: &TypeDecl, catalog: &ClassCatalog, java_vers
     crate::bytecode::validation::validate_type_decl(type_decl, catalog)?;
     for inner in &type_decl.inner_types { validate_nested_types(inner, catalog, java_version)?; }
     Ok(())
+}
+
+fn validate_declaration_source_version(
+    type_decl: &TypeDecl,
+    catalog: &ClassCatalog,
+    java_version: u32,
+) -> Result<(), BytecodeError> {
+    use crate::classfile::{ACC_FINAL, ACC_PRIVATE, ACC_STATIC};
+    if java_version < 16
+        && matches!(type_decl.kind, TypeDeclKind::Enum | TypeDeclKind::Interface)
+        && type_decl.anonymous.as_ref().is_some_and(|info| !info.is_member && info.local_name.is_some())
+    {
+        return Err(BytecodeError::new("local enum and interface declarations require Java 16 or later").with_code("B0106"));
+    }
+    if java_version < 16 && type_decl.kind == TypeDeclKind::Record {
+        return Err(BytecodeError::new("record declarations require Java 16 or later").with_code("B0106"));
+    }
+    if java_version < 17 && (type_decl.non_sealed
+        || (type_decl.permitted_subclasses.is_some() && type_decl.kind != TypeDeclKind::Enum))
+    {
+        return Err(BytecodeError::new("sealed classes require Java 17 or later").with_code("B0106"));
+    }
+    if java_version < 9 && type_decl.anonymous.as_ref().is_some_and(|info| info.uses_diamond) {
+        return Err(BytecodeError::new("diamond with anonymous classes requires Java 9 or later").with_code("B0106"));
+    }
+    if java_version < 9 && type_decl.kind == TypeDeclKind::Interface
+        && type_decl.methods.iter().any(|method| method.access_flags & ACC_PRIVATE != 0)
+    {
+        return Err(BytecodeError::new("private interface methods require Java 9 or later").with_code("B0106"));
+    }
+    // A local class remains an inner class even when declared in a static
+    // context and therefore lacking an enclosing-instance constructor slot.
+    let is_inner = type_decl.kind == TypeDeclKind::Class
+        && type_decl.access_flags & ACC_STATIC == 0
+        && (type_decl.anonymous.is_some()
+            || catalog.inner_class(type_decl.name.as_str()).is_some_and(|info|
+                info.outer_name.is_some() && info.access_flags & ACC_STATIC == 0));
+    if java_version < 16 && is_inner {
+        let nonconstant_static_field = type_decl.fields.iter().any(|field| {
+            field.access_flags & ACC_STATIC != 0
+                && !(field.access_flags & ACC_FINAL != 0
+                    && (field.ty.is_primitive() || field.ty == Ty::string())
+                    && catalog.constant_value(type_decl.name.as_str(), field.name.as_str()).is_some())
+        });
+        let static_member_type = type_decl.inner_types.iter().any(|inner|
+            inner.anonymous.as_ref().is_none_or(|info| info.is_member)
+                && (inner.access_flags & ACC_STATIC != 0
+                    || matches!(inner.kind, TypeDeclKind::Enum | TypeDeclKind::Record
+                        | TypeDeclKind::Interface | TypeDeclKind::Annotation)));
+        if nonconstant_static_field || static_member_type
+            || type_decl.initializers.iter().any(|initializer| initializer.is_static)
+            || type_decl.methods.iter().any(|method| method.access_flags & ACC_STATIC != 0)
+        {
+            return Err(BytecodeError::new("static declarations in inner classes require Java 16 or later").with_code("B0106"));
+        }
+    }
+    Ok(())
+}
+
+fn retain_constant_qualifier_classes(
+    writer: &mut ClassFileWriter,
+    type_decl: &TypeDecl,
+    catalog: &ClassCatalog,
+) {
+    // Inspect the attributed expressions before code generation folds whole
+    // initializers or branches. ConstantValue fields may emit no code at all.
+    let bodies = type_decl.fields.iter().map(|field| &field.body)
+        .chain(type_decl.methods.iter().map(|method| &method.body))
+        .chain(type_decl.initializers.iter().map(|initializer| &initializer.body));
+    for body in bodies {
+        for (_, expression) in body.exprs.iter() {
+            if let Expr::FieldAccess { target, field } = expression
+                && let Expr::ClassName(owner) = &body.exprs[*target]
+                && catalog.constant_value(owner.as_str(), field.as_str()).is_some()
+            {
+                writer.retain_class_reference(owner.as_str());
+            }
+        }
+    }
 }
 
 fn build_nest_writers(
@@ -202,6 +285,7 @@ fn build_nest_writers(
         return Err(BytecodeError::new("sealed classes require Java 17 or later").with_code("B0106"));
     }
     let mut writer = ClassFileWriter::with_catalog(catalog.clone());
+    retain_constant_qualifier_classes(&mut writer, type_decl, catalog);
     writer.set_local_variable_debug(debug_locals);
     writer.set_method_parameter_names(emit_parameter_names);
     if major_version >= 61 && let Some(permitted) = &type_decl.permitted_subclasses {
@@ -265,6 +349,7 @@ fn gen_type_decl(
     major_version: u16,
     bridges: Option<&Rc<RefCell<NestBridgeTable>>>,
 ) {
+    let members = ClassMemberTables::new(type_decl);
     writer.visit_inner_class(type_decl.name.as_str());
     for inner in &type_decl.inner_types {
         writer.visit_inner_class(inner.name.as_str());
@@ -356,6 +441,7 @@ fn gen_type_decl(
                 },
                 &mut counter,
                 bridges,
+                &members,
             ));
     }
     for init in &type_decl.initializers {
@@ -374,6 +460,7 @@ fn gen_type_decl(
                 },
                 &mut counter,
                 bridges,
+                &members,
             ));
     }
     if !catalog.is_interface(type_decl.name.as_str()) { gen_static_initializer(
@@ -383,6 +470,7 @@ fn gen_type_decl(
         bridges,
         uses_assertions,
         &initializer_lambdas,
+        &members,
     ); }
     if matches!(type_decl.kind, TypeDeclKind::Enum) {
         gen_enum_values_helper(writer, type_decl);
@@ -395,6 +483,7 @@ fn gen_type_decl(
             catalog,
             bridges,
             &initializer_lambdas,
+            &members,
         );
     }
 
@@ -414,6 +503,7 @@ fn gen_type_decl(
             method.name.as_str(),
             &mut counter,
             bridges,
+            &members,
         );
         serialization_lambdas.extend(lambdas.values().filter(|info| info.serializable).cloned());
         gen_method(
@@ -425,10 +515,12 @@ fn gen_type_decl(
             &lambdas,
             bridges,
             &initializer_lambdas,
+            &members,
         );
     }
     if catalog.is_interface(type_decl.name.as_str()) { gen_static_initializer(
         writer, type_decl, catalog, bridges, uses_assertions, &initializer_lambdas,
+        &members,
     ); }
     if !serialization_lambdas.is_empty()
         && type_decl
@@ -901,6 +993,7 @@ fn gen_method(
     lambdas: &LambdaTable,
     bridges: Option<&Rc<RefCell<NestBridgeTable>>>,
     initializer_lambdas: &InitializerLambdas,
+    members: &ClassMemberTables<'_>,
 ) {
     let descriptor = method.signature.descriptor();
     let member = Some((false, method.name.to_string(), descriptor.clone()));
@@ -1080,10 +1173,8 @@ fn gen_method(
             mw.visit_label(start);
             mw.visit_line_number(line, start);
         }
-        let mut ctx = CodegenCtx::new(writer, type_decl.name, catalog);
+        let mut ctx = CodegenCtx::with_class_members(writer, type_decl.name, catalog, members);
         ctx.set_super_name(ustr::Ustr::from(super_name));
-        ctx.set_fields(&type_decl.fields);
-        ctx.set_methods(&type_decl.methods);
         ctx.set_anonymous_info(type_decl.anonymous.as_ref());
         ctx.lambdas = lambdas.clone();
         ctx.bridges = bridges.cloned();
@@ -1191,6 +1282,7 @@ fn gen_static_initializer(
     bridges: Option<&Rc<RefCell<NestBridgeTable>>>,
     uses_assertions: bool,
     initializer_lambdas: &InitializerLambdas,
+    members: &ClassMemberTables<'_>,
 ) {
     if !has_static_field_initializers(type_decl, catalog)
         && !matches!(type_decl.kind, TypeDeclKind::Enum)
@@ -1202,9 +1294,7 @@ fn gen_static_initializer(
 
     let mut mw = writer.visit_method(crate::classfile::ACC_STATIC, CLINIT_METHOD, "()V");
     mw.visit_code();
-    let mut ctx = CodegenCtx::new(writer, type_decl.name, catalog);
-    ctx.set_fields(&type_decl.fields);
-    ctx.set_methods(&type_decl.methods);
+    let mut ctx = CodegenCtx::with_class_members(writer, type_decl.name, catalog, members);
     ctx.set_anonymous_info(type_decl.anonymous.as_ref());
     ctx.bridges = bridges.cloned();
     if uses_assertions {
@@ -1503,6 +1593,7 @@ fn gen_default_constructor(
     catalog: &ClassCatalog,
     bridges: Option<&Rc<RefCell<NestBridgeTable>>>,
     initializer_lambdas: &InitializerLambdas,
+    members: &ClassMemberTables<'_>,
 ) {
     // The default constructor has the same access level as its class (JLS 8.8.9).
     let access = crate::classfile::AccessLevel::from_flags(type_decl.access_flags).flags();
@@ -1514,11 +1605,9 @@ fn gen_default_constructor(
         mw.visit_line_number(line, start);
     }
     mw.visit_local_variable("this", &type_decl.declared_ty().descriptor(), 0);
-    let mut ctx = CodegenCtx::new(writer, type_decl.name, catalog);
+    let mut ctx = CodegenCtx::with_class_members(writer, type_decl.name, catalog, members);
     ctx.next_local = 1;
     ctx.set_super_name(ustr::Ustr::from(super_name));
-    ctx.set_fields(&type_decl.fields);
-    ctx.set_methods(&type_decl.methods);
     ctx.set_anonymous_info(type_decl.anonymous.as_ref());
     ctx.bridges = bridges.cloned();
     mw.visit_var_insn(opcodes::ALOAD, 0);

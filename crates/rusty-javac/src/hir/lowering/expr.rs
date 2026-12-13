@@ -105,6 +105,11 @@ impl BodyBuilder {
     }
 
     pub(super) fn take_anonymous_types(&mut self) -> Vec<Arc<TypeDecl>> {
+        if !self.anonymous_types.is_empty() && !self.lambda_expression_owners.is_empty() {
+            let owners = std::mem::take(&mut self.lambda_expression_owners);
+            anonymous::finish_lambda_classes(self, &owners);
+            self.lambda_expression_owners = owners;
+        }
         std::mem::take(&mut self.anonymous_types)
     }
 
@@ -1086,6 +1091,19 @@ impl BodyBuilder {
             let original = self.expr_ty(expr_id);
             fn capture_context(builder: &BodyBuilder, target: &Ty, original: &Ty, relaxed: &mut bool) -> Ty {
                 match (target, original) {
+                    // In map(...).map(...).collect(toList()), the receiver's
+                    // element type can still be the first map's variable.
+                    // Defer that lower bound while an invariant result such
+                    // as List<String> fixes the factory variable. The outer
+                    // invocation checks the resolved receiver afterwards.
+                    (Ty::WildcardSuper(lower), Ty::TypeVar(..))
+                        if matches!(lower.as_ref(), Ty::TypeVar(..))
+                            && builder.contains_open_call_variable(lower)
+                            && builder.contains_open_call_variable(original) =>
+                    {
+                        *relaxed = true;
+                        Ty::Wildcard(None)
+                    }
                     (Ty::TypeVar(..), original)
                         if (original.is_capture() || matches!(original, Ty::Wildcard(None)))
                             && builder.contains_open_call_variable(target) =>
@@ -1102,15 +1120,48 @@ impl BodyBuilder {
                 }
             }
             let mut relaxed = false;
-            let ty = capture_context(self, &ty, &original, &mut relaxed);
+            let mut ty = capture_context(self, &ty, &original, &mut relaxed);
             if !self.contains_open_call_variable(&original)
                 && (relaxed || self.contains_open_call_variable(&ty))
             {
                 return;
             }
+            // A proper lower bound on a factory variable can also determine a
+            // pending upper constraint. For Function<T,T> and a List<E> input,
+            // project List<E> to Iterable<? extends R> before checking T.
+            if let (Ty::Applied(owner, params), Ty::Applied(other, constraints)) = (&reference.return_ty, &ty)
+                && owner == other && self.contains_open_call_variable(&ty)
+            {
+                let mut inputs = HashMap::new();
+                for (param, constraint) in params.iter().zip(constraints) {
+                    if let (Ty::TypeVar(..), Ty::WildcardSuper(lower)) = (param, constraint)
+                        && self.contains_open_call_variable(param)
+                        && !self.contains_open_call_variable(lower)
+                    {
+                        self.type_resolver.catalog.bind_type_args(param, lower, &mut inputs);
+                    }
+                }
+                if !inputs.is_empty() {
+                    let mut outputs = HashMap::new();
+                    for (param, constraint) in params.iter().zip(constraints) {
+                        if let (Ty::TypeVar(id, _), Ty::Wildcard(Some(upper))) = (param, constraint)
+                            && let Some(input) = inputs.get(id)
+                            && self.contains_open_call_variable(upper)
+                        {
+                            self.type_resolver.catalog.bind_type_args(upper, input, &mut outputs);
+                        }
+                    }
+                    outputs.retain(|id, value| self.contains_open_call_variable(&Ty::TypeVar(*id, vec![]))
+                        && !self.contains_open_call_variable(value));
+                    ty = crate::ty::generic::substitute(&ty, &outputs);
+                }
+            }
             if let Some(result) = self.type_resolver.catalog.method_return_for_target_with_scope(
                 &reference, &receiver, &[], &ty, Some(&original), &self.body.declared_type_variables)
-                && (!relaxed || !self.contains_open_call_variable(&result))
+                // An open variable from another call can still change in the
+                // next round, e.g. mapToObj(f).collect(toList()). Retain the
+                // factory's own variables until its result has a proper type.
+                && !self.contains_open_call_variable(&result)
             {
                 self.body.expr_types.insert(expr_id, result);
             }
@@ -1400,6 +1451,45 @@ impl BodyBuilder {
         }
     }
 
+    // A null argument supplies no lower bound for its method variable. When a
+    // zero-argument anonymous diamond shares that variable, retain the other
+    // known type arguments and use its single proper upper bound. Leave any
+    // variables still dependent on a result or another argument unresolved.
+    fn complete_anonymous_diamond_target(
+        &self,
+        target: &mut Ty,
+        method: &crate::call_resolver::MethodRef,
+        formals: &[Ty],
+        actuals: &[Ty],
+        index: usize,
+    ) {
+        if !self.contains_open_call_variable(target)
+            || self.contains_open_call_variable(&method.return_ty)
+            || formals.iter().zip(actuals).enumerate().any(|(i, (formal, actual))| {
+                i != index && *actual != Ty::Null && self.contains_open_call_variable(formal)
+            })
+        {
+            return;
+        }
+        let variables = self.type_resolver.catalog.method_type_param_names(method);
+        let mut defaults = HashMap::new();
+        for (formal, actual) in formals.iter().zip(actuals) {
+            let (Ty::TypeVar(id, bounds), Ty::Null) = (formal, actual) else { continue; };
+            if !variables.contains(id) || self.type_resolver.is_declared_type_variable(*id) {
+                continue;
+            }
+            let bound = match bounds.as_slice() {
+                [] => Ty::object(),
+                [bound] if !self.contains_open_call_variable(bound) => bound.clone(),
+                _ => continue,
+            };
+            defaults.insert(*id, bound);
+        }
+        if !defaults.is_empty() {
+            *target = crate::ty::generic::substitute(target, &defaults);
+        }
+    }
+
     fn apply_anonymous_diamond_target(&mut self, expr_id: ExprId, target: &Ty) -> bool {
         let Expr::NewObject { class, anonymous: Some(info), .. } = &self.body.exprs[expr_id] else { return false; };
         if !info.uses_diamond || info.is_local { return false; }
@@ -1472,6 +1562,7 @@ impl BodyBuilder {
         for param in params {
             self.define_local(param.name, param.ty.unwrap_or_else(Ty::object));
         }
+        self.refresh_lambda_resources(id);
         let nested_targets = {
             let _query = infer::InvocationArgumentQuery::enter();
             let mut nested_targets = Vec::new();
@@ -1549,8 +1640,31 @@ impl BodyBuilder {
         }
         let mut result = None;
         let mut consistent = true;
+        let multiple_results = returns.len() > 1;
         for expr in returns {
             let inner = self.unwrap_parens(expr);
+            // An open SAM result cannot supply the arguments for new Box<>(...).
+            // Infer them from the constructor while lambda parameters are in scope
+            // so the next invocation in the chain sees the parameterized result.
+            if let Expr::NewObject { class, args, anonymous: None } = &self.body.exprs[inner]
+                && !args.is_empty() && matches!(class.member_type(), Ty::Class(_))
+                && self.diamond_creations.contains(&inner)
+                && self.contains_open_call_variable(&sam.return_ty)
+                && sam.params.iter().all(|p| !self.contains_open_call_variable(p))
+            {
+                self.refine_diamond_site(inner);
+            }
+            // Field typing falls back to int during lowering. An unresolved
+            // receiver must not turn that placeholder into a result constraint
+            // before an earlier operation has supplied the lambda input.
+            if let Expr::FieldAccess { target, field } = &self.body.exprs[inner]
+                && let receiver = self.expr_ty(*target)
+                && self.contains_open_call_variable(&receiver)
+                && self.type_resolver.catalog.resolve_field(&receiver, field.as_str()).is_none()
+            {
+                consistent = false;
+                break;
+            }
             if let Expr::MethodCall {
                 target,
                 method,
@@ -1623,6 +1737,27 @@ impl BodyBuilder {
                 consistent = false;
                 break;
             }
+            // A generic factory left open by its arguments receives its target
+            // from the other returns. Validation checks every return against
+            // the resulting SAM, including the deferred invocation's bounds.
+            if multiple_results && self.contains_open_call_variable(&sam.return_ty)
+                && self.contains_open_call_variable(&ty)
+                && matches!(&self.body.exprs[inner], Expr::MethodCall { .. })
+                && !self.body.explicit_type_arguments.contains_key(&inner)
+            {
+                continue;
+            }
+            // A constructor reference can still be waiting for the element
+            // type in a bound like C extends Collection<T>. A raw placeholder
+            // would erase the surrounding factory's entire return type.
+            if matches!(&reference, Some(LambdaReference::Constructor(Ty::Class(_))))
+                && matches!(&ty, Ty::Class(_))
+                && let Ty::TypeVar(_, bounds) = &sam.return_ty
+                && bounds.iter().any(|bound| self.contains_open_call_variable(bound))
+                && self.contains_raw_generic_type(&ty)
+            {
+                continue;
+            }
             if result.as_ref().is_some_and(|old| *old != ty) {
                 consistent = false;
                 break;
@@ -1644,6 +1779,62 @@ impl BodyBuilder {
         self.refining_lambdas.remove(&id);
     }
 
+    fn refresh_lambda_resources(&mut self, lambda: ExprId) {
+        // Resource lowering precedes contextual lambda parameter inference.
+        // Refresh inferred resources only in their owning lambda's scope.
+        let updates = self.body.stmts.iter().flat_map(|(statement, stmt)| {
+            let Stmt::Try(try_stmt) = stmt else { return Vec::new(); };
+            try_stmt.resources.iter().enumerate().filter_map(|(index, resource)| {
+                let initializer = resource.initializer?;
+                if !resource.infer_type
+                    || self.lambda_expression_owners.get(&initializer) != Some(&lambda)
+                { return None; }
+                // Locals declared inside the lambda are not in this parameter
+                // scope. Do not replace an already known resource type with an
+                // unresolved identifier/member fallback from such a scope.
+                let resolved = match &self.body.exprs[self.unwrap_parens(initializer)] {
+                    Expr::Ident(name) => self.local_ty(*name).is_some()
+                        || TypeEnvironment::field_ty(self, *name).is_some(),
+                    Expr::FieldAccess { target, field } => {
+                        if let Expr::ClassName(owner) = self.body.exprs[*target] {
+                            self.type_resolver.catalog.resolve_static_field(owner.as_str(), field.as_str()).is_some()
+                        } else {
+                            self.type_resolver.catalog.resolve_field(&self.expr_ty(*target), field.as_str()).is_some()
+                        }
+                    }
+                    Expr::MethodCall { target, method, args } => {
+                        let arguments = args.iter().map(|arg| self.invocation_arg_ty(*arg)).collect::<Vec<_>>();
+                        self.resolve_call_ref(*target, *method, &arguments).is_some()
+                    }
+                    _ => true,
+                };
+                if !resolved { return None; }
+                let ty = self.expr_ty(initializer);
+                (ty != resource.ty && !self.contains_open_call_variable(&ty))
+                    .then_some((statement, index, ty))
+            }).collect::<Vec<_>>()
+        }).collect::<Vec<_>>();
+        for (statement, index, ty) in updates {
+            if let Stmt::Try(try_stmt) = &mut self.body.stmts[statement] {
+                try_stmt.resources[index].ty = ty;
+            }
+        }
+    }
+
+    // In repeated generic calls such as flatMap(...).flatMap(...), an early
+    // round can give an input the concrete result type of the *second* call.
+    // The enclosing parameter remains authoritative for a nested capture.
+    fn enclosing_lambda_input(&self, mut id: ExprId, name: Ustr) -> Option<&Ty> {
+        while let Some(&owner) = self.lambda_expression_owners.get(&id) {
+            let Expr::Lambda { params, .. } = &self.body.exprs[owner] else { break };
+            if let Some(param) = params.iter().find(|param| param.name == name) {
+                return param.ty.as_ref().filter(|ty| !self.contains_open_call_variable(ty));
+            }
+            id = owner;
+        }
+        None
+    }
+
     fn refresh_lambda_captures(&mut self, expr_id: ExprId) {
         let Expr::Lambda {
             captured_locals,
@@ -1656,8 +1847,17 @@ impl BodyBuilder {
         let mut updates = captured_locals
             .iter()
             .filter_map(|capture| {
-                self.local_ty(capture.source_name.unwrap_or(capture.name))
+                let name = capture.source_name.unwrap_or(capture.name);
+                if let Some(input) = self.enclosing_lambda_input(expr_id, name) {
+                    return (*input != capture.ty).then(|| (capture.name, input.clone()));
+                }
+                self.local_ty(name)
                     .filter(|ty| *ty != Ty::object())
+                    // A nested lambda may capture an enclosing lambda parameter
+                    // before generic invocation inference has fixed its type.
+                    .filter(|ty| capture.ty == Ty::object()
+                        || (self.contains_open_call_variable(&capture.ty)
+                            && !self.contains_open_call_variable(ty)))
                     .map(|ty| (capture.name, ty))
             })
             .collect::<HashMap<_, _>>();
@@ -1667,8 +1867,17 @@ impl BodyBuilder {
             ..
         }) = reference
         {
-            let ty = self.expr_ty(*receiver);
-            if ty != Ty::object() && !ty.is_primitive() && ty != Ty::Void {
+            let input = match self.body.exprs[self.unwrap_parens(*receiver)] {
+                Expr::Ident(name) => self.enclosing_lambda_input(expr_id, name),
+                _ => None,
+            };
+            let ty = input.cloned().unwrap_or_else(|| self.expr_ty(*receiver));
+            if ty != capture.ty && !ty.is_primitive() && ty != Ty::Void
+                && (input.is_some() || ty != Ty::object())
+                && (input.is_some() || capture.ty == Ty::object()
+                    || (self.contains_open_call_variable(&capture.ty)
+                        && !self.contains_open_call_variable(&ty)))
+            {
                 updates.insert(capture.name, ty);
             }
         }
@@ -1681,9 +1890,7 @@ impl BodyBuilder {
             return;
         };
         for capture in captured_locals {
-            if capture.ty == Ty::object()
-                && let Some(ty) = updates.get(&capture.name)
-            {
+            if let Some(ty) = updates.get(&capture.name) {
                 capture.ty = ty.clone();
             }
         }
@@ -1691,7 +1898,6 @@ impl BodyBuilder {
             capture: Some(capture),
             ..
         }) = reference
-            && capture.ty == Ty::object()
             && let Some(ty) = updates.get(&capture.name)
         {
             capture.ty = ty.clone();
@@ -1704,6 +1910,45 @@ impl BodyBuilder {
         arity: usize,
     ) -> Option<(Vec<Ty>, Ty)> {
         infer::reference_signature(self, &self.body, reference, Some(arity))
+    }
+
+    fn constructor_reference_result_evidence(&self, expression: ExprId) -> Option<Ty> {
+        // Before target typing, every constructor reference has an empty
+        // placeholder parameter list, even A::new for A(String). Only an
+        // adapted reference can supply evidence for a zero-argument factory.
+        let Expr::Lambda { reference: Some(LambdaReference::Constructor(_)), params,
+            target_ty: Some(_), body: LambdaBody::Expr(creation), .. } = &self.body.exprs[self.unwrap_parens(expression)]
+        else { return None; };
+        if !params.is_empty() { return None; }
+        let Expr::NewObject { class, .. } = &self.body.exprs[*creation] else { return None; };
+        if self.contains_open_call_variable(class) || self.contains_raw_generic_type(class) { return None; }
+        // The constructor produces its concrete class even when a previous
+        // round targeted Supplier<Interface>. That interface is an upper bound
+        // on the invocation result, not the constructor's result equality.
+        Some(Ty::Functional(Box::new(crate::ty::types::FunctionalShape {
+            arity: 0, void_compatible: true, value_compatible: true, structural: true,
+            primitive_result: Some(false), param_types: None,
+            result_types: Some(vec![class.clone()].into_boxed_slice()), result_constant_ints: None,
+        })))
+    }
+
+    fn constructor_context_argument(&self, expression: ExprId) -> Option<Ty> {
+        if let Some(result) = self.constructor_reference_result_evidence(expression) { return Some(result); }
+        let Expr::Lambda { params, body, reference, .. } = &self.body.exprs[self.unwrap_parens(expression)]
+        else { return None; };
+        Some(if let Some(reference) = reference {
+            Ty::MethodReference(self.reference_exact(reference), self.reference_returns_void(reference),
+                self.reference_arity(reference), self.reference_returns_primitive(reference),
+                infer::compute_reference_candidates(self, &self.body, reference))
+        } else {
+            let mut shape = infer::lambda_shape(self, &self.body, params.len(),
+                params.iter().all(|parameter| parameter.explicit_ty), body);
+            if !params.is_empty() && params.iter().all(|parameter| parameter.explicit_ty) {
+                shape.param_types = params.iter().map(|parameter| parameter.ty.clone())
+                    .collect::<Option<Vec<_>>>().map(Vec::into_boxed_slice);
+            }
+            Ty::Functional(Box::new(shape))
+        })
     }
 
     fn adapt_method_reference(&mut self, expr_id: ExprId, sam_params: &[Ty], sam_result: Option<&Ty>) {
@@ -2114,9 +2359,11 @@ impl BodyBuilder {
                 // Provisional raw/open targets of sibling inexact references are
                 // not settled evidence for this invocation's variables, while
                 // settled witnesses with proper inputs and results remain visible.
+                let constructor_result = args.iter().any(|arg| self.constructor_reference_result_evidence(*arg).is_some());
                 let arg_types = args
                     .iter()
                     .map(|arg| {
+                        if constructor_result && let Some(evidence) = self.constructor_context_argument(*arg) { return evidence; }
                         let expression = self.unwrap_parens(*arg);
                         if let Expr::Lambda { reference: Some(reference), params, target_ty: Some(ty), .. } = &self.body.exprs[expression]
                             && self.reference_signature(reference, params.len()).is_none()
@@ -2183,7 +2430,8 @@ impl BodyBuilder {
                                 .unwrap_or_else(|| reference.clone())
                         };
                         let contextual = self.with_contextual_parameter_bounds(contextual, *target);
-                        let mut ty = contextual.argument_types(&self.type_resolver.catalog, &arg_types)[index].clone();
+                        let formals = contextual.argument_types(&self.type_resolver.catalog, &arg_types);
+                        let mut ty = formals[index].clone();
                         if let Some(frozen) = self.body.expr_types.get(&expr_id)
                             && self.contains_open_call_variable(&ty)
                             && !self.contains_open_call_variable(frozen)
@@ -2201,6 +2449,11 @@ impl BodyBuilder {
                             if !frozen_bindings.is_empty() {
                                 ty = crate::ty::generic::substitute(&ty, &frozen_bindings);
                             }
+                        }
+                        if let Expr::NewObject { anonymous: Some(info), args, .. } = &self.body.exprs[self.unwrap_parens(*arg)]
+                            && info.uses_diamond && !info.is_local && args.is_empty()
+                        {
+                            self.complete_anonymous_diamond_target(&mut ty, &contextual, &formals, &arg_types, index);
                         }
                         self.push_lambda_target(*arg, &ty, targets);
                     }
@@ -2350,9 +2603,11 @@ impl BodyBuilder {
                 if args.is_empty() && !self.body.explicit_type_arguments.contains_key(&unwrapped) {
                     targets.push((unwrapped, target_ty.clone()));
                 }
+                let constructor_result = args.iter().any(|arg| self.constructor_reference_result_evidence(*arg).is_some());
                 let arg_types = args
                     .iter()
                     .map(|arg| {
+                        if constructor_result && let Some(evidence) = self.constructor_context_argument(*arg) { return evidence; }
                         let expression = self.unwrap_parens(*arg);
                         if let Expr::Lambda {
                             reference: Some(reference),
@@ -2403,7 +2658,10 @@ impl BodyBuilder {
                         reset_previous = Some(reference.clone());
                         reference = self.type_resolver.catalog.instantiate(raw, Some(&receiver), &[]);
                     }
-                    let fixed_inputs = if let Ty::DeferredInvocation(call) = self.invocation_arg_ty(unwrapped)
+                    // Recomputed constructor result evidence supersedes the
+                    // provisional functional targets stored by an earlier round.
+                    let fixed_inputs = if !constructor_result
+                        && let Ty::DeferredInvocation(call) = self.invocation_arg_ty(unwrapped)
                         && call.pertinent_result.is_some()
                     { Some(call.pertinent_parameters) } else { None };
                     let mut bindings = HashMap::new();
@@ -2451,6 +2709,9 @@ impl BodyBuilder {
                         crate::ty::generic::bind(&reference.return_ty,
                             bounded_result.as_ref().or(primitive_result.as_ref()).or(projected_target.as_ref()).unwrap_or(target_ty), &mut bindings);
                         bindings.retain(|id, val| {
+                            // The assignment target may widen the receiver's
+                            // capture, but cannot replace it inside a callback.
+                            if id.is_capture() { return false; }
                             if !self.contains_open_call_variable(val) {
                                 return true;
                             }
@@ -3421,10 +3682,18 @@ impl TypeEnvironment for BodyBuilder {
     }
 
     fn field_ty(&self, name: Ustr) -> Option<Ty> {
+        // Direct source declarations retain enclosing type arguments such as
+        // Outer<T>.Registry. Inherited fields still hide lexical outer fields.
         self.outer_fields
             .iter()
             .find(|field| field.name == name)
             .map(|field| field.ty.clone())
+            .or_else(|| {
+                self.type_resolver
+                    .catalog
+                    .resolve_field(&self.type_resolver.current_class_ty(), name.as_str())
+                    .map(|field| field.ty)
+            })
             .or_else(|| {
                 self.type_resolver
                     .current_class_name()
@@ -3449,12 +3718,6 @@ impl TypeEnvironment for BodyBuilder {
                         .resolve_lexical_static_field(owner.as_str(), name.as_str())
                         .map(|field| field.ty)
                 })
-            })
-            .or_else(|| {
-                self.type_resolver
-                    .catalog
-                    .resolve_field(&self.type_resolver.current_class_ty(), name.as_str())
-                    .map(|field| field.ty)
             })
             .or_else(|| self.type_resolver.lexical_locals.get(&name).cloned())
     }
@@ -3553,12 +3816,16 @@ impl ExprLowerer<'_, '_> {
         let (yes, no) = crate::hir::pattern::condition(&self.body.body, condition);
         self.body.enter_scope();
         self.body.define_pattern_bindings(yes);
+        let then_line = self.peek().map(|token| token.line);
         let then_expr = self.parse_expr()?;
+        if let Some(line) = then_line { self.body.body.expr_lines.entry(then_expr).or_insert(line); }
         self.body.exit_scope();
         self.expect(JavaSyntaxKind::Colon)?;
         self.body.enter_scope();
         self.body.define_pattern_bindings(no);
+        let else_line = self.peek().map(|token| token.line);
         let else_expr = self.parse_ternary()?;
+        if let Some(line) = else_line { self.body.body.expr_lines.entry(else_expr).or_insert(line); }
         self.body.exit_scope();
         let expr = self.body.alloc_expr(Expr::Ternary {
             condition,
@@ -4545,6 +4812,7 @@ impl ExprLowerer<'_, '_> {
                 self.skip_annotations();
             }
             if self.eat(JavaSyntaxKind::VarKw) {
+                self.body.body.minimum_source_version = self.body.body.minimum_source_version.max(11);
                 let name = Ustr::from(&self.expect_ident()?);
                 params.push(lambda_param(name));
             } else if self.peek_kind() == Some(JavaSyntaxKind::Ident)
@@ -4781,6 +5049,11 @@ impl ExprLowerer<'_, '_> {
     fn finish_direct_call(&mut self, expr: ExprId, args: Vec<ExprId>) -> LowerResult<ExprId> {
         match self.body.body.exprs[expr].clone() {
             Expr::Ident(method) => {
+                // Preserve the source form before static-import resolution can
+                // replace the implicit receiver with a class qualifier.
+                if method.as_str() == "yield" {
+                    self.body.body.unqualified_yield_call = true;
+                }
                 let arg_types = args
                     .iter()
                     .map(|arg| self.body.expr_ty(*arg))
@@ -5000,6 +5273,18 @@ impl ExprLowerer<'_, '_> {
                 break;
             }
             match self.tokens[i].kind {
+                kind if angle_depth > 0 && is_primitive_type_token(kind) => {
+                    // A primitive is a reference type argument only as an
+                    // array, possibly with annotations on the dimension.
+                    let dim = self.skip_annotations_from(i + 1);
+                    if prev_was_ident || dim + 1 >= close
+                        || self.tokens[dim].kind != JavaSyntaxKind::LBrack
+                        || self.tokens[dim + 1].kind != JavaSyntaxKind::RBrack
+                    {
+                        return false;
+                    }
+                    prev_was_ident = false;
+                }
                 JavaSyntaxKind::Ident => {
                     if prev_was_ident {
                         return false;

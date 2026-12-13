@@ -516,6 +516,7 @@ pub(super) fn report(
     sources: &[(String, String)],
     classpath: &[String],
     output_dir: &str,
+    parse_cache: &super::SourceParse,
 ) -> Option<DrawDiagnosticReport> {
     let output = Path::new(output_dir);
     if sources.len() != 1
@@ -529,7 +530,7 @@ pub(super) fn report(
     if path.extension()?.to_str()? != "java" || source.contains("\\u") {
         return None;
     }
-    let parse = Parser::parse(source);
+    let parse = parse_cache.get_or_init(|| Parser::parse(source));
     if !parse.errors.is_empty()
         || !parse.literal_errors.is_empty()
         || !parse.integer_overflows.is_empty()

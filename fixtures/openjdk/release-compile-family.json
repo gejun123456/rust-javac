@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "upstream_commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
+  "family": "reviewed_release_compile",
+  "review": "Original standalone compile directives only. Each compiler compiles every original target with the directive's release using JDK 21 platform symbols; no compiler API harness, generated-source substitution, or modified diagnostic golden. Successful actions are JVM-verified before a later failing action can leave previous output behind.",
+  "cases": {
+    "options/release/ReleaseOption.java#1": {
+      "source_sha256": "c1e7aad6be6719b22f5fda05160da9e3252304b838d018e2eea1e8048012540f",
+      "target_sources": {
+        "options/release/ReleaseOption.java": "c1e7aad6be6719b22f5fda05160da9e3252304b838d018e2eea1e8048012540f"
+      },
+      "diagnostic_references": {
+        "ReleaseOption.out": "c535e58a64a8673b322fa608171902c9cb65b76dfb7fdc7378f33a89c19b36f2"
+      },
+      "required_positive_classes": ["ReleaseOption.class"],
+      "actions": [
+        {
+          "kind": "compile",
+          "expect_failure": false,
+          "sources": ["options/release/ReleaseOption.java"],
+          "javac_flags": [],
+          "diagnostic_reference": null
+        },
+        {
+          "kind": "compile",
+          "expect_failure": true,
+          "sources": ["options/release/ReleaseOption.java"],
+          "javac_flags": ["-XDrawDiagnostics"],
+          "diagnostic_reference": "ReleaseOption.out",
+          "release": 11
+        }
+      ]
+    }
+  }
+}

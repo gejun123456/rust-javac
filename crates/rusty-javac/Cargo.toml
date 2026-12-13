@@ -2,7 +2,7 @@
 name = "rusty-javac"
 version = "0.2.3"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 license = "MIT"
 authors = ["Eatgrapes"]
 repository = "https://github.com/Eatgrapes/Rusty-JavaC"

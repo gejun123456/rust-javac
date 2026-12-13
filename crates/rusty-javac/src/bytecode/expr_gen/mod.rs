@@ -546,14 +546,28 @@ fn emit_ternary_as(
         constant_expr(ctx, body, condition)
     {
         let selected = if value { then_expr } else { else_expr };
+        emit_expr_line(mw, ctx, body, selected);
         gen_expr_as(mw, ctx, body, selected, result_ty);
         return;
     }
 
     branch::emit_jump_if_false(mw, ctx, body, condition, else_label);
+    emit_expr_line(mw, ctx, body, then_expr);
     gen_expr_as(mw, ctx, body, then_expr, result_ty);
     mw.visit_jump_insn(opcodes::GOTO, end_label);
     mw.visit_label(else_label);
+    emit_expr_line(mw, ctx, body, else_expr);
     gen_expr_as(mw, ctx, body, else_expr, result_ty);
     mw.visit_label(end_label);
+}
+
+fn emit_expr_line(mw: &mut MethodWriter, ctx: &CodegenCtx, body: &Body, expr: ExprId) {
+    // Match the historical JDK 8 debug profile, just as bound-reference null
+    // checks do. Modern javac added individual conditional-arm positions.
+    if ctx.writer.major_version() <= 52 { return; }
+    if let Some(line) = body.expr_lines.get(&expr).copied() {
+        let label = Label::new();
+        mw.visit_label(label);
+        mw.visit_line_number(line, label);
+    }
 }

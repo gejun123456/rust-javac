@@ -39,6 +39,45 @@ CLASSFILE_POLICY_BYTES = (ROOT / "fixtures/openjdk/classfile-runtime-family.json
 CLASSFILE_POLICY = json.loads(CLASSFILE_POLICY_BYTES)
 if CLASSFILE_POLICY["upstream_commit"] != LOCK["commit"]:
     raise ValueError("Classfile reader source roles belong to a different upstream revision")
+RELEASE_COMPILE_POLICY_BYTES = (ROOT / "fixtures/openjdk/release-compile-family.json").read_bytes()
+RELEASE_COMPILE_POLICY = json.loads(RELEASE_COMPILE_POLICY_BYTES)
+if RELEASE_COMPILE_POLICY["upstream_commit"] != LOCK["commit"]:
+    raise ValueError("Release compile source roles belong to a different upstream revision")
+
+
+def release_compile_policy(case):
+    policy = RELEASE_COMPILE_POLICY["cases"].get(case["id"])
+    if not policy or policy["source_sha256"] != case.get("source_sha256"):
+        return None
+    source = Path(case["source"])
+    if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != policy["source_sha256"]:
+        return None
+    original_tags = list(tags_in_comments(source.read_text(encoding="utf-8")))
+    ordinal = int(case["id"].rsplit("#", 1)[1]) - 1
+    if ordinal >= len(original_tags) or case.get("tags") != original_tags[ordinal]:
+        return None
+    for name, sha in policy["diagnostic_references"].items():
+        path = source.parent / name
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != sha:
+            return None
+    return policy
+
+
+def release_compile_source_roles(case, suite, sources):
+    policy = release_compile_policy(case)
+    if not policy:
+        return None
+    expected = {(suite / name).resolve(): sha for name, sha in policy["target_sources"].items()}
+    actual = {Path(path).resolve() for path in sources}
+    if actual != set(expected) or any(hashlib.sha256(path.read_bytes()).hexdigest() != expected[path] for path in actual):
+        return None
+    actions = [dict(action, sources=[str((suite / name).resolve()) for name in action["sources"]])
+               for action in policy["actions"]]
+    if case.get("actions") != actions:
+        return None
+    return {"schema": 1, "family": "reviewed_release_compile", "sources": [
+        {"source": str(path), "source_sha256": expected[path], "role": "target_java_source"}
+        for path in sorted(actual)]}
 
 
 def classfile_runtime_policy(case):
@@ -63,7 +102,17 @@ def classfile_source_roles(case, suite, sources):
     actual = {Path(path).resolve() for path in sources}
     if actual != set(expected) or any(hashlib.sha256(path.read_bytes()).hexdigest() != expected[path] for path in actual):
         return None
-    if case.get("actions") != [{"kind": "run", "main": policy["main"], "args": []}]:
+    main_action = {"kind": "run", "main": policy["main"], "args": []}
+    actions = [dict(action, **({"sources": [str((suite / name).resolve()) for name in action["sources"]]}
+                              if "sources" in action else {}))
+               for action in policy.get("actions", [main_action])]
+    first_non_clean = next((index for index, action in enumerate(actions) if action["kind"] != "clean"), len(actions))
+    if any(action["kind"] == "clean" for action in actions[first_non_clean:]):
+        return None
+    if [action for action in actions if action["kind"] == "run"] != [main_action] or any(
+            action["kind"] not in {"compile", "run", "clean"} or action.get("expect_failure", False) for action in actions):
+        return None
+    if case.get("actions") != actions:
         return None
     return {"schema": 1, "family": "jdk_classfile_reader_runtime", "sources": [
         {"source": str(path), "source_sha256": expected[path], "role": "target_java_source"}
@@ -198,7 +247,7 @@ def tags_in_comments(source):
         if current: yield current
 
 
-def parse_action(tag, options, text, source, suite):
+def parse_action(tag, options, text, source, suite, reviewed_release=False):
     words = shlex.split(text)
     if tag == "build":
         if options or not words: raise ValueError("unsupported or empty @build action")
@@ -231,6 +280,7 @@ def parse_action(tag, options, text, source, suite):
             return {"kind": "assembly_fixture", "assemblies": assemblies, "sources": []}
         modifiers = action_modifiers(options, {"fail", "ref", "timeout"})
         flags, sources = [], []
+        release = None
         compile_words = iter(words)
         for word in compile_words:
             if word in ("-XDrawDiagnostics", "-g", "-proc:none", "-O", "-parameters"):
@@ -246,6 +296,11 @@ def parse_action(tag, options, text, source, suite):
                 # The Rust driver reads UTF-8 source. Keep the reference
                 # compiler on exactly that encoding, including explicit tags.
                 flags.extend(["-encoding", "UTF-8"])
+            elif word == "--release" and reviewed_release:
+                value = next(compile_words, None)
+                if value not in {"8", "11", "17", "21"} or release is not None:
+                    raise ValueError("invalid or duplicate reviewed --release")
+                release = int(value)
             elif word.startswith("-"):
                 raise ValueError(f"unsupported compiler option: {word}")
             elif word.endswith(".java"):
@@ -260,6 +315,7 @@ def parse_action(tag, options, text, source, suite):
         if not sources: sources = [source]
         action = {"kind": "compile", "expect_failure": "fail" in modifiers, "sources": [str(p) for p in sources],
                   "javac_flags": flags, "diagnostic_reference": modifiers.get("ref")}
+        if release is not None: action["release"] = release
         if "timeout" in modifiers: action["timeout_seconds"] = modifiers["timeout"]
         return action
     if tag == "clean":
@@ -276,7 +332,7 @@ def parse_action(tag, options, text, source, suite):
         mode = words.pop(0).split("/")
         if mode[0] in {"compile", "clean"}:
             modifiers = "/" + "/".join(mode[1:]) if len(mode) > 1 else ""
-            return parse_action(mode[0], modifiers, shlex.join(words), source, suite)
+            return parse_action(mode[0], modifiers, shlex.join(words), source, suite, reviewed_release)
         if mode[0] not in {"main", "testng"}:
             raise ValueError(f"unsupported run mode: {'/'.join(mode)}")
         modifiers = action_modifiers("/".join(mode[1:]), {"othervm", "fail", "timeout"})
@@ -362,11 +418,12 @@ def discover(suite):
                     "summary": next((value for tag, _, value in tags if tag == "summary"), ""), "actions": []}
             reasons = []
             classfile_policy = classfile_runtime_policy(case)
+            release_policy = release_compile_policy(case)
             for tag, options, value in tags:
                 if tag not in ALLOWED_TAGS and not (classfile_policy and tag in {"modules", "library"}):
                     reasons.append(f"unsupported @{tag}")
                 if tag in ("compile", "run", "build", "clean"):
-                    try: case["actions"].append(parse_action(tag, options, value, source, suite))
+                    try: case["actions"].append(parse_action(tag, options, value, source, suite, bool(release_policy)))
                     except (ValueError, OSError) as error: reasons.append(str(error))
             if not case["actions"] and not reasons:
                 package = re.search(r"(?m)^\s*package\s+([\w.]+)\s*;", text)
@@ -385,7 +442,10 @@ def discover(suite):
                 sources.update(action.get("sources", []))
                 sources.update(item["source"] for item in action.get("assemblies", []))
                 if action["kind"] == "run": sources.add(str(main_source(source, action["main"], suite)))
-            roles = classfile_source_roles(case, suite, sources) or compile_only_comment_source_roles(case, sources)
+            release_roles = release_compile_source_roles(case, suite, sources)
+            if case["id"] in RELEASE_COMPILE_POLICY["cases"] and not release_roles:
+                reasons.append("release compile actions differ from the reviewed target closure")
+            roles = release_roles or classfile_source_roles(case, suite, sources) or compile_only_comment_source_roles(case, sources)
             if not roles:
                 roles = testng_support.source_roles(case, suite, sources, java_without_comments, API_TEST)
             if any(action.get("engine") == "testng" for action in case["actions"]) and not roles:
@@ -537,6 +597,19 @@ def run_case(case, suite, destination, driver, jdk, helpers, timeout, env, asmto
         paths.update(Path(p).resolve() for p in action.get("sources", []))
         paths.update(Path(item["source"]).resolve() for item in action.get("assemblies", []))
         if action["kind"] == "run": paths.add(main_source(source, action["main"], suite))
+    release_roles = release_compile_source_roles(case, suite, paths)
+    if (case["id"] in RELEASE_COMPILE_POLICY["cases"] or any("release" in action for action in case["actions"])) and not release_roles:
+        case.setdefault("unsupported_reasons", []).append("per-action release requires reviewed original actions and sources")
+        return "unsupported"
+    if release_roles:
+        case["source_roles"] = release_roles
+        symbols = jdk / "lib/ct.sym"
+        if not symbols.is_file():
+            case.setdefault("unsupported_reasons", []).append("reviewed release compilation requires JDK ct.sym")
+            return "unsupported"
+        case["release_platform"] = {"jdk": str(jdk), "ct_sym": str(symbols),
+            "ct_sym_sha256": hashlib.sha256(symbols.read_bytes()).hexdigest(),
+            "policy_sha256": hashlib.sha256(RELEASE_COMPILE_POLICY_BYTES).hexdigest()}
     module_options = classfile_module_options(case)
     if module_options:
         roles = classfile_source_roles(case, suite, paths)
@@ -641,7 +714,8 @@ def run_case(case, suite, destination, driver, jdk, helpers, timeout, env, asmto
             packages = work / f"source-packages-{index}.txt"
             packages.write_text("", encoding="utf-8")
             options = work / f"javac-options-{index}.txt"
-            platform_options = ["-source", "21", "-target", "21"] + module_options if module_options else ["--release", "21"]
+            release = str(action.get("release", 21))
+            platform_options = ["-source", "21", "-target", "21"] + module_options if module_options else ["--release", release]
             reference_options = ["-encoding", "UTF-8", "-proc:none"] + platform_options + ["-implicit:class",
                                  "-sourcepath", os.pathsep.join([str(src.parent), str(source.parent)]),
                                  "-classpath", os.pathsep.join([str(outputs["javac"])] + framework_jars), "-d", str(outputs["javac"])] + action["javac_flags"]
@@ -654,13 +728,15 @@ def run_case(case, suite, destination, driver, jdk, helpers, timeout, env, asmto
                 "javac": [jdk / "bin/java.exe", "-Dfile.encoding=UTF-8", "-Duser.language=en", "-Duser.country=US",
                           "-cp", helpers, "CompileWithSources", requested_manifest, options, selected, packages],
                 "rust": [driver, "--sources", manifest, "--classpath-file", cp_file, "--source-packages-file", packages,
-                         "--release", "21", "--output-dir", outputs["rust"],
+                         "--release", release, "--output-dir", outputs["rust"],
                          "--diagnostics-file", diagnostic_report]
+                        + (["--host-platform"] if module_options else [])
                         + (["--draw-diagnostics"] if "-XDrawDiagnostics" in action["javac_flags"] else [])
                         + (["--debug-locals"] if "-g" in action["javac_flags"] else [])
                         + (["--parameters"] if "-parameters" in action["javac_flags"] else []),
             }
             stage = {"kind": action["kind"], "expected_failure": action["expect_failure"], "results": {}}
+            if release_roles: stage["release"] = int(release)
             if action["kind"] == "build": stage["build_targets"] = action["classes"]
             stage["results"]["javac"] = execute(commands["javac"], work, work / f"{index}-javac-compile", action_timeout, env)
             case["action_results"].append(stage)
@@ -668,6 +744,14 @@ def run_case(case, suite, destination, driver, jdk, helpers, timeout, env, asmto
             if ref["status"] == "timeout": return "reference_timeout"
             if ref["exit_code"] not in (0, 1): return "reference_incompatible"
             sources, stage["input_sources"] = selected_sources(selected, sources, copied, common, suite)
+            if release_roles:
+                originals = {Path(item["source"]).resolve() for item in stage["input_sources"]}
+                expected = {Path(item["source"]).resolve(): item["source_sha256"] for item in release_roles["sources"]}
+                if not release_compile_source_roles(case, suite, originals) or any(
+                        hashlib.sha256(path.read_bytes()).hexdigest() != expected[Path(item["source"]).resolve()]
+                        for path, item in zip(sources, stage["input_sources"])):
+                    case.setdefault("unsupported_reasons", []).append("release compile selected sources differ from reviewed target closure")
+                    return "unsupported"
             if module_options:
                 originals = {Path(item["source"]).resolve() for item in stage["input_sources"]}
                 if not classfile_source_roles(case, suite, originals):
@@ -716,6 +800,28 @@ def run_case(case, suite, destination, driver, jdk, helpers, timeout, env, asmto
                 if any(stage["class_inventory"].values()):
                     case["class_inventory"] = stage["class_inventory"]
                     return "failed"
+                if release_roles:
+                    verification = {"kind": "release-compile-verification", "source_action": index,
+                                    "release": int(release), "results": {}}
+                    case["action_results"].append(verification)
+                    for name, classes in outputs.items():
+                        required = release_compile_policy(case)["required_positive_classes"]
+                        missing = [value for value in required if not (classes / value).is_file()]
+                        if missing:
+                            verification["missing_classes"] = {name: missing}
+                            return "reference_incompatible" if name == "javac" else "failed"
+                        files = generated_classes(classes, fixture_inputs[name])
+                        manifest = work / f"{name}-release-{index}-classes.txt"
+                        manifest.write_text("\n".join(path.relative_to(classes).with_suffix("").as_posix().replace("/", ".")
+                                                     for path in files), encoding="utf-8")
+                        command = [jdk / "bin/java.exe", "-Dfile.encoding=UTF-8", "-Xverify:all", "-cp",
+                                   os.pathsep.join([str(helpers), str(classes)]), "VerifyClasses", manifest]
+                        verified = execute(command, work, work / f"{index}-{name}-release-verify", action_timeout, env)
+                        verified["classfiles"] = [{"classfile": path.relative_to(classes).as_posix(),
+                            "sha256": hashlib.sha256(path.read_bytes()).hexdigest()} for path in files]
+                        verification["results"][name] = verified
+                        if verified["status"] == "timeout": return "reference_timeout" if name == "javac" else "timeout"
+                        if verified["exit_code"] != 0: return "reference_incompatible" if name == "javac" else "failed"
             if action["kind"] == "build":
                 stage["build_artifacts"] = {name: [
                     {"classfile": path.relative_to(classes).as_posix(), "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -813,6 +919,10 @@ def run_case(case, suite, destination, driver, jdk, helpers, timeout, env, asmto
     if module_options and any(hashlib.sha256(Path(item["path"]).read_bytes()).hexdigest() != item["sha256"]
                               for item in case["jdk_module_access"]["inputs"]):
         raise ValueError("classfile reader JDK module changed during execution")
+    if release_roles and hashlib.sha256(Path(case["release_platform"]["ct_sym"]).read_bytes()).hexdigest() != case["release_platform"]["ct_sym_sha256"]:
+        raise ValueError("release platform symbols changed during execution")
+    if release_roles and not release_compile_source_roles(case, suite, paths):
+        raise ValueError("reviewed release sources or diagnostic references changed during execution")
     return "outcome_only" if incomplete else "passed"
 
 
@@ -928,6 +1038,7 @@ def main():
               "testng_fetcher_sha256": hashlib.sha256((ROOT / "tools/fetch_testng.py").read_bytes()).hexdigest(),
               "testng_source_roles_sha256": hashlib.sha256(testng_support.POLICY_BYTES).hexdigest(),
               "classfile_runtime_source_roles_sha256": hashlib.sha256(CLASSFILE_POLICY_BYTES).hexdigest(),
+              "release_compile_source_roles_sha256": hashlib.sha256(RELEASE_COMPILE_POLICY_BYTES).hexdigest(),
               "fixture_assembler_sha256": hashlib.sha256((ROOT / "fixtures/verification/AssembleFixture.java").read_bytes()).hexdigest(),
               "full_suite_passed": False, "diagnostic_golden_checks": "complete Rust draw reports match raw stderr, then match reference and golden lines using jtreg BufferedReader rules; incomplete reports remain outcome_only",
               "diagnostic_output_policy_sha256": hashlib.sha256((ROOT / "fixtures/openjdk/diagnostic-output-policy.json").read_bytes()).hexdigest(),
