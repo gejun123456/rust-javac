@@ -1,0 +1,691 @@
+{
+  "compiler_sha256": "53e8f07e1652295f97609756a1f84904ece2373a723885cdb703b9d97d710a17",
+  "warmups": 40,
+  "rounds": 7,
+  "scope": "Rust-only profiling diagnostic. Same OSS sources and flags, plus edited probe, empty outputs each request. Instrumentation enabled; separate from the original uninstrumented comparison. Per-file cpu_sum is summed wall time, not CPU time.",
+  "rows": [
+    {
+      "case": "commons-csv",
+      "request": 40,
+      "measured": true,
+      "client_ms": 175.0228,
+      "profile": {
+        "catalog_scan_parse": 14.386,
+        "catalog_scan_parse_detail": [
+          "archives=2",
+          "sources=14"
+        ],
+        "catalog_merge_locations": 0.132,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=5089"
+        ],
+        "catalog_insert_lazy_bulk": 0.014,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 5.499,
+        "catalog_register_source_members_detail": [
+          "source_types=19"
+        ],
+        "catalog_parse": 22.523,
+        "catalog_parse_detail": [],
+        "lower": 43.728,
+        "lower_detail": [
+          "cpu_sum=130.1",
+          "top3=[\"42.9ms:CSVFormat.java\", \"26.3ms:CSVParser.java\", \"25.1ms:CSVPrinter.java\"]"
+        ],
+        "register_finalize_constants": 2.015,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 55.237,
+        "validate_codegen_write_detail": [
+          "cpu_sum=178.8",
+          "top3=[\"55.0ms:CSVFormat.java\", \"29.1ms:CSVParser.java\", \"21.7ms:CSVPrinter.java\"]"
+        ],
+        "total": 123.891,
+        "total_detail": []
+      }
+    },
+    {
+      "case": "commons-csv",
+      "request": 41,
+      "measured": true,
+      "client_ms": 174.1238,
+      "profile": {
+        "catalog_scan_parse": 14.184,
+        "catalog_scan_parse_detail": [
+          "archives=2",
+          "sources=14"
+        ],
+        "catalog_merge_locations": 0.164,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=5089"
+        ],
+        "catalog_insert_lazy_bulk": 0.032,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 6.511,
+        "catalog_register_source_members_detail": [
+          "source_types=19"
+        ],
+        "catalog_parse": 23.797,
+        "catalog_parse_detail": [],
+        "lower": 44.723,
+        "lower_detail": [
+          "cpu_sum=142.2",
+          "top3=[\"43.8ms:CSVFormat.java\", \"30.2ms:CSVParser.java\", \"28.6ms:CSVPrinter.java\"]"
+        ],
+        "register_finalize_constants": 2.344,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 55.875,
+        "validate_codegen_write_detail": [
+          "cpu_sum=170.0",
+          "top3=[\"55.7ms:CSVFormat.java\", \"31.6ms:CSVParser.java\", \"22.3ms:CSVPrinter.java\"]"
+        ],
+        "total": 127.248,
+        "total_detail": []
+      }
+    },
+    {
+      "case": "commons-csv",
+      "request": 42,
+      "measured": true,
+      "client_ms": 168.3459,
+      "profile": {
+        "catalog_scan_parse": 15.822,
+        "catalog_scan_parse_detail": [
+          "archives=2",
+          "sources=14"
+        ],
+        "catalog_merge_locations": 0.109,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=5089"
+        ],
+        "catalog_insert_lazy_bulk": 0.013,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 5.722,
+        "catalog_register_source_members_detail": [
+          "source_types=19"
+        ],
+        "catalog_parse": 24.712,
+        "catalog_parse_detail": [],
+        "lower": 38.923,
+        "lower_detail": [
+          "cpu_sum=133.1",
+          "top3=[\"37.9ms:CSVFormat.java\", \"30.0ms:CSVParser.java\", \"27.9ms:CSVPrinter.java\"]"
+        ],
+        "register_finalize_constants": 3.49,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 55.917,
+        "validate_codegen_write_detail": [
+          "cpu_sum=170.5",
+          "top3=[\"55.7ms:CSVFormat.java\", \"32.4ms:CSVParser.java\", \"17.4ms:CSVPrinter.java\"]"
+        ],
+        "total": 123.476,
+        "total_detail": []
+      }
+    },
+    {
+      "case": "commons-csv",
+      "request": 43,
+      "measured": true,
+      "client_ms": 176.3712,
+      "profile": {
+        "catalog_scan_parse": 10.513,
+        "catalog_scan_parse_detail": [
+          "archives=2",
+          "sources=14"
+        ],
+        "catalog_merge_locations": 0.281,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=5089"
+        ],
+        "catalog_insert_lazy_bulk": 0.011,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 6.113,
+        "catalog_register_source_members_detail": [
+          "source_types=19"
+        ],
+        "catalog_parse": 21.083,
+        "catalog_parse_detail": [],
+        "lower": 41.332,
+        "lower_detail": [
+          "cpu_sum=129.9",
+          "top3=[\"40.4ms:CSVFormat.java\", \"26.3ms:CSVPrinter.java\", \"25.4ms:CSVParser.java\"]"
+        ],
+        "register_finalize_constants": 2.366,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 61.639,
+        "validate_codegen_write_detail": [
+          "cpu_sum=173.9",
+          "top3=[\"61.4ms:CSVFormat.java\", \"29.3ms:CSVParser.java\", \"22.9ms:CSVPrinter.java\"]"
+        ],
+        "total": 126.805,
+        "total_detail": []
+      }
+    },
+    {
+      "case": "commons-csv",
+      "request": 44,
+      "measured": true,
+      "client_ms": 190.1812,
+      "profile": {
+        "catalog_scan_parse": 17.505,
+        "catalog_scan_parse_detail": [
+          "archives=2",
+          "sources=14"
+        ],
+        "catalog_merge_locations": 0.151,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=5089"
+        ],
+        "catalog_insert_lazy_bulk": 0.015,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 5.89,
+        "catalog_register_source_members_detail": [
+          "source_types=19"
+        ],
+        "catalog_parse": 26.287,
+        "catalog_parse_detail": [],
+        "lower": 49.56,
+        "lower_detail": [
+          "cpu_sum=157.5",
+          "top3=[\"48.7ms:CSVFormat.java\", \"33.9ms:CSVParser.java\", \"30.8ms:CSVPrinter.java\"]"
+        ],
+        "register_finalize_constants": 2.718,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 63.782,
+        "validate_codegen_write_detail": [
+          "cpu_sum=198.5",
+          "top3=[\"63.5ms:CSVFormat.java\", \"35.2ms:CSVParser.java\", \"26.0ms:CSVPrinter.java\"]"
+        ],
+        "total": 142.746,
+        "total_detail": []
+      }
+    },
+    {
+      "case": "commons-csv",
+      "request": 45,
+      "measured": true,
+      "client_ms": 159.9043,
+      "profile": {
+        "catalog_scan_parse": 14.728,
+        "catalog_scan_parse_detail": [
+          "archives=2",
+          "sources=14"
+        ],
+        "catalog_merge_locations": 0.081,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=5089"
+        ],
+        "catalog_insert_lazy_bulk": 0.01,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 4.843,
+        "catalog_register_source_members_detail": [
+          "source_types=19"
+        ],
+        "catalog_parse": 21.392,
+        "catalog_parse_detail": [],
+        "lower": 39.513,
+        "lower_detail": [
+          "cpu_sum=119.3",
+          "top3=[\"38.6ms:CSVFormat.java\", \"25.0ms:CSVParser.java\", \"23.9ms:CSVPrinter.java\"]"
+        ],
+        "register_finalize_constants": 2.71,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 47.329,
+        "validate_codegen_write_detail": [
+          "cpu_sum=161.1",
+          "top3=[\"47.1ms:CSVFormat.java\", \"26.2ms:CSVParser.java\", \"16.5ms:CSVPrinter.java\"]"
+        ],
+        "total": 111.302,
+        "total_detail": []
+      }
+    },
+    {
+      "case": "commons-csv",
+      "request": 46,
+      "measured": true,
+      "client_ms": 187.0366,
+      "profile": {
+        "catalog_scan_parse": 11.202,
+        "catalog_scan_parse_detail": [
+          "archives=2",
+          "sources=14"
+        ],
+        "catalog_merge_locations": 0.203,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=5089"
+        ],
+        "catalog_insert_lazy_bulk": 0.024,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 6.124,
+        "catalog_register_source_members_detail": [
+          "source_types=19"
+        ],
+        "catalog_parse": 22.374,
+        "catalog_parse_detail": [],
+        "lower": 54.045,
+        "lower_detail": [
+          "cpu_sum=182.7",
+          "top3=[\"53.0ms:CSVFormat.java\", \"36.8ms:CSVParser.java\", \"33.2ms:CSVPrinter.java\"]"
+        ],
+        "register_finalize_constants": 3.077,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 66.681,
+        "validate_codegen_write_detail": [
+          "cpu_sum=190.9",
+          "top3=[\"66.4ms:CSVFormat.java\", \"32.8ms:CSVParser.java\", \"17.7ms:CSVPrinter.java\"]"
+        ],
+        "total": 146.632,
+        "total_detail": []
+      }
+    },
+    {
+      "case": "petclinic",
+      "request": 40,
+      "measured": true,
+      "client_ms": 117.9507,
+      "profile": {
+        "catalog_scan_parse": 36.688,
+        "catalog_scan_parse_detail": [
+          "archives=90",
+          "sources=31"
+        ],
+        "catalog_merge_locations": 0.495,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=32563"
+        ],
+        "catalog_insert_lazy_bulk": 0.026,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 3.646,
+        "catalog_register_source_members_detail": [
+          "source_types=26"
+        ],
+        "catalog_parse": 41.304,
+        "catalog_parse_detail": [],
+        "lower": 19.713,
+        "lower_detail": [
+          "cpu_sum=153.4",
+          "top3=[\"19.0ms:PetClinicRuntimeHints.java\", \"17.5ms:Vet.java\", \"14.3ms:PetController.java\"]"
+        ],
+        "register_finalize_constants": 0.539,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 10.793,
+        "validate_codegen_write_detail": [
+          "cpu_sum=134.5",
+          "top3=[\"10.6ms:PetController.java\", \"10.5ms:OwnerController.java\", \"9.1ms:PetClinicRuntimeHints.java\"]"
+        ],
+        "total": 72.645,
+        "total_detail": []
+      }
+    },
+    {
+      "case": "petclinic",
+      "request": 41,
+      "measured": true,
+      "client_ms": 112.1513,
+      "profile": {
+        "catalog_scan_parse": 37.543,
+        "catalog_scan_parse_detail": [
+          "archives=90",
+          "sources=31"
+        ],
+        "catalog_merge_locations": 0.366,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=32563"
+        ],
+        "catalog_insert_lazy_bulk": 0.014,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 2.405,
+        "catalog_register_source_members_detail": [
+          "source_types=26"
+        ],
+        "catalog_parse": 40.724,
+        "catalog_parse_detail": [],
+        "lower": 17.387,
+        "lower_detail": [
+          "cpu_sum=125.7",
+          "top3=[\"16.7ms:PetClinicRuntimeHints.java\", \"14.6ms:Vet.java\", \"11.7ms:OwnerController.java\"]"
+        ],
+        "register_finalize_constants": 0.874,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 10.185,
+        "validate_codegen_write_detail": [
+          "cpu_sum=118.5",
+          "top3=[\"10.0ms:PetController.java\", \"9.7ms:OwnerController.java\", \"8.1ms:Owner.java\"]"
+        ],
+        "total": 69.503,
+        "total_detail": []
+      }
+    },
+    {
+      "case": "petclinic",
+      "request": 42,
+      "measured": true,
+      "client_ms": 93.1829,
+      "profile": {
+        "catalog_scan_parse": 20.785,
+        "catalog_scan_parse_detail": [
+          "archives=90",
+          "sources=31"
+        ],
+        "catalog_merge_locations": 0.107,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=32563"
+        ],
+        "catalog_insert_lazy_bulk": 0.004,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 2.378,
+        "catalog_register_source_members_detail": [
+          "source_types=26"
+        ],
+        "catalog_parse": 23.587,
+        "catalog_parse_detail": [],
+        "lower": 16.57,
+        "lower_detail": [
+          "cpu_sum=131.9",
+          "top3=[\"15.7ms:PetClinicRuntimeHints.java\", \"14.7ms:Vet.java\", \"13.4ms:OwnerController.java\"]"
+        ],
+        "register_finalize_constants": 1.056,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 10.896,
+        "validate_codegen_write_detail": [
+          "cpu_sum=131.5",
+          "top3=[\"9.9ms:OwnerController.java\", \"9.9ms:PetController.java\", \"8.6ms:PetClinicRuntimeHints.java\"]"
+        ],
+        "total": 52.501,
+        "total_detail": []
+      }
+    },
+    {
+      "case": "petclinic",
+      "request": 43,
+      "measured": true,
+      "client_ms": 99.742,
+      "profile": {
+        "catalog_scan_parse": 28.714,
+        "catalog_scan_parse_detail": [
+          "archives=90",
+          "sources=31"
+        ],
+        "catalog_merge_locations": 0.313,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=32563"
+        ],
+        "catalog_insert_lazy_bulk": 0.013,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 2.256,
+        "catalog_register_source_members_detail": [
+          "source_types=26"
+        ],
+        "catalog_parse": 31.583,
+        "catalog_parse_detail": [],
+        "lower": 15.081,
+        "lower_detail": [
+          "cpu_sum=111.0",
+          "top3=[\"14.6ms:PetClinicRuntimeHints.java\", \"13.5ms:Vet.java\", \"10.4ms:OwnerController.java\"]"
+        ],
+        "register_finalize_constants": 0.485,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 11.836,
+        "validate_codegen_write_detail": [
+          "cpu_sum=156.1",
+          "top3=[\"11.2ms:PetController.java\", \"11.1ms:OwnerController.java\", \"10.5ms:Owner.java\"]"
+        ],
+        "total": 59.262,
+        "total_detail": []
+      }
+    },
+    {
+      "case": "petclinic",
+      "request": 44,
+      "measured": true,
+      "client_ms": 98.6206,
+      "profile": {
+        "catalog_scan_parse": 28.831,
+        "catalog_scan_parse_detail": [
+          "archives=90",
+          "sources=31"
+        ],
+        "catalog_merge_locations": 0.317,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=32563"
+        ],
+        "catalog_insert_lazy_bulk": 0.012,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 3.037,
+        "catalog_register_source_members_detail": [
+          "source_types=26"
+        ],
+        "catalog_parse": 32.579,
+        "catalog_parse_detail": [],
+        "lower": 15.587,
+        "lower_detail": [
+          "cpu_sum=105.6",
+          "top3=[\"14.8ms:PetClinicRuntimeHints.java\", \"12.9ms:Vet.java\", \"9.9ms:PetController.java\"]"
+        ],
+        "register_finalize_constants": 0.681,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 12.585,
+        "validate_codegen_write_detail": [
+          "cpu_sum=167.0",
+          "top3=[\"12.2ms:OwnerController.java\", \"11.6ms:PetController.java\", \"10.7ms:Owner.java\"]"
+        ],
+        "total": 61.831,
+        "total_detail": []
+      }
+    },
+    {
+      "case": "petclinic",
+      "request": 45,
+      "measured": true,
+      "client_ms": 98.363,
+      "profile": {
+        "catalog_scan_parse": 28.581,
+        "catalog_scan_parse_detail": [
+          "archives=90",
+          "sources=31"
+        ],
+        "catalog_merge_locations": 0.281,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=32563"
+        ],
+        "catalog_insert_lazy_bulk": 0.013,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 2.084,
+        "catalog_register_source_members_detail": [
+          "source_types=26"
+        ],
+        "catalog_parse": 31.327,
+        "catalog_parse_detail": [],
+        "lower": 17.25,
+        "lower_detail": [
+          "cpu_sum=136.0",
+          "top3=[\"16.7ms:PetClinicRuntimeHints.java\", \"15.5ms:Vet.java\", \"12.2ms:OwnerController.java\"]"
+        ],
+        "register_finalize_constants": 0.692,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 9.509,
+        "validate_codegen_write_detail": [
+          "cpu_sum=116.0",
+          "top3=[\"9.1ms:OwnerController.java\", \"8.9ms:PetController.java\", \"7.9ms:PetClinicRuntimeHints.java\"]"
+        ],
+        "total": 59.053,
+        "total_detail": []
+      }
+    },
+    {
+      "case": "petclinic",
+      "request": 46,
+      "measured": true,
+      "client_ms": 94.961,
+      "profile": {
+        "catalog_scan_parse": 23.951,
+        "catalog_scan_parse_detail": [
+          "archives=90",
+          "sources=31"
+        ],
+        "catalog_merge_locations": 0.7,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=32563"
+        ],
+        "catalog_insert_lazy_bulk": 0.035,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 3.565,
+        "catalog_register_source_members_detail": [
+          "source_types=26"
+        ],
+        "catalog_parse": 28.764,
+        "catalog_parse_detail": [],
+        "lower": 15.765,
+        "lower_detail": [
+          "cpu_sum=113.0",
+          "top3=[\"15.2ms:PetClinicRuntimeHints.java\", \"14.0ms:Vet.java\", \"10.9ms:OwnerController.java\"]"
+        ],
+        "register_finalize_constants": 0.481,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 10.242,
+        "validate_codegen_write_detail": [
+          "cpu_sum=124.5",
+          "top3=[\"10.0ms:PetController.java\", \"8.8ms:OwnerController.java\", \"8.1ms:PetClinicRuntimeHints.java\"]"
+        ],
+        "total": 55.532,
+        "total_detail": []
+      }
+    }
+  ],
+  "summary": {
+    "commons-csv": {
+      "median_client_ms": 175.0228,
+      "median_stage_ms": {
+        "catalog_parse": 22.523,
+        "lower": 43.728,
+        "register_finalize_constants": 2.71,
+        "validate_codegen_write": 55.917,
+        "total": 126.805
+      },
+      "representative_profile": {
+        "catalog_scan_parse": 10.513,
+        "catalog_scan_parse_detail": [
+          "archives=2",
+          "sources=14"
+        ],
+        "catalog_merge_locations": 0.281,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=5089"
+        ],
+        "catalog_insert_lazy_bulk": 0.011,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 6.113,
+        "catalog_register_source_members_detail": [
+          "source_types=19"
+        ],
+        "catalog_parse": 21.083,
+        "catalog_parse_detail": [],
+        "lower": 41.332,
+        "lower_detail": [
+          "cpu_sum=129.9",
+          "top3=[\"40.4ms:CSVFormat.java\", \"26.3ms:CSVPrinter.java\", \"25.4ms:CSVParser.java\"]"
+        ],
+        "register_finalize_constants": 2.366,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 61.639,
+        "validate_codegen_write_detail": [
+          "cpu_sum=173.9",
+          "top3=[\"61.4ms:CSVFormat.java\", \"29.3ms:CSVParser.java\", \"22.9ms:CSVPrinter.java\"]"
+        ],
+        "total": 126.805,
+        "total_detail": []
+      }
+    },
+    "petclinic": {
+      "median_client_ms": 98.6206,
+      "median_stage_ms": {
+        "catalog_parse": 31.583,
+        "lower": 16.57,
+        "register_finalize_constants": 0.681,
+        "validate_codegen_write": 10.793,
+        "total": 59.262
+      },
+      "representative_profile": {
+        "catalog_scan_parse": 28.714,
+        "catalog_scan_parse_detail": [
+          "archives=90",
+          "sources=31"
+        ],
+        "catalog_merge_locations": 0.313,
+        "catalog_merge_locations_detail": [
+          "lazy_classes=32563"
+        ],
+        "catalog_insert_lazy_bulk": 0.013,
+        "catalog_insert_lazy_bulk_detail": [
+          "index_hit=true"
+        ],
+        "catalog_register_source_members": 2.256,
+        "catalog_register_source_members_detail": [
+          "source_types=26"
+        ],
+        "catalog_parse": 31.583,
+        "catalog_parse_detail": [],
+        "lower": 15.081,
+        "lower_detail": [
+          "cpu_sum=111.0",
+          "top3=[\"14.6ms:PetClinicRuntimeHints.java\", \"13.5ms:Vet.java\", \"10.4ms:OwnerController.java\"]"
+        ],
+        "register_finalize_constants": 0.485,
+        "register_finalize_constants_detail": [],
+        "validate_codegen_write": 11.836,
+        "validate_codegen_write_detail": [
+          "cpu_sum=156.1",
+          "top3=[\"11.2ms:PetController.java\", \"11.1ms:OwnerController.java\", \"10.5ms:Owner.java\"]"
+        ],
+        "total": 59.262,
+        "total_detail": []
+      }
+    }
+  },
+  "source_sizes": {
+    "commons-csv": {
+      "original_source_count": 13,
+      "total_bytes": 281778,
+      "total_lines_including_comments": 7292
+    },
+    "petclinic": {
+      "original_source_count": 30,
+      "total_bytes": 61245,
+      "total_lines_including_comments": 1921
+    }
+  },
+  "date": "2026-12-10",
+  "timed_samples_retained": 14,
+  "warmup_samples_retained_in_private_raw_report": 80,
+  "original_comparison": "oss-workers-2026-12-10-windows.json",
+  "counter_scope": "Stage wall time and per-file elapsed wall time; cpu_sum is not measured CPU time."
+}

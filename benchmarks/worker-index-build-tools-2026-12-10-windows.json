@@ -1,0 +1,5286 @@
+{
+  "schema": 1,
+  "date": "2026-12-10",
+  "status": "completed",
+  "scope": "End-to-end build measurements after the classpath index optimization. No unit tests or dependency downloads inside timing. Fresh javac baseline, same current Rust binary for fresh and persistent modes. Earlier benchmark runs are not used for before/after percentages.",
+  "machine": {
+    "os": "Windows-11-10.0.26200-SP0",
+    "architecture": "AMD64",
+    "cpu": "Intel Core i5-13600K",
+    "logical_cpus": 20,
+    "ram_gib": 24
+  },
+  "tools": {
+    "maven": "3.9.12",
+    "gradle": "8.14.3",
+    "jdk": "Azul Zulu 21.0.11"
+  },
+  "projects": {
+    "maven": {
+      "name": "RuoYi 4.7.7 working-tree snapshot",
+      "revision": "e405becf9ad082f66db63433d04988d6e27fe636",
+      "tracked_worktree_dirty": true,
+      "java_sources": 271,
+      "modules": 6,
+      "java_hashes_match_previous_verified_dataset": true,
+      "compiler_plugin": "3.1",
+      "boot_repackage_plugin": "2.1.1.RELEASE",
+      "language_profile": "source=target=1.8; host JDK21 APIs, matching the original POM",
+      "default_javac": "In-process compiler API; a fresh Maven JVM for every command",
+      "rust_javac": "External CLI via compiler-plugin fork/executable",
+      "tasks": {
+        "clean": "mvn -o -B -ntp -DskipTests clean package",
+        "incremental": "mvn -o -B -ntp -DskipTests package",
+        "noop": "same package command, no source edits"
+      },
+      "common_configuration": [
+        "proc:none; remaining original lifecycle and plugin versions retained"
+      ],
+      "edited_source": "ruoyi-admin/src/main/java/com/ruoyi/web/controller/system/SysIndexController.java"
+    },
+    "gradle": {
+      "name": "Spring Framework 6.2.19 spring-core JAR and spring-jcl dependency",
+      "revision": "6214eae8bd02c2ed7ab382bb8d16a9cc6de49522",
+      "tracked_worktree_dirty": false,
+      "java_sources": {
+        "core_base": 728,
+        "spring_jcl": 8,
+        "java21_overlay": 1
+      },
+      "kotlin_included": true,
+      "language_profile": "JDK21; release17 base/JCL and release21 multi-release overlay",
+      "default_javac": "Default compiler API in warm Gradle daemon",
+      "rust_javac": "All three JavaCompile tasks fork the identical Rust binary in a private JDK layout",
+      "tasks": {
+        "clean": "gradlew --offline --no-build-cache :spring-core:clean :spring-jcl:clean :spring-core:jar",
+        "incremental": "gradlew --offline --no-build-cache :spring-core:jar",
+        "noop": "same jar command, no source edits"
+      },
+      "common_configuration": [
+        "Annotation processing and ErrorProne disabled.",
+        "Warning-as-error enforcement disabled; remaining lint flags retained.",
+        "JNI header generation disabled.",
+        "Build cache disabled so clean builds compile; ordinary up-to-date and incremental settings retained."
+      ],
+      "integration_script": "build-tools/spring-framework.init.gradle",
+      "edited_source": "spring-core/src/main/java/org/springframework/util/NumberUtils.java"
+    }
+  },
+  "compiler_sha256": "4ec0fd4fa668982c09e7129ee5cdd8e815b78c93fcb33ea54f574a9825f7d485",
+  "protocol": "Same current Rust executable for cold and warm; native javac baseline remeasured. Clean and single-private-field edit: 5 measured rounds; no edit: 3. Rotating order. Builds sequential; no concurrent tests. Offline dependencies and Gradle build cache disabled. Normal up-to-date checks retained. Warm and cold Rust reuse one project copy; each edit writes a distinct constant to force compilation. Gradle daemon remains warm; Rust worker starts before warmups. Worker CPU/RSS observed outside timing.",
+  "unit_tests_timed": false,
+  "direct_ruoyi_271_files": {
+    "cold": {
+      "samples_seconds": [
+        0.5697195999673568,
+        0.724986799992621,
+        0.4940642000292428,
+        0.4609875999740325,
+        0.47685450001154095,
+        0.483471899991855,
+        0.4641393999918364,
+        0.5724485999671742,
+        0.48276300000725314
+      ],
+      "median_seconds": 0.483471899991855,
+      "mean_seconds": 0.5254928444369903
+    },
+    "warm": {
+      "samples_seconds": [
+        0.3820581999607384,
+        0.4851421000203118,
+        0.3980740000260994,
+        0.3628899999894202,
+        0.35389510000823066,
+        0.4292470999644138,
+        0.3933147999923676,
+        0.38413939997553825,
+        0.3532212999998592
+      ],
+      "median_seconds": 0.38413939997553825,
+      "mean_seconds": 0.39355355554855326
+    }
+  },
+  "direct_class_bytes_equal": true,
+  "direct_class_count": 301,
+  "summary": {
+    "maven": {
+      "clean": {
+        "samples_seconds": {
+          "javac": [
+            10.063040399982128,
+            9.865480600041337,
+            13.031725699955132,
+            11.880456700047944,
+            9.307013399957214
+          ],
+          "cold": [
+            7.932926399982534,
+            7.729949300002772,
+            9.330751899979077,
+            9.119463399983943,
+            7.387483200000133
+          ],
+          "warm": [
+            7.5181897999718785,
+            7.5110647000255994,
+            8.053274200006854,
+            7.4315521999960765,
+            7.325091200007591
+          ]
+        },
+        "median_seconds": {
+          "javac": 10.063040399982128,
+          "cold": 7.932926399982534,
+          "warm": 7.5110647000255994
+        },
+        "mean_seconds": {
+          "javac": 10.829543359996752,
+          "cold": 8.300114839989693,
+          "warm": 7.5678344200016
+        },
+        "warm_vs_cold_time_reduction_percent": 5.317857228044664,
+        "warm_vs_javac_time_reduction_percent": 25.359887255953584
+      },
+      "incremental": {
+        "samples_seconds": {
+          "javac": [
+            6.561157700023614,
+            6.8217707999865524,
+            6.3245439999736845,
+            6.829210399999283,
+            6.562049600004684
+          ],
+          "cold": [
+            5.09036059997743,
+            5.045123100047931,
+            5.019588900031522,
+            5.007302500016522,
+            4.9818744999938644
+          ],
+          "warm": [
+            4.9883965000044554,
+            5.094984400027897,
+            4.918643200013321,
+            5.034874000004493,
+            4.918922399985604
+          ]
+        },
+        "median_seconds": {
+          "javac": 6.562049600004684,
+          "cold": 5.019588900031522,
+          "warm": 4.9883965000044554
+        },
+        "mean_seconds": {
+          "javac": 6.6197464999975635,
+          "cold": 5.028849920013454,
+          "warm": 4.991164100007154
+        },
+        "warm_vs_cold_time_reduction_percent": 0.6214134393928261,
+        "warm_vs_javac_time_reduction_percent": 23.98112169098974
+      },
+      "noop": {
+        "samples_seconds": {
+          "javac": [
+            4.73014709999552,
+            4.512256900023203,
+            4.58128260000376
+          ],
+          "cold": [
+            3.9662719000480138,
+            3.80133799999021,
+            3.9329996000160463
+          ],
+          "warm": [
+            3.8316375000285916,
+            3.8430469000013545,
+            4.02916809997987
+          ]
+        },
+        "median_seconds": {
+          "javac": 4.58128260000376,
+          "cold": 3.9329996000160463,
+          "warm": 3.8430469000013545
+        },
+        "mean_seconds": {
+          "javac": 4.607895533340828,
+          "cold": 3.9002031666847565,
+          "warm": 3.9012841666699387
+        },
+        "warm_vs_cold_time_reduction_percent": 2.2871271081320477,
+        "warm_vs_javac_time_reduction_percent": 16.11417073467155
+      }
+    },
+    "gradle": {
+      "clean": {
+        "samples_seconds": {
+          "javac": [
+            6.855053499981295,
+            6.46529099997133,
+            6.920071400003508,
+            6.724259099981282,
+            6.106099599972367
+          ],
+          "cold": [
+            5.442305699980352,
+            5.014688900031615,
+            9.428799999994226,
+            4.847525899996981,
+            4.8212640000274405
+          ],
+          "warm": [
+            4.753732800018042,
+            5.062737400003243,
+            9.516974599973764,
+            4.597541999944951,
+            4.933682399976533
+          ]
+        },
+        "median_seconds": {
+          "javac": 6.724259099981282,
+          "cold": 5.014688900031615,
+          "warm": 4.933682399976533
+        },
+        "mean_seconds": {
+          "javac": 6.6141549199819565,
+          "cold": 5.910916900006123,
+          "warm": 5.772933839983307
+        },
+        "warm_vs_cold_time_reduction_percent": 1.6153843572344284,
+        "warm_vs_javac_time_reduction_percent": 26.628609537216274
+      },
+      "incremental": {
+        "samples_seconds": {
+          "javac": [
+            2.9528387999744155,
+            2.621412899985444,
+            3.0164354000007734,
+            2.6682045999914408,
+            2.83825590001652
+          ],
+          "cold": [
+            2.799164399970323,
+            2.6854672000044957,
+            2.999768799985759,
+            2.9862936999998055,
+            2.758045500027947
+          ],
+          "warm": [
+            2.703748399973847,
+            2.7401567999622785,
+            2.598773000005167,
+            2.664710599987302,
+            2.6091359999845736
+          ]
+        },
+        "median_seconds": {
+          "javac": 2.83825590001652,
+          "cold": 2.799164399970323,
+          "warm": 2.664710599987302
+        },
+        "mean_seconds": {
+          "javac": 2.8194295199937187,
+          "cold": 2.845747919997666,
+          "warm": 2.6633049599826335
+        },
+        "warm_vs_cold_time_reduction_percent": 4.803354886352739,
+        "warm_vs_javac_time_reduction_percent": 6.114505039105467
+      },
+      "noop": {
+        "samples_seconds": {
+          "javac": [
+            1.7554096999811009,
+            1.8042844000156038,
+            1.7159315000171773
+          ],
+          "cold": [
+            1.9798016999848187,
+            1.8452397999935783,
+            1.8212302000029013
+          ],
+          "warm": [
+            1.8247778000077233,
+            1.7759102000272833,
+            1.751470299961511
+          ]
+        },
+        "median_seconds": {
+          "javac": 1.7554096999811009,
+          "cold": 1.8452397999935783,
+          "warm": 1.7759102000272833
+        },
+        "mean_seconds": {
+          "javac": 1.758541866671294,
+          "cold": 1.8820905666604328,
+          "warm": 1.784052766665506
+        },
+        "warm_vs_cold_time_reduction_percent": 3.7572135592640277,
+        "warm_vs_javac_time_reduction_percent": -1.167847030035385
+      }
+    }
+  },
+  "measured_rows": [
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T03:56:39.921678+00:00",
+      "seconds": 10.063040399982128,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 407244800,
+      "stdout_sha256": "c8e8ab8c59a0f4d4eacb6741844b1997ba5cfe693be64f0ca34ec5a5aaf6f5ef",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T03:56:50.304991+00:00",
+      "seconds": 7.932926399982534,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 407244800,
+      "stdout_sha256": "92ce00da2da0f30ab9d45a7021a80ea19145300aa343a3a9f45a0affa336a189",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T03:56:58.563923+00:00",
+      "seconds": 7.5181897999718785,
+      "exit_code": 0,
+      "worker_cpu_seconds": 4.21875,
+      "worker_rss_bytes": 407662592,
+      "stdout_sha256": "b4e60aaa42f69707b89cb0ff96bf5546d6f40b30c58286e30eaeeeb1c751bef4",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T03:57:06.414602+00:00",
+      "seconds": 7.729949300002772,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 407662592,
+      "stdout_sha256": "9f6fb8e56974702682703dd541812c6e177c3520e12a9fdf9b5839e65977649d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T03:57:14.474591+00:00",
+      "seconds": 7.5110647000255994,
+      "exit_code": 0,
+      "worker_cpu_seconds": 4.015625,
+      "worker_rss_bytes": 407662592,
+      "stdout_sha256": "de1aded8c22e7c0977f6f5db748d377d10e91e3ff1219c37a8f967954681e29d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T03:57:22.307989+00:00",
+      "seconds": 9.865480600041337,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 407662592,
+      "stdout_sha256": "3710e2f213156df1e0cd034ea5b3eaadc3abed538c454db0e86189c7f677ae88",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T03:57:32.496630+00:00",
+      "seconds": 8.053274200006854,
+      "exit_code": 0,
+      "worker_cpu_seconds": 4.96875,
+      "worker_rss_bytes": 407654400,
+      "stdout_sha256": "8b67f8afee522b9448c5cbe5a2611ac7e23458092bd947922b705abceec0656d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T03:57:40.872901+00:00",
+      "seconds": 13.031725699955132,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 407654400,
+      "stdout_sha256": "646d9c14f7deee0d8491c07b697f2dba119d1bfdc2d857279fe0f8943a953e3a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T03:57:54.232060+00:00",
+      "seconds": 9.330751899979077,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 407654400,
+      "stdout_sha256": "54fbd72dc02bae1a966e4d0cd8a19d06f9cdadc5bd67d335d04086a348aa4311",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 3,
+      "measured": true,
+      "started_utc": "2026-12-10T03:58:03.873370+00:00",
+      "seconds": 11.880456700047944,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 407654400,
+      "stdout_sha256": "6319d48154243409c599f386dcac6e12f612347675761e18c34235dbd32d80f7",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 3,
+      "measured": true,
+      "started_utc": "2026-12-10T03:58:16.088523+00:00",
+      "seconds": 9.119463399983943,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 407654400,
+      "stdout_sha256": "69504d2b768b958c5ceda5c80293fb62d9fb46245cfa580e4d86b93b303c000f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 3,
+      "measured": true,
+      "started_utc": "2026-12-10T03:58:25.532175+00:00",
+      "seconds": 7.4315521999960765,
+      "exit_code": 0,
+      "worker_cpu_seconds": 4.421875,
+      "worker_rss_bytes": 406319104,
+      "stdout_sha256": "123c1d9d93c491a6e8df73a2fa9f43d433f450a592befceda73ca247f3c19a7d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 4,
+      "measured": true,
+      "started_utc": "2026-12-10T03:58:33.281906+00:00",
+      "seconds": 7.387483200000133,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 406319104,
+      "stdout_sha256": "17c68d70404e4b064eeef785dac4a309f1208c6867ddfba5e35909784a015fa4",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 4,
+      "measured": true,
+      "started_utc": "2026-12-10T03:58:40.989856+00:00",
+      "seconds": 7.325091200007591,
+      "exit_code": 0,
+      "worker_cpu_seconds": 4.21875,
+      "worker_rss_bytes": 408928256,
+      "stdout_sha256": "e38958f5f464641293e9d6d4f02d110be5ce20fa76e8d3a86cf90bf43dfc7c22",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 4,
+      "measured": true,
+      "started_utc": "2026-12-10T03:58:48.637430+00:00",
+      "seconds": 9.307013399957214,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 408928256,
+      "stdout_sha256": "6bb3a6fac3d21d93eabea7107feea9e730830478f3c6bb2559d7f97e16a35b8d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T03:58:58.276282+00:00",
+      "seconds": 6.561157700023614,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 408928256,
+      "stdout_sha256": "36e9402afdef60c939e2f1c0d6d9682cf41350ebb79d1d950a36abb8acc49ef7",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "2144ffe662f3f30d9fbd6cab184d0e5a5c17159c73846dae22af86503344588a"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T03:59:05.156351+00:00",
+      "seconds": 5.09036059997743,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 408928256,
+      "stdout_sha256": "47fdafcc9f18cb7e705a31e5d1fd3a35b0e4c29715ca53f20dd94d5cf0c4156f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "8d38075103996b6db0e263c966f6b015655e0f26eefcecfad257da4daed3e400"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T03:59:10.571444+00:00",
+      "seconds": 4.9883965000044554,
+      "exit_code": 0,
+      "worker_cpu_seconds": 1.046875,
+      "worker_rss_bytes": 408514560,
+      "stdout_sha256": "623d60d0bbe2c1407d9694dd661e091b923a3855cb524c108e99acdc8b08c28d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "cad2f778f77f13b69c6f9c6bb0128df3463f7adb808d1d49031aee36386f3acd"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T03:59:15.883378+00:00",
+      "seconds": 5.045123100047931,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 408514560,
+      "stdout_sha256": "3d9d5bdca2bfa7c1a3c985f608381c209d835a40340cf4825bf935970fbab692",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "4aac430f2294f2242f49ae5b9a67067a5616f2b815407775705a8058eb345270"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T03:59:21.252675+00:00",
+      "seconds": 5.094984400027897,
+      "exit_code": 0,
+      "worker_cpu_seconds": 1.1875,
+      "worker_rss_bytes": 408784896,
+      "stdout_sha256": "b482d05791127548766602837d2c576f326b72ea5adda7eb417d072156297d34",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "30680fb65a304434766e2563674b19154c4bb7fcf38d8f4f02fbcdcf9fb2a137"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T03:59:26.668858+00:00",
+      "seconds": 6.8217707999865524,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 408784896,
+      "stdout_sha256": "6a10931e32e857ff7866a7faceeb1e874d4cd9431b0690378e61daa6e18b045e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "26c7441e7a06c0503a83670e3ae5d841c163e52b1bd6478580ed2b1db293ccfd"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T03:59:33.814197+00:00",
+      "seconds": 4.918643200013321,
+      "exit_code": 0,
+      "worker_cpu_seconds": 1.03125,
+      "worker_rss_bytes": 408784896,
+      "stdout_sha256": "ccfcade219c90d393af95d4750fbe1550e8a3bb44c280e82cba1ed18525af6d3",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "3ee5a3dd28efccea7d1a5b687666b9b63c57ced4c4c9f25a5ddfd96940cadce5"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T03:59:39.051944+00:00",
+      "seconds": 6.3245439999736845,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 408784896,
+      "stdout_sha256": "ccd38ac70f4cd47e5f98c1ee2884cdb47e0590bb31d52c43da748801d4d00fda",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "2d3ab6146a55ae55a622d6d5821afb5709955c2502bd24688c9c044b27f3f886"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T03:59:45.695589+00:00",
+      "seconds": 5.019588900031522,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 408784896,
+      "stdout_sha256": "ed7bad5a6361edeba6ce7de5df40c3ddb529b6660ff9bfe6521a00945b9c02ac",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "24ef285e41daa6de5ba856a4f4da8b6de7da76821d41d19ffeae67026eecb046"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 3,
+      "measured": true,
+      "started_utc": "2026-12-10T03:59:51.036121+00:00",
+      "seconds": 6.829210399999283,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 408784896,
+      "stdout_sha256": "10189f3620e2bcbedc108fc3f69134d457dd1b26c95be0a7f473a1af197c40cd",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "67e7f42c67cee719129a3d6eaffc7375dadb1460554acd8a52e299f2106eb8dd"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 3,
+      "measured": true,
+      "started_utc": "2026-12-10T03:59:58.183310+00:00",
+      "seconds": 5.007302500016522,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 408784896,
+      "stdout_sha256": "d87a2fd9ddbeb01558895b2c49b57dd9f4efe42fa12181c67fe72f140e3f257b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "dcbed2c07e40b76a1e983bfbbe03ed9b1fc2b2c8adfa77074c1eb7a2cc97520d"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 3,
+      "measured": true,
+      "started_utc": "2026-12-10T04:00:03.529824+00:00",
+      "seconds": 5.034874000004493,
+      "exit_code": 0,
+      "worker_cpu_seconds": 1.0625,
+      "worker_rss_bytes": 407900160,
+      "stdout_sha256": "1209825dcd2e4fe6b021991f3bc6ba5f933c1bfaecfc73041e5662d3c3931f82",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "6d1846393c42ddc630cd8534dafd67aaded56c01ae97f8a5f0085fd51defe62b"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 4,
+      "measured": true,
+      "started_utc": "2026-12-10T04:00:08.897222+00:00",
+      "seconds": 4.9818744999938644,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 407900160,
+      "stdout_sha256": "4c40bf24037c53db172502784f4ae053c5d2325fbccfd69ebad6dfd83c24efd0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "b64b8168a5dac7ebd4606df63628935bb7fac1890000f56a33efb4022f504495"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 4,
+      "measured": true,
+      "started_utc": "2026-12-10T04:00:14.208095+00:00",
+      "seconds": 4.918922399985604,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.921875,
+      "worker_rss_bytes": 408666112,
+      "stdout_sha256": "4229d38fd9297a4c81547311635cb0a74dce97714d461e2a67384768693d5581",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "ea1283bb95bb49e7a92b7370578be0fec3046ad99a331aa3f0d5d2050ac19663"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 4,
+      "measured": true,
+      "started_utc": "2026-12-10T04:00:19.441691+00:00",
+      "seconds": 6.562049600004684,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 408666112,
+      "stdout_sha256": "e74dd3cd80c23ce6552d5d5cd226890c8b2af96202faeb650a4cca382e8fda48",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "7faf4679024fdcd02b7b83ba648e06fc9330cd10aa871ea865003dddaaaab54b"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "noop",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T04:00:26.325518+00:00",
+      "seconds": 4.73014709999552,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 408666112,
+      "stdout_sha256": "e5b6e7fbf6f4bcfdc6f1513334f5ccdb44c43009b869ea7a6ab796a7e35b7122",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "7faf4679024fdcd02b7b83ba648e06fc9330cd10aa871ea865003dddaaaab54b"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "noop",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T04:00:31.376176+00:00",
+      "seconds": 3.9662719000480138,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 408666112,
+      "stdout_sha256": "e4c08d6c7052dd023b6580de3655d06aba27a989a88c927c96bad140be218969",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "ea1283bb95bb49e7a92b7370578be0fec3046ad99a331aa3f0d5d2050ac19663"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "noop",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T04:00:35.675505+00:00",
+      "seconds": 3.8316375000285916,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.328125,
+      "worker_rss_bytes": 400605184,
+      "stdout_sha256": "7c32d0de41e5aab2ca6ddcee9e0d930a2e3b992b7e9d53c53e2045c96774d4a6",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "ea1283bb95bb49e7a92b7370578be0fec3046ad99a331aa3f0d5d2050ac19663"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "noop",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T04:00:39.825683+00:00",
+      "seconds": 3.80133799999021,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 400605184,
+      "stdout_sha256": "8002ae13f6648d69378300bd4089eb22bc4c4f648e4835574f08e98162fb28ab",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "ea1283bb95bb49e7a92b7370578be0fec3046ad99a331aa3f0d5d2050ac19663"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "noop",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T04:00:43.962692+00:00",
+      "seconds": 3.8430469000013545,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.21875,
+      "worker_rss_bytes": 400605184,
+      "stdout_sha256": "b950b1ff7391ce2dceb64db47f47e9c41cd4ebedf22af774c0abfe7aa697c317",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "ea1283bb95bb49e7a92b7370578be0fec3046ad99a331aa3f0d5d2050ac19663"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "noop",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T04:00:48.127377+00:00",
+      "seconds": 4.512256900023203,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 400605184,
+      "stdout_sha256": "ec80fb341d466dec1dd0e645c6b49e695d493989f8d53a61c5fe2636314565ec",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "7faf4679024fdcd02b7b83ba648e06fc9330cd10aa871ea865003dddaaaab54b"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "noop",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T04:00:52.987886+00:00",
+      "seconds": 4.02916809997987,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.53125,
+      "worker_rss_bytes": 400605184,
+      "stdout_sha256": "be97aa9e131ec833294b8bf61cd6aac342a5dc49b40f1998f36d8a17eb91d6c1",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "ea1283bb95bb49e7a92b7370578be0fec3046ad99a331aa3f0d5d2050ac19663"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "noop",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T04:00:57.328698+00:00",
+      "seconds": 4.58128260000376,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 400719872,
+      "stdout_sha256": "c44225f93d7e0860da55581703d48aab40b4eb70248b112517e0dcfb110d3c4e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "7faf4679024fdcd02b7b83ba648e06fc9330cd10aa871ea865003dddaaaab54b"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "noop",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T04:01:02.227969+00:00",
+      "seconds": 3.9329996000160463,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 400719872,
+      "stdout_sha256": "18c7adbb9389c343bf24820ec282001b9fc15cf35e63754b9a09937be9dd6102",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "gradle_tasks": [],
+      "class_sha256": "ea1283bb95bb49e7a92b7370578be0fec3046ad99a331aa3f0d5d2050ac19663"
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T04:02:57.119943+00:00",
+      "seconds": 6.855053499981295,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 496455680,
+      "stdout_sha256": "224b4542aaf8d552fd2fd9110ad30c8203ae931fa4255268f23da0bcb2b27cf4",
+      "stderr_sha256": "cc8e28fcaf075e2a0e8908fa08488aeb38b1146980b4a051af23f76179c4c436",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T04:03:04.294722+00:00",
+      "seconds": 5.442305699980352,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 496455680,
+      "stdout_sha256": "d3b0d9e60f737b5d919adf77ac9eaba32dea60a022ce50fd2d1ea7d88de7df41",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2"
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T04:03:10.057311+00:00",
+      "seconds": 4.753732800018042,
+      "exit_code": 0,
+      "worker_cpu_seconds": 10.71875,
+      "worker_rss_bytes": 592277504,
+      "stdout_sha256": "d39e3643c0b500bf1ec6a360f621ebc63e53353455ee5485a42da43367444834",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2"
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T04:03:15.131481+00:00",
+      "seconds": 5.014688900031615,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 592277504,
+      "stdout_sha256": "d39e3643c0b500bf1ec6a360f621ebc63e53353455ee5485a42da43367444834",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2"
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T04:03:20.474677+00:00",
+      "seconds": 5.062737400003243,
+      "exit_code": 0,
+      "worker_cpu_seconds": 10.75,
+      "worker_rss_bytes": 497123328,
+      "stdout_sha256": "d39e3643c0b500bf1ec6a360f621ebc63e53353455ee5485a42da43367444834",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2"
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T04:03:25.849134+00:00",
+      "seconds": 6.46529099997133,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 497123328,
+      "stdout_sha256": "224b4542aaf8d552fd2fd9110ad30c8203ae931fa4255268f23da0bcb2b27cf4",
+      "stderr_sha256": "cc8e28fcaf075e2a0e8908fa08488aeb38b1146980b4a051af23f76179c4c436",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T04:03:32.632929+00:00",
+      "seconds": 9.516974599973764,
+      "exit_code": 0,
+      "worker_cpu_seconds": 10.484375,
+      "worker_rss_bytes": 593764352,
+      "stdout_sha256": "509bf30e1bc37b4dc108a02b3d4aa762e9346aa9d9fa8b69fa396875fa157d82",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2"
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T04:03:42.462368+00:00",
+      "seconds": 6.920071400003508,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 593764352,
+      "stdout_sha256": "224b4542aaf8d552fd2fd9110ad30c8203ae931fa4255268f23da0bcb2b27cf4",
+      "stderr_sha256": "cc8e28fcaf075e2a0e8908fa08488aeb38b1146980b4a051af23f76179c4c436",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T04:03:49.702652+00:00",
+      "seconds": 9.428799999994226,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 593764352,
+      "stdout_sha256": "509bf30e1bc37b4dc108a02b3d4aa762e9346aa9d9fa8b69fa396875fa157d82",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2"
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 3,
+      "measured": true,
+      "started_utc": "2026-12-10T04:03:59.451007+00:00",
+      "seconds": 6.724259099981282,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 593764352,
+      "stdout_sha256": "224b4542aaf8d552fd2fd9110ad30c8203ae931fa4255268f23da0bcb2b27cf4",
+      "stderr_sha256": "cc8e28fcaf075e2a0e8908fa08488aeb38b1146980b4a051af23f76179c4c436",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 3,
+      "measured": true,
+      "started_utc": "2026-12-10T04:04:06.495169+00:00",
+      "seconds": 4.847525899996981,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 593764352,
+      "stdout_sha256": "d39e3643c0b500bf1ec6a360f621ebc63e53353455ee5485a42da43367444834",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2"
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 3,
+      "measured": true,
+      "started_utc": "2026-12-10T04:04:11.663530+00:00",
+      "seconds": 4.597541999944951,
+      "exit_code": 0,
+      "worker_cpu_seconds": 9.5,
+      "worker_rss_bytes": 512753664,
+      "stdout_sha256": "d39e3643c0b500bf1ec6a360f621ebc63e53353455ee5485a42da43367444834",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2"
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 4,
+      "measured": true,
+      "started_utc": "2026-12-10T04:04:16.593429+00:00",
+      "seconds": 4.8212640000274405,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 512753664,
+      "stdout_sha256": "d39e3643c0b500bf1ec6a360f621ebc63e53353455ee5485a42da43367444834",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2"
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 4,
+      "measured": true,
+      "started_utc": "2026-12-10T04:04:21.746178+00:00",
+      "seconds": 4.933682399976533,
+      "exit_code": 0,
+      "worker_cpu_seconds": 9.453125,
+      "worker_rss_bytes": 513712128,
+      "stdout_sha256": "d39e3643c0b500bf1ec6a360f621ebc63e53353455ee5485a42da43367444834",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2"
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 4,
+      "measured": true,
+      "started_utc": "2026-12-10T04:04:26.994026+00:00",
+      "seconds": 6.106099599972367,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 513712128,
+      "stdout_sha256": "1d5d182d6be4255a3a0b23aa17970263ac8ddf41ea7ffea587a64713d8d2e4fb",
+      "stderr_sha256": "cc8e28fcaf075e2a0e8908fa08488aeb38b1146980b4a051af23f76179c4c436",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:clean",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T04:04:33.422170+00:00",
+      "seconds": 2.9528387999744155,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 513712128,
+      "stdout_sha256": "3c7c333c781f907fb08c31b5585619667a0a5be34580f990ec4e0c09b9693a50",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "4f28f7edf1f147d0b6adff7239a344b77b158fbb4315a2007d087cd358ec09b9"
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T04:04:36.708454+00:00",
+      "seconds": 2.799164399970323,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 513712128,
+      "stdout_sha256": "21e87d616522bc2beb79c39a651d4d7c8ad7261c1804e279b2c542c540716757",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "24c286168ac2b68e596722a057506688487ca8515ca08ea472e3ffb5e8810112"
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T04:04:39.829510+00:00",
+      "seconds": 2.703748399973847,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.09375,
+      "worker_rss_bytes": 511201280,
+      "stdout_sha256": "21e87d616522bc2beb79c39a651d4d7c8ad7261c1804e279b2c542c540716757",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "4bc22f8afdd3b730a347a368988cdd138e1bbf9cb0fb7939aeac6caaf2f7e77c"
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T04:04:42.859789+00:00",
+      "seconds": 2.6854672000044957,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511201280,
+      "stdout_sha256": "21e87d616522bc2beb79c39a651d4d7c8ad7261c1804e279b2c542c540716757",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "38a00413703616590f61e71ec81a4e1dc441e7d235671ab321ea939ea966f659"
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T04:04:45.864541+00:00",
+      "seconds": 2.7401567999622785,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.078125,
+      "worker_rss_bytes": 511225856,
+      "stdout_sha256": "21e87d616522bc2beb79c39a651d4d7c8ad7261c1804e279b2c542c540716757",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "4353dcbfe8d5ac2e08523d05f64a7f072cac886d164cd6886cb9167463732a49"
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T04:04:48.917745+00:00",
+      "seconds": 2.621412899985444,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511225856,
+      "stdout_sha256": "3c7c333c781f907fb08c31b5585619667a0a5be34580f990ec4e0c09b9693a50",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "cdb185941281a4c338477d2662fc0373ecb52cc12ca88d5da312436bfdc52058"
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T04:04:51.857807+00:00",
+      "seconds": 2.598773000005167,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.046875,
+      "worker_rss_bytes": 511234048,
+      "stdout_sha256": "771aa68fa00a008535e6bf62ed8d5c916076b49305ac9bba25a8336b1f0aedbf",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "340caa888e58c8482b128dd47cb107a21513f46b3635a59222048b0a69cc82c1"
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T04:04:54.770116+00:00",
+      "seconds": 3.0164354000007734,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511234048,
+      "stdout_sha256": "3c7c333c781f907fb08c31b5585619667a0a5be34580f990ec4e0c09b9693a50",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "7715b9b8718de26fc892b309d843ac69ffc5f736b3167345859a7ccb8d76879c"
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T04:04:58.107006+00:00",
+      "seconds": 2.999768799985759,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511234048,
+      "stdout_sha256": "21e87d616522bc2beb79c39a651d4d7c8ad7261c1804e279b2c542c540716757",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "478e2cf12a84e45ff58ac804d7ebf8b338d5c6ab38f97e6855f9df00ee7169df"
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 3,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:01.430455+00:00",
+      "seconds": 2.6682045999914408,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511234048,
+      "stdout_sha256": "3c7c333c781f907fb08c31b5585619667a0a5be34580f990ec4e0c09b9693a50",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "79bca195aeb7882a0cca8f1713980178d747db232f0523f0d109092fad2ed660"
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 3,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:04.421503+00:00",
+      "seconds": 2.9862936999998055,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511234048,
+      "stdout_sha256": "21e87d616522bc2beb79c39a651d4d7c8ad7261c1804e279b2c542c540716757",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "b25ee6e3899f0405f577bbe450f2d77b13f7110377978c5c575985e7672a3987"
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 3,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:07.756919+00:00",
+      "seconds": 2.664710599987302,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.09375,
+      "worker_rss_bytes": 511238144,
+      "stdout_sha256": "21e87d616522bc2beb79c39a651d4d7c8ad7261c1804e279b2c542c540716757",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "cb937110f192b85e82fb6e081af7cb785f012f1a37b6c2d30a3fd6b7e120dc94"
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 4,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:10.740265+00:00",
+      "seconds": 2.758045500027947,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511238144,
+      "stdout_sha256": "21e87d616522bc2beb79c39a651d4d7c8ad7261c1804e279b2c542c540716757",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "63de667f4af468a94eb38bab123d531eeb8f55be16d4f78a703926075625b439"
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 4,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:13.818717+00:00",
+      "seconds": 2.6091359999845736,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.046875,
+      "worker_rss_bytes": 511238144,
+      "stdout_sha256": "771aa68fa00a008535e6bf62ed8d5c916076b49305ac9bba25a8336b1f0aedbf",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "b57b078db374319d22c7ff843fdf9ae16d1a28d43a5ae5982e65b47e91dab898"
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 4,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:16.744106+00:00",
+      "seconds": 2.83825590001652,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511238144,
+      "stdout_sha256": "3c7c333c781f907fb08c31b5585619667a0a5be34580f990ec4e0c09b9693a50",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "EXECUTED"
+        }
+      ],
+      "class_sha256": "1fc20fe50f15021824bce6124af598cb91581ff7d145109b455e5bf060c7fd4d"
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "noop",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:19.894708+00:00",
+      "seconds": 1.7554096999811009,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511238144,
+      "stdout_sha256": "e8b44dc183e7c55b6a0e31f649630278245bef4fe33b829c527909ae22da0092",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "UP-TO-DATE"
+        }
+      ],
+      "class_sha256": "1fc20fe50f15021824bce6124af598cb91581ff7d145109b455e5bf060c7fd4d"
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "noop",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:21.982618+00:00",
+      "seconds": 1.9798016999848187,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511238144,
+      "stdout_sha256": "73dc4fed38984512bc442cea47f81745cb37de54b4bb019c91e8bdd60c74daf9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "UP-TO-DATE"
+        }
+      ],
+      "class_sha256": "b57b078db374319d22c7ff843fdf9ae16d1a28d43a5ae5982e65b47e91dab898"
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "noop",
+      "round": 0,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:24.299565+00:00",
+      "seconds": 1.8247778000077233,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511238144,
+      "stdout_sha256": "c1ea3c7dff4fdfcd35bd42c4da4bb35fee02b49e9847d004fbe74878ad86d31d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "UP-TO-DATE"
+        }
+      ],
+      "class_sha256": "b57b078db374319d22c7ff843fdf9ae16d1a28d43a5ae5982e65b47e91dab898"
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "noop",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:26.444083+00:00",
+      "seconds": 1.8452397999935783,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511238144,
+      "stdout_sha256": "05dca8572174082774f2b0617b69668e486fa53ab212cbe18768ac0016eb0c01",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "UP-TO-DATE"
+        }
+      ],
+      "class_sha256": "b57b078db374319d22c7ff843fdf9ae16d1a28d43a5ae5982e65b47e91dab898"
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "noop",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:28.609215+00:00",
+      "seconds": 1.7759102000272833,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511238144,
+      "stdout_sha256": "05dca8572174082774f2b0617b69668e486fa53ab212cbe18768ac0016eb0c01",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "UP-TO-DATE"
+        }
+      ],
+      "class_sha256": "b57b078db374319d22c7ff843fdf9ae16d1a28d43a5ae5982e65b47e91dab898"
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "noop",
+      "round": 1,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:30.698210+00:00",
+      "seconds": 1.8042844000156038,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511238144,
+      "stdout_sha256": "e8b44dc183e7c55b6a0e31f649630278245bef4fe33b829c527909ae22da0092",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "UP-TO-DATE"
+        }
+      ],
+      "class_sha256": "1fc20fe50f15021824bce6124af598cb91581ff7d145109b455e5bf060c7fd4d"
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "noop",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:32.823977+00:00",
+      "seconds": 1.751470299961511,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511238144,
+      "stdout_sha256": "c1ea3c7dff4fdfcd35bd42c4da4bb35fee02b49e9847d004fbe74878ad86d31d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "UP-TO-DATE"
+        }
+      ],
+      "class_sha256": "b57b078db374319d22c7ff843fdf9ae16d1a28d43a5ae5982e65b47e91dab898"
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "noop",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:34.899270+00:00",
+      "seconds": 1.7159315000171773,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511238144,
+      "stdout_sha256": "c40481112853526a206a4bd78cbc5a7821feb97b880f36586f82de87d2059704",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "UP-TO-DATE"
+        }
+      ],
+      "class_sha256": "1fc20fe50f15021824bce6124af598cb91581ff7d145109b455e5bf060c7fd4d"
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "noop",
+      "round": 2,
+      "measured": true,
+      "started_utc": "2026-12-10T04:05:36.935217+00:00",
+      "seconds": 1.8212302000029013,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 511238144,
+      "stdout_sha256": "c1ea3c7dff4fdfcd35bd42c4da4bb35fee02b49e9847d004fbe74878ad86d31d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "gradle_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:compileGroovy",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":buildSrc:pluginDescriptors",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":buildSrc:jar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:checkKotlinGradlePluginConfigurationErrors",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:javapoetRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:objenesisRepackJar",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processResources",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:processJava21Resources",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileKotlin",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Kotlin",
+          "state": "NO-SOURCE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:java21Classes",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:jar",
+          "state": "UP-TO-DATE"
+        }
+      ],
+      "class_sha256": "b57b078db374319d22c7ff843fdf9ae16d1a28d43a5ae5982e65b47e91dab898"
+    }
+  ],
+  "memory": {
+    "scope": "Post-build worker RSS snapshots, not peak or total build memory.",
+    "minimum_worker_rss_bytes": 323133440,
+    "maximum_worker_rss_bytes": 597721088
+  },
+  "runtime_validation": {
+    "cold": {
+      "maven": {
+        "validation": {
+          "passed": true,
+          "packaged_class_counts": {
+            "javac": 301,
+            "rust": 301
+          },
+          "external_dependency_jars": 124,
+          "fat_jar_contains_current_reactor_jars": true,
+          "packaged_class_bytes_match_compiler_outputs": true,
+          "actual_jvm_versions": [
+            8,
+            21
+          ],
+          "source_origin_checks": true,
+          "runtime_smoke_outputs_match": true
+        },
+        "commands": [
+          {
+            "label": "compile-origin-helper",
+            "exit_code": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "0776deeb6ace85f83d60a9ba535cbe73a21566505b5aec2fd5c75b2bde065172"
+          },
+          {
+            "label": "maven-javac-verify-jdk8",
+            "exit_code": 0,
+            "stdout_sha256": "52b8c35f39bebb5a9a34299d4d997c0eeba9a5cdd880093de58641a2fa7a9650",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "maven-javac-verify-jdk21",
+            "exit_code": 0,
+            "stdout_sha256": "52b8c35f39bebb5a9a34299d4d997c0eeba9a5cdd880093de58641a2fa7a9650",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "maven-rust-verify-jdk8",
+            "exit_code": 0,
+            "stdout_sha256": "52b8c35f39bebb5a9a34299d4d997c0eeba9a5cdd880093de58641a2fa7a9650",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "maven-rust-verify-jdk21",
+            "exit_code": 0,
+            "stdout_sha256": "52b8c35f39bebb5a9a34299d4d997c0eeba9a5cdd880093de58641a2fa7a9650",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "compile-ruoyi-smoke",
+            "exit_code": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "0776deeb6ace85f83d60a9ba535cbe73a21566505b5aec2fd5c75b2bde065172"
+          },
+          {
+            "label": "maven-javac-smoke-jdk8",
+            "exit_code": 0,
+            "stdout_sha256": "0050b537fbac8d3762e3bc30942ef6494536a2b4c1270e2caa13d4128de16f73",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "maven-rust-smoke-jdk8",
+            "exit_code": 0,
+            "stdout_sha256": "0050b537fbac8d3762e3bc30942ef6494536a2b4c1270e2caa13d4128de16f73",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "maven-javac-smoke-jdk21",
+            "exit_code": 0,
+            "stdout_sha256": "1756c17b2b0ac4838fe92ac91cd90cdeb52e8f5fc0ca0013909e30c0300fc875",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "maven-rust-smoke-jdk21",
+            "exit_code": 0,
+            "stdout_sha256": "1756c17b2b0ac4838fe92ac91cd90cdeb52e8f5fc0ca0013909e30c0300fc875",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      "gradle": {
+        "validation": {
+          "passed": true,
+          "jar_class_counts": {
+            "javac": 1197,
+            "rust": 1197
+          },
+          "packaged_class_bytes_match_compiler_outputs": true,
+          "actual_jvm_versions": [
+            17,
+            21
+          ],
+          "java21_multi_release_entry_verified": true,
+          "source_origin_checks": true,
+          "spring_runtime_smoke_outputs_match": true
+        },
+        "commands": [
+          {
+            "label": "compile-origin-helper",
+            "exit_code": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "0776deeb6ace85f83d60a9ba535cbe73a21566505b5aec2fd5c75b2bde065172"
+          },
+          {
+            "label": "gradle-javac-export-classpath",
+            "exit_code": 0,
+            "stdout_sha256": "b7876ca15c581c2970ae73d557b69a85086f5c0b0c9e6e367a77f98dac836605",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "gradle-javac-verify-smoke-jdk17",
+            "exit_code": 0,
+            "stdout_sha256": "5b9145858082837940fa83551b2c904a25948e985ce019208531ba9fe722d4f7",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "gradle-javac-verify-smoke-jdk21",
+            "exit_code": 0,
+            "stdout_sha256": "5b9145858082837940fa83551b2c904a25948e985ce019208531ba9fe722d4f7",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "gradle-rust-export-classpath",
+            "exit_code": 0,
+            "stdout_sha256": "a49137b66c2b0e4dedd1d1a1a7ef87fcc71a297f99327141754fd7e3c072b56d",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "gradle-rust-verify-smoke-jdk17",
+            "exit_code": 0,
+            "stdout_sha256": "5b9145858082837940fa83551b2c904a25948e985ce019208531ba9fe722d4f7",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "gradle-rust-verify-smoke-jdk21",
+            "exit_code": 0,
+            "stdout_sha256": "5b9145858082837940fa83551b2c904a25948e985ce019208531ba9fe722d4f7",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      }
+    },
+    "warm": {
+      "maven": {
+        "validation": {
+          "passed": true,
+          "packaged_class_counts": {
+            "javac": 301,
+            "rust": 301
+          },
+          "external_dependency_jars": 124,
+          "fat_jar_contains_current_reactor_jars": true,
+          "packaged_class_bytes_match_compiler_outputs": true,
+          "actual_jvm_versions": [
+            8,
+            21
+          ],
+          "source_origin_checks": true,
+          "runtime_smoke_outputs_match": true
+        },
+        "commands": [
+          {
+            "label": "compile-origin-helper",
+            "exit_code": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "0776deeb6ace85f83d60a9ba535cbe73a21566505b5aec2fd5c75b2bde065172"
+          },
+          {
+            "label": "maven-javac-verify-jdk8",
+            "exit_code": 0,
+            "stdout_sha256": "52b8c35f39bebb5a9a34299d4d997c0eeba9a5cdd880093de58641a2fa7a9650",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "maven-javac-verify-jdk21",
+            "exit_code": 0,
+            "stdout_sha256": "52b8c35f39bebb5a9a34299d4d997c0eeba9a5cdd880093de58641a2fa7a9650",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "maven-rust-verify-jdk8",
+            "exit_code": 0,
+            "stdout_sha256": "52b8c35f39bebb5a9a34299d4d997c0eeba9a5cdd880093de58641a2fa7a9650",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "maven-rust-verify-jdk21",
+            "exit_code": 0,
+            "stdout_sha256": "52b8c35f39bebb5a9a34299d4d997c0eeba9a5cdd880093de58641a2fa7a9650",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "compile-ruoyi-smoke",
+            "exit_code": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "0776deeb6ace85f83d60a9ba535cbe73a21566505b5aec2fd5c75b2bde065172"
+          },
+          {
+            "label": "maven-javac-smoke-jdk8",
+            "exit_code": 0,
+            "stdout_sha256": "0050b537fbac8d3762e3bc30942ef6494536a2b4c1270e2caa13d4128de16f73",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "maven-rust-smoke-jdk8",
+            "exit_code": 0,
+            "stdout_sha256": "0050b537fbac8d3762e3bc30942ef6494536a2b4c1270e2caa13d4128de16f73",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "maven-javac-smoke-jdk21",
+            "exit_code": 0,
+            "stdout_sha256": "1756c17b2b0ac4838fe92ac91cd90cdeb52e8f5fc0ca0013909e30c0300fc875",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "maven-rust-smoke-jdk21",
+            "exit_code": 0,
+            "stdout_sha256": "1756c17b2b0ac4838fe92ac91cd90cdeb52e8f5fc0ca0013909e30c0300fc875",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      "gradle": {
+        "validation": {
+          "passed": true,
+          "jar_class_counts": {
+            "javac": 1197,
+            "rust": 1197
+          },
+          "packaged_class_bytes_match_compiler_outputs": true,
+          "actual_jvm_versions": [
+            17,
+            21
+          ],
+          "java21_multi_release_entry_verified": true,
+          "source_origin_checks": true,
+          "spring_runtime_smoke_outputs_match": true
+        },
+        "commands": [
+          {
+            "label": "compile-origin-helper",
+            "exit_code": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "0776deeb6ace85f83d60a9ba535cbe73a21566505b5aec2fd5c75b2bde065172"
+          },
+          {
+            "label": "gradle-javac-export-classpath",
+            "exit_code": 0,
+            "stdout_sha256": "b7876ca15c581c2970ae73d557b69a85086f5c0b0c9e6e367a77f98dac836605",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "gradle-javac-verify-smoke-jdk17",
+            "exit_code": 0,
+            "stdout_sha256": "5b9145858082837940fa83551b2c904a25948e985ce019208531ba9fe722d4f7",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "gradle-javac-verify-smoke-jdk21",
+            "exit_code": 0,
+            "stdout_sha256": "5b9145858082837940fa83551b2c904a25948e985ce019208531ba9fe722d4f7",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "gradle-rust-export-classpath",
+            "exit_code": 0,
+            "stdout_sha256": "a49137b66c2b0e4dedd1d1a1a7ef87fcc71a297f99327141754fd7e3c072b56d",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "gradle-rust-verify-smoke-jdk17",
+            "exit_code": 0,
+            "stdout_sha256": "5b9145858082837940fa83551b2c904a25948e985ce019208531ba9fe722d4f7",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "label": "gradle-rust-verify-smoke-jdk21",
+            "exit_code": 0,
+            "stdout_sha256": "5b9145858082837940fa83551b2c904a25948e985ce019208531ba9fe722d4f7",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      }
+    }
+  },
+  "input_java_hashes_restored": 18382,
+  "worker_exit_code": 0,
+  "provenance": {
+    "raw_report_sha256": "492810925e166c0d796d8a52dad1387de44a7c0d8c7ac92d89f35e76a32867f1",
+    "harness_sha256": "52bbb73e84d27d53ba09b12b127f7b92f8ca946eb22db2073eabd3de907d0aa5",
+    "prepared_input_manifest_sha256": "060872f3d75dfcc47803e9ef82aebd528df9ecaf1f4ec1604bf944d3dcac2bd9"
+  },
+  "interpretation_limits": [
+    "Desktop measurements vary; all samples, means and outliers retained.",
+    "Normal Gradle up-to-date behavior is retained. No-edit Java tasks all skip compilation and do not measure compiler speed.",
+    "Maven in-process javac and Gradle warm-daemon javac retain their normal integration; Rust uses external compiler clients.",
+    "The single-file edit scenarios measure complete build commands and may compile more than the changed file.",
+    "Only the most recent merged classpath index is retained, so switching Maven modules or Gradle compilation profiles can rebuild that index.",
+    "The known source-dependency constant initialization compatibility limitation remains unresolved."
+  ],
+  "direct_class_bytes_equal_to_previous_compiler": true,
+  "known_source_dependency_constant_gap": {
+    "unresolved": true,
+    "outputs": {
+      "javac": "1\n",
+      "rust_process": "initialized\n1\n",
+      "rust_worker": "initialized\n1\n"
+    },
+    "compiler_sha256": "4ec0fd4fa668982c09e7129ee5cdd8e815b78c93fcb33ea54f574a9825f7d485",
+    "fixture": "fixtures/regressions/sourcepath-constant"
+  },
+  "regression_validation": {
+    "mode": "full",
+    "status": "passed",
+    "native_passed": 788,
+    "native_failed": 0,
+    "native_executables": 142,
+    "native_all_executables_completed": true,
+    "tools_passed": 99,
+    "upstream_counts": {
+      "unsupported": 1531,
+      "passed": 1305,
+      "outcome_only": 897
+    },
+    "upstream_issues": [],
+    "all_javac_cases_passed": false,
+    "source_manifest_sha256": "da6b5c23ee33d28aa4cd60f359f07e8b984c0e626899a7130e53e6ee1a68970f",
+    "raw_report_sha256": "a538a48924325dc808399436919f6826ce51dd6938442544407991564bf20b74",
+    "compiler_Rust_sources_match_measured_snapshot": true,
+    "integrity": {
+      "snapshot_unchanged": true,
+      "upstream_inputs_unchanged": true,
+      "driver_unchanged": true,
+      "native_binaries_unchanged": true,
+      "jdk_inputs_unchanged": true
+    }
+  }
+}

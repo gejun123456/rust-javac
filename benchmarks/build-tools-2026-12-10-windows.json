@@ -1,0 +1,407 @@
+{
+  "schema": 1,
+  "date": "2026-12-10",
+  "status": "completed",
+  "scope": "Real project configuration, Java/Kotlin compilation, resources and JAR/Boot repackaging. Unit tests excluded at user request. Results apply to these snapshots and integration settings.",
+  "machine": {
+    "os": "Windows-11-10.0.26200-SP0",
+    "architecture": "AMD64",
+    "cpu": "Intel Core i5-13600K",
+    "logical_cpus": 20,
+    "ram_gib": 24
+  },
+  "tools": {
+    "maven": "3.9.12",
+    "gradle": "8.14.3",
+    "jdk": "Azul Zulu 21.0.11"
+  },
+  "compiler": {
+    "sha256": "d8923035b772718ff4fb44496358d1fb4bc1a26f1ae2fdb5d3d0fbfa4009fbbf",
+    "cli_followup": {
+      "accepted_option": "-XDuseUnsharedTable=true",
+      "focused_cli_tests_passed": 9,
+      "focused_cli_tests_failed": 0,
+      "backend_source_matches_verified_2026_12_09_snapshot": true,
+      "full_native_suite_rerun": false
+    }
+  },
+  "protocol": {
+    "clean_rounds": 5,
+    "incremental_rounds": 5,
+    "noop_rounds": 3,
+    "warmup_clean_rounds_per_flavor": {
+      "maven": 1,
+      "gradle": 2
+    },
+    "dependency_downloads_timed": false,
+    "unit_tests_timed": false,
+    "gradle_daemon": "warm; default javac compiler API retained",
+    "gradle_build_cache": false,
+    "gradle_up_to_date_checks": true,
+    "wall_time": "caller process start through exit; configuration, resource processing and JAR/repackaging included",
+    "incremental_edit": "Add/update one private static final integer field in a leaf source; validate its ConstantValue in the resulting class outside timing.",
+    "order": "alternate which compiler runs first each round; one build at a time"
+  },
+  "projects": {
+    "maven": {
+      "name": "RuoYi 4.7.7 working-tree snapshot",
+      "revision": "e405becf9ad082f66db63433d04988d6e27fe636",
+      "tracked_worktree_dirty": true,
+      "java_sources": 271,
+      "modules": 6,
+      "java_hashes_match_previous_verified_dataset": true,
+      "compiler_plugin": "3.1",
+      "boot_repackage_plugin": "2.1.1.RELEASE",
+      "language_profile": "source=target=1.8; host JDK21 APIs, matching the original POM",
+      "default_javac": "In-process compiler API; a fresh Maven JVM for every command",
+      "rust_javac": "External CLI via compiler-plugin fork/executable",
+      "tasks": {
+        "clean": "mvn -o -B -ntp -DskipTests clean package",
+        "incremental": "mvn -o -B -ntp -DskipTests package",
+        "noop": "same package command, no source edits"
+      },
+      "common_configuration": [
+        "proc:none; remaining original lifecycle and plugin versions retained"
+      ],
+      "edited_source": "ruoyi-admin/src/main/java/com/ruoyi/web/controller/system/SysIndexController.java"
+    },
+    "gradle": {
+      "name": "Spring Framework 6.2.19 spring-core JAR and spring-jcl dependency",
+      "revision": "6214eae8bd02c2ed7ab382bb8d16a9cc6de49522",
+      "tracked_worktree_dirty": false,
+      "java_sources": {
+        "core_base": 728,
+        "spring_jcl": 8,
+        "java21_overlay": 1
+      },
+      "kotlin_included": true,
+      "language_profile": "JDK21; release17 base/JCL and release21 multi-release overlay",
+      "default_javac": "Default compiler API in warm Gradle daemon",
+      "rust_javac": "All three JavaCompile tasks fork the identical Rust binary in a private JDK layout",
+      "tasks": {
+        "clean": "gradlew --offline --no-build-cache :spring-core:clean :spring-jcl:clean :spring-core:jar",
+        "incremental": "gradlew --offline --no-build-cache :spring-core:jar",
+        "noop": "same jar command, no source edits"
+      },
+      "common_configuration": [
+        "Annotation processing and ErrorProne disabled.",
+        "Warning-as-error enforcement disabled; remaining lint flags retained.",
+        "JNI header generation disabled.",
+        "Build cache disabled so clean builds compile; ordinary up-to-date and incremental settings retained."
+      ],
+      "integration_script": "build-tools/spring-framework.init.gradle",
+      "edited_source": "spring-core/src/main/java/org/springframework/util/NumberUtils.java"
+    }
+  },
+  "summary": {
+    "maven": {
+      "clean": {
+        "samples_seconds": {
+          "javac": [
+            11.451328399998602,
+            10.242974000051618,
+            10.47578410001006,
+            10.582051900040824,
+            10.399047000042628
+          ],
+          "rust": [
+            19.690705400018487,
+            8.100490199984051,
+            7.629622799984645,
+            7.712964900012594,
+            7.9498107000254095
+          ]
+        },
+        "median_seconds": {
+          "javac": 10.47578410001006,
+          "rust": 7.9498107000254095
+        },
+        "speedup": 1.3177400689524061,
+        "saved_seconds": 2.5259733999846503,
+        "time_reduction_percent": 24.11249960737759,
+        "samples_per_compiler": 5,
+        "mean_seconds": {
+          "javac": 10.630237080028746,
+          "rust": 10.216718800005037
+        },
+        "range_seconds": {
+          "javac": [
+            10.242974000051618,
+            11.451328399998602
+          ],
+          "rust": [
+            7.629622799984645,
+            19.690705400018487
+          ]
+        }
+      },
+      "incremental": {
+        "samples_seconds": {
+          "javac": [
+            7.5492801000364125,
+            6.801817300030962,
+            7.1879110999871045,
+            6.509187200048473,
+            6.623629299981985
+          ],
+          "rust": [
+            5.313563800009433,
+            5.281989700044505,
+            5.191077600000426,
+            5.308118100045249,
+            5.2440249000210315
+          ]
+        },
+        "median_seconds": {
+          "javac": 6.801817300030962,
+          "rust": 5.281989700044505
+        },
+        "speedup": 1.2877377061098114,
+        "saved_seconds": 1.5198275999864563,
+        "time_reduction_percent": 22.344434331976814,
+        "samples_per_compiler": 5,
+        "mean_seconds": {
+          "javac": 6.934365000016987,
+          "rust": 5.267754820024129
+        },
+        "range_seconds": {
+          "javac": [
+            6.509187200048473,
+            7.5492801000364125
+          ],
+          "rust": [
+            5.191077600000426,
+            5.313563800009433
+          ]
+        }
+      },
+      "noop": {
+        "samples_seconds": {
+          "javac": [
+            4.544277900015004,
+            5.363167500006966,
+            5.443567399983294
+          ],
+          "rust": [
+            5.658514299953822,
+            6.759269099973608,
+            6.823003800003789
+          ]
+        },
+        "median_seconds": {
+          "javac": 5.363167500006966,
+          "rust": 6.759269099973608
+        },
+        "speedup": 0.7934537626306234,
+        "saved_seconds": -1.3961015999666415,
+        "time_reduction_percent": -26.031288412394883,
+        "samples_per_compiler": 3,
+        "mean_seconds": {
+          "javac": 5.117004266668421,
+          "rust": 6.413595733310406
+        },
+        "range_seconds": {
+          "javac": [
+            4.544277900015004,
+            5.443567399983294
+          ],
+          "rust": [
+            5.658514299953822,
+            6.823003800003789
+          ]
+        }
+      }
+    },
+    "gradle": {
+      "clean": {
+        "samples_seconds": {
+          "javac": [
+            6.581521400017664,
+            6.11219729995355,
+            5.71521410002606,
+            5.785527700034436,
+            5.855971899989527
+          ],
+          "rust": [
+            4.670785300026182,
+            4.706743099959567,
+            4.727679300005548,
+            4.67777249997016,
+            5.59069520002231
+          ]
+        },
+        "median_seconds": {
+          "javac": 5.855971899989527,
+          "rust": 4.706743099959567
+        },
+        "speedup": 1.2441664598265054,
+        "saved_seconds": 1.1492288000299595,
+        "time_reduction_percent": 19.62490291375911,
+        "samples_per_compiler": 5,
+        "mean_seconds": {
+          "javac": 6.010086480004247,
+          "rust": 4.8747350799967535
+        },
+        "range_seconds": {
+          "javac": [
+            5.71521410002606,
+            6.581521400017664
+          ],
+          "rust": [
+            4.670785300026182,
+            5.59069520002231
+          ]
+        }
+      },
+      "incremental": {
+        "samples_seconds": {
+          "javac": [
+            3.9076451000291854,
+            3.776398599962704,
+            3.4890015000128187,
+            3.11755439999979,
+            3.1410988999996334
+          ],
+          "rust": [
+            3.0209585999837145,
+            3.999623099982273,
+            2.836379299988039,
+            3.2188502999488264,
+            2.9571347000310197
+          ]
+        },
+        "median_seconds": {
+          "javac": 3.4890015000128187,
+          "rust": 3.0209585999837145
+        },
+        "speedup": 1.1549319146682868,
+        "saved_seconds": 0.4680429000291042,
+        "time_reduction_percent": 13.414809366730985,
+        "samples_per_compiler": 5,
+        "mean_seconds": {
+          "javac": 3.4863397000008263,
+          "rust": 3.2065891999867744
+        },
+        "range_seconds": {
+          "javac": [
+            3.11755439999979,
+            3.9076451000291854
+          ],
+          "rust": [
+            2.836379299988039,
+            3.999623099982273
+          ]
+        }
+      },
+      "noop": {
+        "samples_seconds": {
+          "javac": [
+            1.9931199999991804,
+            2.436638100014534,
+            1.9680414999602363
+          ],
+          "rust": [
+            1.9202803000225686,
+            2.052306299970951,
+            1.826527500001248
+          ]
+        },
+        "median_seconds": {
+          "javac": 1.9931199999991804,
+          "rust": 1.9202803000225686
+        },
+        "speedup": 1.0379318060888068,
+        "saved_seconds": 0.07283969997661188,
+        "time_reduction_percent": 3.6545566737899327,
+        "samples_per_compiler": 3,
+        "mean_seconds": {
+          "javac": 2.1325998666579835,
+          "rust": 1.933038033331589
+        },
+        "range_seconds": {
+          "javac": [
+            1.9680414999602363,
+            2.436638100014534
+          ],
+          "rust": [
+            1.826527500001248,
+            2.052306299970951
+          ]
+        }
+      }
+    }
+  },
+  "no_source_edit_observations": {
+    "maven": {
+      "both_variants_recompile_ruoyi_quartz_sources": 18,
+      "rust_median_time_increase_percent": 26.031288412394883
+    },
+    "gradle": {
+      "java_compile_tasks_skipped_for_both_variants": true,
+      "interpretation": "No Java compiler executed. The small timing difference reflects build/configuration variability."
+    }
+  },
+  "measurement_notes": [
+    "All Maven clean samples retained, including a 19.6907054-second Rust outlier. Median time reduction is 24.1%; arithmetic means are 10.630 seconds javac and 10.217 seconds Rust, about 3.9% reduction.",
+    "Incremental input is a private constant change in one leaf class; output ConstantValue is verified each round. This does not represent every type of source edit.",
+    "One genuine no-edit Maven sample exposed an overly strict no-compilation harness guard. It was retained; the same marker source contents and pre-compilation timestamps were restored before continuing.",
+    "An initial Gradle series was invalidated because the adapter mutated a shared upstream compiler-argument list, accumulating 83 proc:none arguments and forcing recompilation. Preliminary data is preserved privately. Final results copy/deduplicate user arguments and passed four no-edit/up-to-date validation builds. The stable generated argument file contains one explicit and one Gradle-generated proc:none.",
+    "Gradle requires the version-specific init script and private JDK layout; annotation processing, ErrorProne, JNI headers and warning-as-error policy are disabled for both variants. This is a configured integration benchmark, not an unmodified drop-in claim."
+  ],
+  "validation": {
+    "unit_tests_executed": false,
+    "included_in_timing": false,
+    "maven": {
+      "passed": true,
+      "packaged_class_counts": {
+        "javac": 301,
+        "rust": 301
+      },
+      "external_dependency_jars": 124,
+      "fat_jar_contains_current_reactor_jars": true,
+      "packaged_class_bytes_match_compiler_outputs": true,
+      "actual_jvm_versions": [
+        8,
+        21
+      ],
+      "source_origin_checks": true,
+      "runtime_smoke_outputs_match": true
+    },
+    "gradle": {
+      "passed": true,
+      "jar_class_counts": {
+        "javac": 1197,
+        "rust": 1197
+      },
+      "packaged_class_bytes_match_compiler_outputs": true,
+      "actual_jvm_versions": [
+        17,
+        21
+      ],
+      "java21_multi_release_entry_verified": true,
+      "source_origin_checks": true,
+      "spring_runtime_smoke_outputs_match": true
+    },
+    "java_source_snapshots_unchanged_and_restored": true,
+    "passed": true
+  },
+  "raw_evidence": {
+    "timings": {
+      "id": "report.json",
+      "sha256": "0f2484efd007a6afa36729154bc232254994cde79abcc724a377240243d4591e"
+    },
+    "runtime_validation": {
+      "id": "validation-report.json",
+      "sha256": "2792db3e10cc66b7f2f7856366fd9c7038c3454e40df8dab9b9db7225b34b311"
+    },
+    "inputs": {
+      "id": "input-manifest.json",
+      "sha256": "060872f3d75dfcc47803e9ef82aebd528df9ecaf1f4ec1604bf944d3dcac2bd9"
+    },
+    "invalidated_gradle_series": {
+      "id": "pre-idempotence-fix-report.json",
+      "sha256": "85faf95cbded462925f8d85803eb111cd8977c9c9e3ea0fd7130086e3065e183"
+    }
+  },
+  "publication_note": "Raw artifacts contain local paths and stay in the private benchmark archive. Every timed sample is included in the public sample arrays."
+}

@@ -1,23 +1,33 @@
 {
-  "checkpoint": {
-    "sha256": "c6b65e55ff5c384d418cfc85b5b372a42623b59ab04bb9bd7d714b9c3e53b895",
-    "driver": "target\\checkpoints\\c6b65e55ff5c384d418cfc85b5b372a42623b59ab04bb9bd7d714b9c3e53b895\\driver.exe",
-    "source_archive": "target\\checkpoints\\c6b65e55ff5c384d418cfc85b5b372a42623b59ab04bb9bd7d714b9c3e53b895\\sources-96dd74087c84c524d147f940e078ecc99fb3eada02c9b8d3645fd61a97f48d7d.zip",
-    "source_manifest": "target\\checkpoints\\c6b65e55ff5c384d418cfc85b5b372a42623b59ab04bb9bd7d714b9c3e53b895\\sources-96dd74087c84c524d147f940e078ecc99fb3eada02c9b8d3645fd61a97f48d7d.json"
+  "schema": 2,
+  "review_date": "2026-12-09",
+  "scope": "One immutable release candidate, fresh javac and public rust-javac compilation for these four workloads. Official OSS JUnit parity across the full previous project set is a separate report; no historical run is counted as current.",
+  "compiler": {
+    "path": "<audit>\\legacy-verified-release\\rust-javac.exe",
+    "sha256": "64a75fdc751fcdeca4d3b2daf7fdeaf75ddbacb95e12a0d1fb5036af21a97b20",
+    "size_bytes": 8172544
   },
-  "scope": "Frozen V20 complete real-project correctness gates; later V21 Boot preview separately identified. Performance remains the measured V14 checkpoint.",
+  "source_manifest_sha256": "1569fbd95ec05d3eda7996e30b15de49a3b3038ff3970eeaea162bb788ac0a9a",
   "projects": [
     {
       "project": "RuoYi",
       "sources": 271,
-      "dependencies": 124,
-      "status": "passed_compile_verify_smoke",
       "release": [
         8,
         21
       ],
+      "rust_class_counts": {
+        "8": 301,
+        "21": 300
+      },
+      "status": "passed_fresh_compile_verify_smoke",
       "smoke_output_lines": 203,
-      "scope": "Six main modules; runtime metadata and utility smoke, not full application server startup."
+      "scope": "Six main modules; fresh public rust-javac and javac compilations, actual JDK8/21 verification and utility/metadata smoke. This is not full RuoYi server startup.",
+      "evidence": {
+        "id": "legacy-verified-projects/report.json",
+        "sha256": "63e9bba59a7d1692c80d4128c7f7d8211f2a07a7235fd5efd7b8446d9a3b85f4",
+        "published": false
+      }
     },
     {
       "project": "google/gson",
@@ -25,63 +35,83 @@
       "sources": 84,
       "release": 8,
       "classes": 209,
-      "status": "passed_main_compile_verify_official_unit_tests",
-      "unit_test_classes": 117,
-      "unit_test_run_count": 4541,
-      "unit_test_failures": 0,
-      "unit_test_ignored": 18,
-      "unit_test_assumption_skips": 2,
-      "unit_test_completed": 4539,
-      "scope": "All production inputs including official generated source; module packaging and jar integration tests not run. Actual JVM8 and JVM21 verify every class."
+      "status": "passed_fresh_compile_verify_official_tests",
+      "official_tests": {
+        "framework": "JUnit4",
+        "run_per_variant": 4541,
+        "failures": 0,
+        "ignored": 18,
+        "assumption_skips": 2,
+        "test_classes": 117
+      },
+      "scope": "Fresh public rust-javac and javac main compilations; actual JDK8/21 verification, same official JUnit4 suite on JDK8. No module packaging or jar integration claim.",
+      "evidence": {
+        "id": "legacy-verified-projects/report.json",
+        "sha256": "63e9bba59a7d1692c80d4128c7f7d8211f2a07a7235fd5efd7b8446d9a3b85f4",
+        "published": false
+      }
     },
     {
       "project": "spring-projects/spring-petclinic",
       "revision": "1a87d2987d2cb7bd4247859db286b068cad1c40c",
       "sources": 30,
-      "dependencies": 89,
-      "runtime_dependencies": 107,
       "release": 17,
       "classes": 25,
-      "status": "passed_compile_verify_real_http",
-      "runtime": "JDK17 Spring Boot4.2.0, separate in-memory H2 for javac/Rust variants",
+      "status": "passed_fresh_compile_verify_real_http__official_outcomes_match_javac",
+      "runtime": "JDK17; independent H2 applications",
       "http_checks_per_variant": 7,
       "process_exit_codes": [
         0,
         0
       ],
-      "scope": "All main Java; Maven synthesizes five empty package-info shells after compilation, separately audited and not copied into Rust output."
+      "scope": "Fresh public rust-javac and javac production classes. Official JUnit results are recorded separately in oss-release-current.json.",
+      "evidence": {
+        "id": "legacy-verified-projects/report.json",
+        "sha256": "63e9bba59a7d1692c80d4128c7f7d8211f2a07a7235fd5efd7b8446d9a3b85f4",
+        "published": false
+      },
+      "official_tests": {
+        "evidence": "results/oss-release-current.json",
+        "identity_status_parity": true,
+        "terminal_counts_per_variant": {
+          "SUCCESSFUL": 79
+        }
+      }
     },
     {
       "project": "spring-projects/spring-boot",
-      "revision": "17f22c3ccedb419e9a58276c84336a2d0fc70727",
+      "version": "3.5.8",
+      "module": "spring-boot core",
       "sources": 819,
       "release": 17,
-      "status": "unresolved_compiler_errors",
-      "additional_legacy_lambda_diagnostics": 0,
-      "scope": "Whole core module plus original generated source, real Kotlin outputs as inputs. Frozen V14 mainline; no claim this module compiles or runs with Rust yet.",
-      "mainline_structured_errors": 24,
-      "evidence": "target/real-projects/spring-boot-core-v14/report.json",
-      "structured_errors": 6,
-      "raw_report": "D:/codex-javac-results/spring-boot-core-v21/report.json",
-      "compile_success": false,
-      "runtime_run": false,
-      "legacy_annotation_target_errors": 0,
-      "checkpoint": {
-        "driver": "D:\\codex-javac-results\\id-v21-focused-gate\\preview-driver.exe",
-        "driver_sha256": "7a866baa3b5c8cedbe4951ad9724bf34ea2f4f15c04052cc7ace88087884cde5",
-        "source_manifest": "D:\\codex-javac-results\\id-v21-focused-gate\\sources.json",
-        "source_manifest_sha256": "e1317b373d4684e68423673c4003477aefb6cf9d47f3bb7eb9f94b72db15d8f0",
-        "source": "D:\\codex-javac-results\\id-v21-focused-gate\\source"
+      "parameters": true,
+      "classes": 1129,
+      "javac_classes": 1133,
+      "status": "passed_fresh_compile_verify_nonweb_startup__official_outcomes_match_javac",
+      "compile_success": true,
+      "scope": "Fresh Java17 core compile, verification of every Rust/native class, own-class-origin checks, and non-web Spring application smoke. Not the complete official JUnit suite. Parallel elapsed times are not performance measurements.",
+      "evidence": {
+        "id": "legacy-verified-boot/report.json",
+        "sha256": "e05189b9b6540900d6f22939fed44920a511b7b6544c2a7a9cf12996a786cdfe",
+        "published": false
+      },
+      "official_tests": {
+        "evidence": "results/oss-release-current.json",
+        "identity_status_parity": true,
+        "terminal_counts_per_variant": {
+          "SUCCESSFUL": 3608,
+          "FAILED": 46,
+          "SKIPPED": 11
+        }
       }
     }
   ],
-  "evidence": [
-    "target/id-v14-real-projects/report.json",
-    "target/real-projects/gson-2.13.2-v11/rust8-integrated-v14-report.json",
-    "target/id-v14-real-projects/gson-junit.stdout",
-    "target/real-projects/petclinic/http-comparison-report-v14.json",
-    "target/real-projects/petclinic/package-info-audit/final-package-info-audit.json"
-  ],
-  "native_full_regression_status": "V12 95 programs /556 tests passed. V14 additional6 programs /18 tests passed; full V14 native and upstream suite not yet run.",
-  "project_gate_report": "target/id-v20-real-projects/report.json"
+  "performance_measured": false,
+  "publication": {
+    "local_paths_redacted": true,
+    "raw_archive_id": "publication-private-results/final/b0888af13129-real-projects-current.json",
+    "raw_archive_sha256": "b0888af13129087fe6a346850a3f41deb2a2be1445e8062da9934fc626bac9ee",
+    "raw_archive_published": false,
+    "note": "Angle-bracket path labels identify private artifacts, not downloadable repository files. Raw evidence hashes refer to the private originals."
+  }
 }

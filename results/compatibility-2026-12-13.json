@@ -1,0 +1,234 @@
+{
+  "date": "2026-12-13",
+  "platform": "Windows x64, Azul JDK 21.0.11",
+  "scope": "Selected Java source sets with prebuilt dependencies and annotation processing disabled. These checks do not measure full build speed or represent a random sample of repositories.",
+  "cli_sha256": "737f91f23ea2148cf620faa1adffec6fc415cafa49d32c431153ebf4c3d02960",
+  "driver_sha256": "ee44c04a00c5c24e47c2341e7a7673bb89cc4306a0eda15627f8e53bdc188129",
+  "clean_build": "cargo build --release --locked --offline --bin rust-javac --bin javac-comparison-driver",
+  "msrv": "Rust 1.88.0, cargo check --workspace --all-targets --locked --offline",
+  "quick_start_targets": [
+    8,
+    11,
+    17,
+    21
+  ],
+  "openjdk": {
+    "tag": "jdk-21-ga",
+    "suite": "test/langtools/tools/javac",
+    "commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
+    "inventory": 3733,
+    "executed": 2202,
+    "counts": {
+      "unsupported": 1531,
+      "passed": 1305,
+      "outcome_only": 897
+    },
+    "required_strict_passes": 50,
+    "changes_vs_dec12": 0,
+    "report_sha256": "6d433aabc9c430c0c5de82ef7b9b76aa0bebbf074bfdf90091bf9788fdfee8b8"
+  },
+  "regressions": {
+    "first_build_cli_sha256": "02dec8cedb3be3b1f3af44551fa1cd2507e42e188512bbba97a583d053d312f9",
+    "native_passed_before_nested_wildcard_fix": 851,
+    "final_focused_native_passed": 335,
+    "final_focused_suites": 38,
+    "final_tooling_passed": 104
+  },
+  "maven": {
+    "passed": true,
+    "packaged_class_counts": {
+      "javac": 301,
+      "rust": 301
+    },
+    "external_dependency_jars": 124,
+    "fat_jar_contains_current_reactor_jars": true,
+    "packaged_class_bytes_match_compiler_outputs": true,
+    "actual_jvm_versions": [
+      8,
+      21
+    ],
+    "source_origin_checks": true,
+    "runtime_smoke_outputs_match": true,
+    "project": "RuoYi",
+    "modules": 6,
+    "main_sources": 271,
+    "maven": "3.9.12",
+    "goal": "clean package",
+    "tests_skipped": true,
+    "offline": true
+  },
+  "existing_workloads": {
+    "method": "Each pair used a javac and Rust worker, one warmup and three additional compiles with an edited probe. Class inventory, JVM verification, origin and functional checks ran on those outputs. After the nested wildcard fix, all sets were recompiled with the clean binary. Outputs with differing hashes were verified again and compared using tools/compare_classfile_code.py.",
+    "passed": 17,
+    "normalized_differences": 0,
+    "workloads": [
+      {
+        "module": "spring-core",
+        "release": 17,
+        "sources": 728
+      },
+      {
+        "module": "spring-context",
+        "release": 17,
+        "sources": 612
+      },
+      {
+        "module": "spring-beans",
+        "release": 17,
+        "sources": 333
+      },
+      {
+        "module": "assertj-core",
+        "release": 8,
+        "sources": 792
+      },
+      {
+        "module": "guava",
+        "release": 21,
+        "sources": 610
+      },
+      {
+        "module": "jackson-databind",
+        "release": 8,
+        "sources": 481
+      },
+      {
+        "module": "spring-boot-core",
+        "release": 17,
+        "sources": 819
+      },
+      {
+        "module": "mybatis-3",
+        "release": 11,
+        "sources": 393
+      },
+      {
+        "module": "netty-common",
+        "release": 8,
+        "sources": 223
+      },
+      {
+        "module": "commons-lang",
+        "release": 8,
+        "sources": 267
+      },
+      {
+        "module": "commons-text",
+        "release": 8,
+        "sources": 113
+      },
+      {
+        "module": "commons-csv",
+        "release": 8,
+        "sources": 13
+      },
+      {
+        "module": "commons-io",
+        "release": 8,
+        "sources": 278
+      },
+      {
+        "module": "gson",
+        "release": 8,
+        "sources": 84
+      },
+      {
+        "module": "petclinic",
+        "release": 17,
+        "sources": 30
+      },
+      {
+        "module": "ruoyi-java8",
+        "release": 8,
+        "sources": 271
+      },
+      {
+        "module": "ruoyi-java21",
+        "release": 21,
+        "sources": 271
+      }
+    ]
+  },
+  "assertj": {
+    "revision": "e84071667f5f8f13084af9dfa54cee5fd9db18db",
+    "scope": "Precompiled upstream tests and fixtures, using the POM exclusion. Both sets of main classes compiled from 792 sources without a probe. The Rust JUnit run predates the nested wildcard fix. All 843 main classes match the clean build after normalization.",
+    "terminal_tests_per_compiler": {
+      "SUCCESSFUL": 17323,
+      "SKIPPED": 25
+    },
+    "test_id_or_status_differences": 0
+  },
+  "additional_projects": {
+    "method": "All Java files from each source JAR, --release 8 -proc:none -implicit:none, empty classpath. For successful compiles, JVM -Xverify:all checked the generated classes and their origins. No project tests ran in this group.",
+    "cases": [
+      {
+        "maven": "org.json:json:20220320",
+        "source_jar_sha256": "741ba87153d52919259b085e9a066a603b7efe41ede242336f4e3232d230a899",
+        "java_files": 22,
+        "javac_exit": 0,
+        "rust_exit": 0,
+        "both_verified": true
+      },
+      {
+        "maven": "commons-codec:commons-codec:1.16.1",
+        "source_jar_sha256": "1b9d7336bef950cd45dbefd5351222ee88e4efde09a9454e851a458c34f813be",
+        "java_files": 80,
+        "javac_exit": 0,
+        "rust_exit": 0,
+        "both_verified": true
+      },
+      {
+        "maven": "org.apache.commons:commons-collections4:4.4",
+        "source_jar_sha256": "93b4ff13ee810830a247dfa83bf5b73c401a591af4c11f3efb9b9da581e70452",
+        "java_files": 326,
+        "javac_exit": 0,
+        "rust_exit": 1,
+        "both_verified": false
+      },
+      {
+        "maven": "org.ow2.asm:asm:9.9",
+        "source_jar_sha256": "e37000a2a0bc9f0bef373714ad7dde4082212351847b74618d483057a4ae186c",
+        "java_files": 35,
+        "javac_exit": 0,
+        "rust_exit": 0,
+        "both_verified": true
+      },
+      {
+        "maven": "org.hamcrest:hamcrest:2.2",
+        "source_jar_sha256": "f49e697dbc70591f91a90dd7f741f5780f53f63f34a416d6a9879499d4d666af",
+        "java_files": 80,
+        "javac_exit": 1,
+        "rust_exit": 1,
+        "both_verified": false
+      },
+      {
+        "maven": "org.apache.commons:commons-exec:1.3",
+        "source_jar_sha256": "c121d8e70010092bafc56f358e7259ac484653db595aafea1e67a040f51aea66",
+        "java_files": 32,
+        "javac_exit": 0,
+        "rust_exit": 0,
+        "both_verified": true
+      },
+      {
+        "maven": "org.apache.httpcomponents:httpcore:4.4.16",
+        "source_jar_sha256": "705f8cf3671093b6c1db16bbf6971a7ef400e3819784f1af53e5bc3e67b5a9a0",
+        "java_files": 256,
+        "javac_exit": 0,
+        "rust_exit": 0,
+        "both_verified": true
+      },
+      {
+        "maven": "org.yaml:snakeyaml:1.30",
+        "source_jar_sha256": "042794985f01ed193e126d2bb912b4d098c125f3a81258e886157153be3b558a",
+        "java_files": 119,
+        "javac_exit": 0,
+        "rust_exit": 0,
+        "both_verified": true
+      }
+    ],
+    "limits": [
+      "Commons Collections 4.4 fails in MultiValueMap.java. See fixtures/regressions/commons-collections-multivalue/.",
+      "Hamcrest 2.2 is rejected by both compilers on JDK 21. JDK 8 javac accepts these sources."
+    ]
+  }
+}

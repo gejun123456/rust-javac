@@ -1,0 +1,457 @@
+{
+  "schema": 1,
+  "status": "completed_all_six_legacy_identifier_fixes",
+  "compiler_sha256": "64a75fdc751fcdeca4d3b2daf7fdeaf75ddbacb95e12a0d1fb5036af21a97b20",
+  "source_manifest_sha256": "1569fbd95ec05d3eda7996e30b15de49a3b3038ff3970eeaea162bb788ac0a9a",
+  "implemented": [
+    "Java16 minimum for local enum/interface declarations, including initializers/lambdas.",
+    "Java21 minimum for qualified enum case labels; old qualified integer/String constants remain legal.",
+    "Reject unqualified yield calls from Java14 while preserving qualified calls and older source levels.",
+    "Allow -s with explicit -proc:none in either order, including argfiles.",
+    "Remove two unused wrappers and restore upstream Cargo.toml.orig.",
+    "Preserve legal var/yield/record/sealed/permits type identifiers in older source releases.",
+    "Allow ordinary underscore identifiers only before Java9; reject underscore lambda parameters even for Java8.",
+    "Propagate source versions through primary, sourcepath and source-JAR parsing; preserve contextual identifiers in both anonymous-type reparsing wrappers.",
+    "Preserve the existing Java16 record-declaration diagnostic while allowing legacy record type names."
+  ],
+  "deferred": [],
+  "focused_tests": {
+    "source_version_regressions": {
+      "passed": 13,
+      "failed": 0
+    },
+    "source_version_followup": {
+      "passed": 17,
+      "failed": 0
+    },
+    "record_pattern_original_version_diagnostic": {
+      "passed": 1,
+      "failed": 0
+    }
+  },
+  "full_native": {
+    "passed": 775,
+    "failed": 0,
+    "executables": 141,
+    "ignored": 0,
+    "filtered": 0
+  },
+  "tooling_and_upstream": "Completed; all recorded upstream passes preserved.",
+  "oss_status": "passed_parity_with_native_baseline_failures",
+  "strict_full_scope_parity": true,
+  "native_flaky_note": "Earlier native-only Netty timing mismatch is preserved in oss-release-current.json as historical evidence.",
+  "performance": {
+    "workload": "RuoYi six main modules, 271 Java files",
+    "protocol": "One discarded warmup and seven measured fresh-process full compiles per binary/release, alternating order; run after regression workers stopped. No javac timing measured.",
+    "compiler_sha256": {
+      "before": "ed21d695041f73d96d30e02fd59f37dc85a90b6b6a238ba9476db4de13023fcd",
+      "after": "64a75fdc751fcdeca4d3b2daf7fdeaf75ddbacb95e12a0d1fb5036af21a97b20"
+    },
+    "summary": {
+      "8": {
+        "samples_seconds": {
+          "before": [
+            0.5210348000109661,
+            0.5762397999933455,
+            0.5555738999973983,
+            0.5021411000052467,
+            0.5337169999838807,
+            0.5264920000045095,
+            0.5583860999904573
+          ],
+          "after": [
+            0.5537178000085987,
+            0.49631449999287724,
+            0.5064395999943372,
+            0.5058425000170246,
+            0.5130859000200871,
+            0.514643900009105,
+            0.5391214000119362
+          ]
+        },
+        "median_seconds": {
+          "before": 0.5337169999838807,
+          "after": 0.5130859000200871
+        },
+        "change_percent": -3.8655504629638293
+      },
+      "21": {
+        "samples_seconds": {
+          "before": [
+            0.6030085999809671,
+            0.5375921000086237,
+            0.5388012999901548,
+            0.5575565999897663,
+            0.5919729999732226,
+            0.7056307999882847,
+            0.5459484999882989
+          ],
+          "after": [
+            0.5513071000168566,
+            0.5439094000030309,
+            0.5499854999943636,
+            0.5495205000042915,
+            0.584253400011221,
+            0.5514033000217751,
+            0.5828395999851637
+          ]
+        },
+        "median_seconds": {
+          "before": 0.5575565999897663,
+          "after": 0.5513071000168566
+        },
+        "change_percent": -1.1208727460179646
+      }
+    },
+    "runs": [
+      {
+        "release": 8,
+        "round": -1,
+        "flavor": "after",
+        "seconds": 1.5244559999846388,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": -1,
+        "flavor": "before",
+        "seconds": 0.5158790000132285,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": 0,
+        "flavor": "before",
+        "seconds": 0.5210348000109661,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": 0,
+        "flavor": "after",
+        "seconds": 0.5537178000085987,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": 1,
+        "flavor": "after",
+        "seconds": 0.49631449999287724,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": 1,
+        "flavor": "before",
+        "seconds": 0.5762397999933455,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": 2,
+        "flavor": "before",
+        "seconds": 0.5555738999973983,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": 2,
+        "flavor": "after",
+        "seconds": 0.5064395999943372,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": 3,
+        "flavor": "after",
+        "seconds": 0.5058425000170246,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": 3,
+        "flavor": "before",
+        "seconds": 0.5021411000052467,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": 4,
+        "flavor": "before",
+        "seconds": 0.5337169999838807,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": 4,
+        "flavor": "after",
+        "seconds": 0.5130859000200871,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": 5,
+        "flavor": "after",
+        "seconds": 0.514643900009105,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": 5,
+        "flavor": "before",
+        "seconds": 0.5264920000045095,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": 6,
+        "flavor": "before",
+        "seconds": 0.5583860999904573,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 8,
+        "round": 6,
+        "flavor": "after",
+        "seconds": 0.5391214000119362,
+        "exit_code": 0,
+        "classes": 301
+      },
+      {
+        "release": 21,
+        "round": -1,
+        "flavor": "after",
+        "seconds": 0.5595247000164818,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": -1,
+        "flavor": "before",
+        "seconds": 0.5557584000052884,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": 0,
+        "flavor": "before",
+        "seconds": 0.6030085999809671,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": 0,
+        "flavor": "after",
+        "seconds": 0.5513071000168566,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": 1,
+        "flavor": "after",
+        "seconds": 0.5439094000030309,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": 1,
+        "flavor": "before",
+        "seconds": 0.5375921000086237,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": 2,
+        "flavor": "before",
+        "seconds": 0.5388012999901548,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": 2,
+        "flavor": "after",
+        "seconds": 0.5499854999943636,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": 3,
+        "flavor": "after",
+        "seconds": 0.5495205000042915,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": 3,
+        "flavor": "before",
+        "seconds": 0.5575565999897663,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": 4,
+        "flavor": "before",
+        "seconds": 0.5919729999732226,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": 4,
+        "flavor": "after",
+        "seconds": 0.584253400011221,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": 5,
+        "flavor": "after",
+        "seconds": 0.5514033000217751,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": 5,
+        "flavor": "before",
+        "seconds": 0.7056307999882847,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": 6,
+        "flavor": "before",
+        "seconds": 0.5459484999882989,
+        "exit_code": 0,
+        "classes": 300
+      },
+      {
+        "release": 21,
+        "round": 6,
+        "flavor": "after",
+        "seconds": 0.5828395999851637,
+        "exit_code": 0,
+        "classes": 300
+      }
+    ],
+    "conclusion": "Bounded RuoYi comparison; differences include run-to-run noise and are not a general speedup guarantee.",
+    "evidence": {
+      "id": "legacy-performance/report.json",
+      "sha256": "32711f40e9f31d35e49c1cdaff3c264189c6ae0746aead86ae48e0628927c914",
+      "published": false
+    }
+  },
+  "public_reports": "Large local artifacts archived; compact summaries with local path placeholders published.",
+  "full_gate_status": "passed",
+  "full_gate_reason": "All native tests, tooling tests and adapted upstream expectations passed.",
+  "native": {
+    "passed": 775,
+    "failed": 0,
+    "executables": 141,
+    "ignored": 0,
+    "filtered": 0
+  },
+  "tooling": {
+    "passed": 99,
+    "failed": 0,
+    "evidence": {
+      "id": "legacy-verified-gate/tools.stderr",
+      "sha256": "814194a7e7de1806f91c5adf962d5aa60b2cf9c051071401a78cdf0aca9cbef2",
+      "published": false
+    }
+  },
+  "upstream": {
+    "unsupported": 1531,
+    "passed": 1305,
+    "outcome_only": 897
+  },
+  "full_gate_evidence": {
+    "id": "legacy-verified-gate/report.json",
+    "sha256": "84cbe0bd62a3fd9f860b747014b2aa40f66c65b1aebc8c448f4b06acb27b490f",
+    "published": false
+  },
+  "upstream_evidence": {
+    "id": "legacy-verified-gate/upstream/report.json",
+    "sha256": "0614a9b9cf993ecfe54c6fb0a03634f9f59af6367fe5592f4820dfaf83c86872",
+    "published": false
+  },
+  "msrv": {
+    "version": "1.88.0",
+    "exit_code": 0,
+    "command": [
+      "<user-home>/.cargo/bin/rustup.exe",
+      "run",
+      "1.88.0",
+      "cargo",
+      "check",
+      "--locked",
+      "--offline",
+      "--workspace",
+      "--all-targets",
+      "--target-dir",
+      "<audit>\\polish-msrv-build"
+    ],
+    "source_manifest_sha256": "1569fbd95ec05d3eda7996e30b15de49a3b3038ff3970eeaea162bb788ac0a9a",
+    "evidence": {
+      "id": "legacy-verified-msrv/report.json",
+      "sha256": "df6ce57fffed7b7c8b828de0e0dc1ebe1070c2ac19293bcf13cd5de2d9972f58",
+      "published": false
+    }
+  },
+  "oss": {
+    "evidence": {
+      "id": "legacy-oss/final-summary.json",
+      "sha256": "19a85b642f39be179e40a9a42d91528b3987ee918385fb0572ca1c3a8af4390a",
+      "published": false
+    },
+    "status": "passed_parity_with_native_baseline_failures"
+  },
+  "warnings": "No weakening of existing assertions; preliminary failed candidates are retained privately.",
+  "public_report_sizes": {
+    "triage_bytes": 23599,
+    "html_bytes": 1301
+  },
+  "remaining_red_tests": [],
+  "publication": {
+    "local_paths_redacted": true,
+    "raw_archive_id": "publication-private-results/final/0225bc348349-version-check-fixes.json",
+    "raw_archive_sha256": "0225bc3483491a1c89eb61fcf9af416e30f6bd664d4d845cd044f035392a5b86",
+    "raw_archive_published": false,
+    "note": "Angle-bracket path labels identify private artifacts, not downloadable repository files. Raw evidence hashes refer to the private originals."
+  },
+  "underscore_lambda_oracle": {
+    "decision": "Match actual JDK8 source rules: ordinary underscore identifiers are allowed; underscore lambda parameters are rejected. JDK17 --release8 also rejects those lambdas; measured JDK21 --release8 accepts them with warnings.",
+    "evidence": {
+      "id": "legacy-identifiers/underscore-lambda-oracles/report.json",
+      "sha256": "f9b4c3c710741ae664fa8315cc3e4a08a1ed4596e20c4668c272d4b3ac536d7e",
+      "published": false
+    }
+  }
+}

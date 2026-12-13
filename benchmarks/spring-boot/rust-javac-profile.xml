@@ -1,0 +1,21 @@
+<!-- Add inside the project's <profiles> element. Requires JDK 21 and a
+     processor-free project: Lombok/MapStruct/Dagger are not supported yet. -->
+<profile>
+  <id>rust-javac</id>
+  <activation>
+    <property><name>rust.javac</name></property>
+  </activation>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <fork>true</fork>
+          <executable>${rust.javac}</executable>
+          <proc>none</proc>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</profile>

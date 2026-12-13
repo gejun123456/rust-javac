@@ -1,0 +1,108 @@
+{
+  "schema": 2,
+  "status": "historical_discovery_resolved_in_current_candidate",
+  "current_resolution": "results/version-check-fixes.json",
+  "current_compiler_sha256": "64a75fdc751fcdeca4d3b2daf7fdeaf75ddbacb95e12a0d1fb5036af21a97b20",
+  "current_full_gate_status": "passed",
+  "discovery": {
+    "schema": 1,
+    "review_date": "2026-12-09",
+    "status": "historical_discovery_with_current_resolution_recorded_separately",
+    "compiler": "<audit>\\release\\rust-javac.exe",
+    "compiler_sha256": "4b35a41b68ba3f3a9deb4ceed31e97a5491114cbbbe29713e7b825df04f667e8",
+    "probes": 29,
+    "new_false_acceptances": [
+      {
+        "id": "local_enum",
+        "source": "public class VersionProbe { public static void main(String[] args) { enum Local { ONE } System.out.println(Local.ONE); } }",
+        "observed_boundary": {
+          "javac_rejects": [
+            8,
+            11,
+            14,
+            15
+          ],
+          "javac_accepts": [
+            16,
+            17,
+            21
+          ],
+          "rust_incorrectly_accepts": [
+            8,
+            11
+          ]
+        },
+        "javac8_also_rejects": true,
+        "rust_release8_class_major": 52,
+        "rust_release8_runs_on_jvm8": true,
+        "test_file": "tests/source_version_regressions.rs",
+        "test_function": "local_enum_declarations_require_java16",
+        "current_regression_result": "FAILED as expected; production fix deferred by user"
+      },
+      {
+        "id": "local_interface",
+        "source": "public class VersionProbe { public static void main(String[] args) { interface Local { int value(); } Local x=()->1; System.out.println(x.value()); } }",
+        "observed_boundary": {
+          "javac_rejects": [
+            8,
+            11,
+            14,
+            15
+          ],
+          "javac_accepts": [
+            16,
+            17,
+            21
+          ],
+          "rust_incorrectly_accepts": [
+            8,
+            11
+          ]
+        },
+        "javac8_also_rejects": true,
+        "rust_release8_class_major": 52,
+        "rust_release8_runs_on_jvm8": true,
+        "test_file": "tests/source_version_regressions.rs",
+        "test_function": "local_interface_declarations_require_java16",
+        "current_regression_result": "FAILED as expected; production fix deferred by user"
+      }
+    ],
+    "other_27_probes": "No Java8 false acceptance in these selected probes; this is bounded coverage, not proof of complete language conformance.",
+    "minimum_feature_version_oracle": {
+      "path": "<audit>\\source8-audit\\native-feature-boundary.json",
+      "sha256": "bf63ccf8ed77b90fc02cd46df152b92b6e2d1662363f209a00b264e4966a62c6"
+    },
+    "raw_oracle": {
+      "path": "<audit>\\source8-audit\\report.json",
+      "sha256": "d3185e553f8a34179382ec39c18dbc735b747520c70eafca45fa1b497e49d1a5"
+    },
+    "red_regression_tests": {
+      "path": "<audit>\\source8-audit\\regression-tests.json",
+      "sha256": "6ec00ad96ac8b0922ed58759dcc56c650a8ab2eacdc211c6ab2b00d9378e1911"
+    },
+    "test_source_sha256": "7afdaffe39c44ffc112305891db75fed2730b5624fc55faf9b94a592016357fc",
+    "expected_current_test_failures": 2,
+    "production_source_unchanged": true,
+    "fixed": false,
+    "fix_authorized": false,
+    "full_suite_rerun": false,
+    "supplementary_sdk8_oracle_note": "The initial supplementary command omitted an existing output directory. It was replaced by an English-language SDK8 compile that genuinely rejects each local declaration; primary JDK21 --release8 and red regression tests were unaffected.",
+    "expanded_followup": "results/source-version-expanded-audit.json",
+    "publication": {
+      "local_paths_redacted": true,
+      "raw_archive_id": "publication-private-results/final/1bb30231798b-source-version-audit.json",
+      "raw_archive_sha256": "1bb30231798b18b8d2662bf3a9e0d8b8d2acc05f67b5d6e11895db4808215f98",
+      "raw_archive_published": false,
+      "note": "Angle-bracket path labels identify private artifacts, not downloadable repository files. Raw evidence hashes refer to the private originals."
+    },
+    "current_resolution": "results/version-check-fixes.json",
+    "historical_compiler_sha256": "4b35a41b68ba3f3a9deb4ceed31e97a5491114cbbbe29713e7b825df04f667e8"
+  },
+  "publication": {
+    "local_paths_redacted": true,
+    "raw_archive_id": "publication-private-results/final/73fceb40d9d2-source-version-audit.json",
+    "raw_archive_sha256": "73fceb40d9d2dc029054fa651a6bb09642a91c9b58f8b072efacf6d05f090247",
+    "raw_archive_published": false,
+    "note": "Angle-bracket path labels identify private artifacts, not downloadable repository files. Raw evidence hashes refer to the private originals."
+  }
+}

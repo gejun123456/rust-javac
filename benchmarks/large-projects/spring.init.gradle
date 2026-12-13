@@ -1,0 +1,91 @@
+import org.gradle.api.tasks.compile.JavaCompile
+import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.gradle.jvm.toolchain.JvmVendorSpec
+
+def javaTimings = Collections.synchronizedList([])
+def javaStarts = new java.util.concurrent.ConcurrentHashMap<String, Long>()
+gradle.taskGraph.addTaskExecutionListener(new org.gradle.api.execution.TaskExecutionListener() {
+    void beforeExecute(org.gradle.api.Task task) {
+        if (task instanceof JavaCompile) javaStarts.put(task.path, System.nanoTime())
+    }
+    void afterExecute(org.gradle.api.Task task, org.gradle.api.tasks.TaskState state) {
+        if (task instanceof JavaCompile) {
+            javaTimings.add([task:task.path, sourceCount:task.source.files.size(), release:task.options.release.getOrNull(), didWork:state.didWork, skipped:state.skipped, skipMessage:state.skipMessage, failed:state.failure != null, elapsedMs:(System.nanoTime()-javaStarts.get(task.path))/1000000.0])
+        }
+    }
+})
+gradle.buildFinished {
+    if (System.getProperty('bench.metrics')) {
+        new File(System.getProperty('bench.metrics')).text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(javaTimings))
+    }
+}
+
+gradle.beforeProject { p ->
+    p.plugins.withId('java') {
+        if (p.path.startsWith(':spring-') && p.path != ':spring-aspects') {
+            p.extensions.getByType(org.gradle.api.plugins.JavaPluginExtension).sourceCompatibility = JavaVersion.VERSION_17
+            p.extensions.getByType(org.gradle.api.plugins.JavaPluginExtension).targetCompatibility = JavaVersion.VERSION_17
+            p.tasks.withType(JavaCompile).configureEach { task ->
+                if (System.getProperty('bench.compiler', 'javac') == 'rust') {
+                    task.options.fork = true
+                    task.options.forkOptions.executable = new File(System.getProperty('bench.rustHome'), 'bin/javac.exe').absolutePath
+                } else {
+                    task.javaCompiler.set(p.javaToolchains.compilerFor {
+                        languageVersion = JavaLanguageVersion.of(21)
+                        vendor = JvmVendorSpec.matching('Azul')
+                    })
+                }
+            }
+        }
+    }
+}
+
+gradle.projectsEvaluated {
+    gradle.rootProject.allprojects { p ->
+        if (p.path.startsWith(':spring-') && p.path != ':spring-aspects') {
+            p.extensions.getByType(org.gradle.api.plugins.JavaPluginExtension).sourceCompatibility = JavaVersion.VERSION_17
+            p.extensions.getByType(org.gradle.api.plugins.JavaPluginExtension).targetCompatibility = JavaVersion.VERSION_17
+            p.tasks.register('benchmarkExportClasspath') {
+                doLast {
+                    def destination = new File(p.buildDir, 'benchmark-classpath.txt')
+                    destination.parentFile.mkdirs()
+                    destination.text = p.sourceSets.main.compileClasspath.files.collect { it.absolutePath }.join(File.pathSeparator)
+                    def task = p.tasks.named('compileJava', JavaCompile).get()
+                    def recipe = [project:p.path, source:task.source.files.collect {it.absolutePath}.sort(), classpath:task.classpath.files.collect {it.absolutePath}, compilerArgs:task.options.compilerArgs, release:task.options.release.get(), output:task.destinationDirectory.get().asFile.absolutePath, resources:p.sourceSets.main.output.resourcesDir?.absolutePath]
+                    new File(p.buildDir, 'benchmark-java-inputs.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(recipe))
+                }
+            }
+            p.tasks.withType(JavaCompile).configureEach { task ->
+                if (System.getProperty('bench.compiler', 'javac') == 'rust' && task.name.toLowerCase().contains('java21')) {
+                    def propertyFactory = p.services.get(org.gradle.api.internal.provider.PropertyFactory)
+                    def rustSpec = org.gradle.jvm.toolchain.internal.SpecificInstallationToolchainSpec.fromJavaHome(propertyFactory, new File(System.getProperty('bench.rustHome')))
+                    task.javaCompiler.set(p.javaToolchains.compilerFor(rustSpec))
+                }
+                def targetLevel = task.name.toLowerCase().contains('java21') ? 21 : 17
+                task.sourceCompatibility = targetLevel.toString()
+                task.targetCompatibility = targetLevel.toString()
+                task.options.release.set(targetLevel)
+                def args = new ArrayList<String>(task.options.compilerArgs)
+                args.removeAll { it == '-Werror' || it == '-proc:none' }
+                args.add('-proc:none')
+                task.options.setCompilerArgs(args)
+                task.options.headerOutputDirectory.unsetConvention()
+                task.options.headerOutputDirectory.set((File) null)
+                task.options.annotationProcessorPath = p.files()
+                if (task.options.hasProperty('errorprone')) {
+                    task.options.errorprone.enabled.set(false)
+                }
+                task.options.forkOptions.jvmArgs = []
+                task.options.fork = System.getProperty('bench.compiler', 'javac') == 'rust'
+                if (task.options.fork) {
+                    task.options.forkOptions.executable = new File(System.getProperty('bench.rustHome'), 'bin/javac.exe').absolutePath
+                }
+                if (Boolean.getBoolean('bench.trace')) {
+                    task.doFirst {
+                        logger.lifecycle("BENCH_COMPILER task=${task.path} sourceSetFiles=${task.source.files.size()} release=${task.options.release.get()} fork=${task.options.fork} executable=${task.options.forkOptions.executable}")
+                    }
+                }
+            }
+        }
+    }
+}

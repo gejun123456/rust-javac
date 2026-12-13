@@ -1,0 +1,528 @@
+{
+  "schema": 2,
+  "scope": "Summary of the 1542 previously unadapted cases. Categories are triage, not executed passes.",
+  "upstream": {
+    "repository": "https://github.com/openjdk/jdk.git",
+    "tag": "jdk-21-ga",
+    "commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
+    "suite": "test/langtools/tools/javac",
+    "destination": "reference/openjdk-jdk21",
+    "sparse_paths": [
+      "test/langtools/tools/javac",
+      "test/langtools/lib",
+      "test/langtools/tools/lib",
+      "test/lib"
+    ],
+    "license": "GPL-2.0; retain the original LICENSE and per-file copyright headers",
+    "java_files_at_import": 5341,
+    "all_suite_files_at_import": 6809
+  },
+  "baseline_inventory_counts": {
+    "unsupported": 1542,
+    "not_run": 2191
+  },
+  "current_inventory_counts": {
+    "unsupported": 1531,
+    "not_run": 2202
+  },
+  "primary_category_counts": {
+    "filesystem_compile_metadata": 1,
+    "compiler_api_or_main_compile_markers": 166,
+    "unsupported_compiler_options": 450,
+    "toolbox_compile_service_markers": 108,
+    "compiler_model_or_plugin_markers": 150,
+    "annotation_processing_or_model": 230,
+    "other_harness_or_guard_needs_review": 9,
+    "javac_internal_types_markers": 49,
+    "read_only_classfile_runtime": 4,
+    "classfile_reader_closure_needs_review": 72,
+    "jtreg_directive_or_helper_support": 180,
+    "shared_helper_unused_compiler_api": 1,
+    "generated_source_classfile": 2,
+    "toolbox_compile_service": 3,
+    "combo_generated_compile_markers": 30,
+    "compiler_model_or_plugin_contract": 1,
+    "read_only_classfile_optimization_or_reference_contract": 6,
+    "external_process_markers": 1,
+    "classfile_and_reflection_metadata": 1,
+    "module_system_feature_or_harness": 76,
+    "reviewed_release_cli": 1,
+    "compiler_api_invocation_contract": 1
+  },
+  "manual_review_count": 21,
+  "reviewed_candidates": [
+    {
+      "id": "4241573/T4241573.java#1",
+      "primary_category": "filesystem_compile_metadata",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "filesystem_compile_metadata",
+        "effort": "high",
+        "assessment": "Illustrates a false pure-reader signal: main also calls com.sun.tools.javac.Main.compile directly.",
+        "assertions_reviewed": [
+          "Generate absolute/relative source directories and source jars; compile implicit dependencies; check full emitted file inventory and simple SourceFile names."
+        ],
+        "dependencies_to_audit": [],
+        "constraints": [
+          "Needs sourcepath jar/implicit compilation backend, filesystem fixtures and exact metadata. Do not allow merely because ClassFile.read is present."
+        ]
+      }
+    },
+    {
+      "id": "7153958/CPoolRefClassContainingInlinedCts.java#1",
+      "primary_category": "read_only_classfile_runtime",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "read_only_classfile_runtime",
+        "effort": "low",
+        "assessment": "Direct reader candidate; source has no compiler invocation. Needs reviewed multi-source compile+run support.",
+        "assertions_reviewed": [
+          "ClassFile.read of its own class counts 16 CONSTANT_Class references for inlined constants."
+        ],
+        "dependencies_to_audit": [
+          "7153958/pkg/ClassToBeStaticallyImportedA.java",
+          "7153958/pkg/ClassToBeStaticallyImportedB.java"
+        ],
+        "constraints": [
+          "Retain exact constant-pool assertion; compile every target with each compiler; export only jdk.jdeps/com.sun.tools.classfile."
+        ]
+      }
+    },
+    {
+      "id": "annotations/typeAnnotations/classfile/DeadCode.java#1",
+      "primary_category": "shared_helper_unused_compiler_api",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "shared_helper_unused_compiler_api",
+        "effort": "medium",
+        "assessment": "Main reads only own classfile, but shared ClassfileTestHelper includes Main.compile. Manual call-graph/source-role audit required, not broad classfile import exemption.",
+        "assertions_reviewed": [
+          "Counts annotations in own DeadCode$Test fields/methods; optimized-away local variables must not retain type annotations."
+        ],
+        "dependencies_to_audit": [
+          "annotations/typeAnnotations/classfile/ClassfileTestHelper.java"
+        ],
+        "constraints": [
+          "Prove shared helper compiler method is never invoked for this exact closure; keep source hashes and all original count assertions."
+        ]
+      }
+    },
+    {
+      "id": "annotations/typeAnnotations/referenceinfos/MethodReturns.java#1",
+      "primary_category": "generated_source_classfile",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "generated_source_classfile",
+        "effort": "high",
+        "assessment": "Generated-source JSR308 workload is portable in principle, but Driver calls Main.compile and must be isolated as a compilation service first.",
+        "assertions_reviewed": [
+          "Annotated methods return source snippets; Driver expands retention/debug variants; ReferenceInfoUtil compares exact type annotation target/path/offset metadata."
+        ],
+        "dependencies_to_audit": [
+          "annotations/typeAnnotations/referenceinfos/Driver.java",
+          "annotations/typeAnnotations/referenceinfos/ReferenceInfoUtil.java"
+        ],
+        "constraints": [
+          "Compile generated files with Rust; no host-javac target output; retain all combinations, generic paths and expected metadata."
+        ]
+      }
+    },
+    {
+      "id": "AnonymousSubclassTest.java#1",
+      "primary_category": "toolbox_compile_service",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "toolbox_compile_service",
+        "effort": "medium",
+        "assessment": "Portable semantic workload, but original toolbox backend always calls javac. Requires an audited alternate compile backend or distinct derived-test IDs; cannot count current unchanged original as Rust-tested.",
+        "assertions_reviewed": [
+          "Compile Foo containing anonymous Foo$1; two subsequent source compilations must reject anonymous-class inheritance, with cant.inherit.from.anon diagnostic."
+        ],
+        "dependencies_to_audit": [
+          "test/langtools/tools/lib/toolbox/{ToolBox,JavacTask,Task}.java"
+        ],
+        "constraints": [
+          "Preserve multi-stage same-compiler dependency classpath and negative diagnostic assertions."
+        ]
+      }
+    },
+    {
+      "id": "classreader/ParameterModifiersAcrossCompilationBoundaries.java#1",
+      "primary_category": "compiler_model_or_plugin_contract",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "compiler_model_or_plugin_contract",
+        "effort": "not_cli_equivalent",
+        "assessment": "Genuinely tests javac plugin/model API behavior. Ordinary CLI compilation cannot satisfy the original contract.",
+        "assertions_reviewed": [
+          "Build Plugin module; TaskListener on ENTER queries JavacTask.getElements and parameter modifiers before/after compilation boundary."
+        ],
+        "dependencies_to_audit": [],
+        "constraints": [
+          "Keep unsupported until an actual equivalent compiler model/plugin protocol exists; separate reflection/classfile tests do not count as this original."
+        ]
+      }
+    },
+    {
+      "id": "constDebug/ConstDebugTest.java#1",
+      "primary_category": "read_only_classfile_runtime",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "read_only_classfile_runtime",
+        "effort": "low",
+        "assessment": "Read-only classfile candidate; parser already supports @run compile -g.",
+        "assertions_reviewed": [
+          "Own class must not contain <clinit> when only a constant long field is initialized, with -g enabled."
+        ],
+        "dependencies_to_audit": [],
+        "constraints": [
+          "Keep -g and original no-clinit assertion."
+        ]
+      }
+    },
+    {
+      "id": "defaultMethods/super/TestDirectSuperInterfaceInvoke.java#1",
+      "primary_category": "read_only_classfile_runtime",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "read_only_classfile_runtime",
+        "effort": "low",
+        "assessment": "Single-source direct classfile/runtime reader candidate.",
+        "assertions_reviewed": [
+          "Execute super-interface/default-method calls and reject INVOKESPECIAL constant-pool references directly naming BaseInterface."
+        ],
+        "dependencies_to_audit": [],
+        "constraints": [
+          "Support original compile+run sequence; do not relax exact invocation owner assertion."
+        ]
+      }
+    },
+    {
+      "id": "desugar/TestReturnTypeOfIterator.java#1",
+      "primary_category": "toolbox_compile_service",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "toolbox_compile_service",
+        "effort": "medium_high",
+        "assessment": "Many foreach/iterator source variations are standard Java acceptance/diagnostic checks; valuable after compile backend isolation.",
+        "assertions_reviewed": [
+          "Void, missing, overloaded, private iterator declarations check rejection; proper iterator overloads accepted; exact access/override diagnostics sometimes include javac Fatal Error."
+        ],
+        "dependencies_to_audit": [
+          "toolbox.ToolBox",
+          "toolbox.JavacTask",
+          "toolbox.TestRunner",
+          "toolbox.Task"
+        ],
+        "constraints": [
+          "Separate standard semantic assertions from javac-specific recovery/fatal diagnostics; never claim all strict if only outcomes match."
+        ]
+      }
+    },
+    {
+      "id": "expression/_super/NonDirectSuper/NonDirectSuper.java#1",
+      "primary_category": "read_only_classfile_optimization_or_reference_contract",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "binary_member_reference_owners",
+        "effort": "implemented",
+        "assessment": "Executes only a reader of its own compiled test package and checks method/field reference owners for super, qualified-super, qualified-this, inherited protected and private-nest members. Base.java is an original target compiled by each compiler.",
+        "actual_original_status": "failed",
+        "original_source_and_assertions_unchanged": true
+      }
+    },
+    {
+      "id": "jvm/ClassRefDupInConstantPoolTest.java#1",
+      "primary_category": "read_only_classfile_optimization_or_reference_contract",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "constant_pool_deduplication",
+        "effort": "implemented",
+        "assessment": "After the original precompile clean directive, reads its own nested Duplicates class and rejects duplicate CONSTANT_Class entries sharing a name_index. No compiler service or generated source.",
+        "actual_original_status": "passed",
+        "original_source_and_assertions_unchanged": true
+      }
+    },
+    {
+      "id": "lambda/bytecode/TestLambdaBytecode.java#1",
+      "primary_category": "generated_source_classfile",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "generated_source_classfile",
+        "effort": "high",
+        "assessment": "Combo generator and classfile assertions can target Rust through a real compilation backend; no simple string/guard bypass.",
+        "assertions_reviewed": [
+          "Generate class/interface, access, static/default combinations; check expected errors, invokedynamic descriptor, bootstrap args and implementation method-handle reference kind."
+        ],
+        "dependencies_to_audit": [
+          "test/langtools/tools/javac/lib/combo/ComboInstance.java",
+          "test/langtools/tools/javac/lib/combo/ComboTask.java",
+          "test/langtools/tools/javac/lib/combo/ComboTestHelper.java"
+        ],
+        "constraints": [
+          "Retain full dimension matrix and JavaFileObject result semantics or document derived-test scope; native javac only oracle."
+        ]
+      }
+    },
+    {
+      "id": "lexer/OctalNumberTest.java#1",
+      "primary_category": "toolbox_compile_service",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "toolbox_compile_service",
+        "effort": "medium",
+        "assessment": "Good parser diagnostic family candidate: one Java text block and expected six diagnostic lines; no Trees/Elements contract.",
+        "assertions_reviewed": [
+          "Invalid octal tokens 089,02389,028a,02a8 must yield six exact parser diagnostics."
+        ],
+        "dependencies_to_audit": [
+          "toolbox.ToolBox",
+          "toolbox.JavacTask",
+          "toolbox.TestRunner",
+          "toolbox.Task"
+        ],
+        "constraints": [
+          "Backend must compile embedded Digit.java with Rust, preserve line offsets and all six diagnostics; acceptance alone is outcome_only."
+        ]
+      }
+    },
+    {
+      "id": "linenumbers/ConditionalLineNumberTest.java#1",
+      "primary_category": "read_only_classfile_runtime",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "read_only_classfile_runtime",
+        "effort": "low",
+        "assessment": "Single-source reader candidate using default implicit main action.",
+        "assertions_reviewed": [
+          "Own method LineNumberTable must have exactly five entries with consecutive source line numbers."
+        ],
+        "dependencies_to_audit": [],
+        "constraints": [
+          "Keep exact debug metadata check even if Rust fails; do not alter line numbers/source."
+        ]
+      }
+    },
+    {
+      "id": "MethodParameters/AnnotationTest.java#1",
+      "primary_category": "classfile_and_reflection_metadata",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "classfile_and_reflection_metadata",
+        "effort": "medium",
+        "assessment": "Reusable parameter metadata reader family; original builds three helpers, compiles target with -parameters, and executes helper with golden filename.",
+        "assertions_reviewed": [
+          "MethodParametersTester compares classfile and reflection visitor outputs against AnnotationTest.out, including repeated parameter annotations."
+        ],
+        "dependencies_to_audit": [
+          "MethodParameters/MethodParametersTester.java",
+          "MethodParameters/ClassFileVisitor.java",
+          "MethodParameters/ReflectionVisitor.java",
+          "MethodParameters/AnnotationTest.out"
+        ],
+        "constraints": [
+          "Need hash-bound helper/target roles, @build+compile+run actions and golden; not merely remove @modules guard."
+        ]
+      }
+    },
+    {
+      "id": "options/release/ReleaseOption.java#1",
+      "primary_category": "reviewed_release_cli",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "reviewed_release_cli",
+        "effort": "implemented",
+        "assessment": "Original now runs with per-action release 21/11; real candidate succeeds/verifies at 21 and rejects at 11. Diagnostic rendering is incomplete, so outcome_only, never strict pass.",
+        "assertions_reviewed": [
+          "Positive compile at default21; negative --release11 -XDrawDiagnostics against untouched ReleaseOption.out."
+        ],
+        "dependencies_to_audit": [],
+        "constraints": [
+          "Source/golden/action/closure hashes locked; actual Rust compiler runs every target."
+        ]
+      }
+    },
+    {
+      "id": "options/release/ReleaseOptionThroughAPI.java#1",
+      "primary_category": "compiler_api_invocation_contract",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "compiler_api_invocation_contract",
+        "effort": "not_cli_equivalent",
+        "assessment": "Original specifically checks javax.tools JavaCompiler.getTask with --release; ReleaseOption.java now covers the CLI platform behavior, but is a separate test.",
+        "assertions_reviewed": [
+          "ToolProvider.getSystemJavaCompiler/getStandardFileManager/getTask output must exactly match expected diagnostic."
+        ],
+        "dependencies_to_audit": [],
+        "constraints": [
+          "Cannot run original with host javac then count Rust coverage; can add a distinct derived Rust CLI test with source/golden provenance."
+        ]
+      }
+    },
+    {
+      "id": "patterns/NoUnnecessaryCast.java#1",
+      "primary_category": "read_only_classfile_optimization_or_reference_contract",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "exact_instruction_optimization_contract",
+        "effort": "implemented",
+        "assessment": "Reads own pattern-and-short-circuit method and compares the exact original instruction mnemonic sequence; differences are optimization-contract failures, not automatically invalid JVM bytecode.",
+        "actual_original_status": "failed",
+        "original_source_and_assertions_unchanged": true
+      }
+    },
+    {
+      "id": "T7053059/DoubleCastTest.java#1",
+      "primary_category": "read_only_classfile_optimization_or_reference_contract",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "optimization_quality",
+        "effort": "implemented",
+        "assessment": "Reads its own nested C methods and rejects adjacent CHECKCAST instructions to the identical constant-pool class; original optimization assertion retained.",
+        "actual_original_status": "passed",
+        "original_source_and_assertions_unchanged": true
+      }
+    },
+    {
+      "id": "T8011181/EmptyUTF8ForInnerClassNameTest.java#1",
+      "primary_category": "read_only_classfile_optimization_or_reference_contract",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "constant_pool_and_inner_class_metadata",
+        "effort": "implemented",
+        "assessment": "Reads its own enum-switch helper and nested EnumPlusSwitch classfiles and rejects empty CONSTANT_Utf8 values. RC1 direct probe proved both compilers already emit the original expected $1 and $EnumPlusSwitch artifacts and pass the unchanged original assertion; no artificial helper is generated by the adapter.",
+        "actual_original_status": "passed",
+        "original_source_and_assertions_unchanged": true
+      }
+    },
+    {
+      "id": "T8022186/DeadCodeGeneratedForEmptyTryTest.java#1",
+      "primary_category": "read_only_classfile_optimization_or_reference_contract",
+      "review_status": "manual_source_review",
+      "manual_review": {
+        "review_status": "manual_source_review",
+        "category": "optimization_quality",
+        "effort": "implemented",
+        "assessment": "Reads all eight own TestN classfiles and requires exactly one instruction reference to STR_TO_LOOK_FOR after empty/nested-empty try-catch-finally lowering.",
+        "actual_original_status": "failed",
+        "original_source_and_assertions_unchanged": true
+      }
+    }
+  ],
+  "newly_adapted": [
+    {
+      "id": "7153958/CPoolRefClassContainingInlinedCts.java#1",
+      "before": "unsupported",
+      "after": "not_run"
+    },
+    {
+      "id": "constDebug/ConstDebugTest.java#1",
+      "before": "unsupported",
+      "after": "not_run"
+    },
+    {
+      "id": "defaultMethods/super/TestDirectSuperInterfaceInvoke.java#1",
+      "before": "unsupported",
+      "after": "not_run"
+    },
+    {
+      "id": "expression/_super/NonDirectSuper/NonDirectSuper.java#1",
+      "before": "unsupported",
+      "after": "not_run"
+    },
+    {
+      "id": "jvm/ClassRefDupInConstantPoolTest.java#1",
+      "before": "unsupported",
+      "after": "not_run"
+    },
+    {
+      "id": "linenumbers/ConditionalLineNumberTest.java#1",
+      "before": "unsupported",
+      "after": "not_run"
+    },
+    {
+      "id": "options/release/ReleaseOption.java#1",
+      "before": "unsupported",
+      "after": "not_run"
+    },
+    {
+      "id": "patterns/NoUnnecessaryCast.java#1",
+      "before": "unsupported",
+      "after": "not_run"
+    },
+    {
+      "id": "T7053059/DoubleCastTest.java#1",
+      "before": "unsupported",
+      "after": "not_run"
+    },
+    {
+      "id": "T8011181/EmptyUTF8ForInnerClassNameTest.java#1",
+      "before": "unsupported",
+      "after": "not_run"
+    },
+    {
+      "id": "T8022186/DeadCodeGeneratedForEmptyTryTest.java#1",
+      "before": "unsupported",
+      "after": "not_run"
+    }
+  ],
+  "current_execution": {
+    "status": "completed_full_inventory",
+    "report": {
+      "id": "polish-gate/upstream/report.json",
+      "sha256": "7dd6bffbc6e97f693c62a2c43712257a75d99ffb116f5d656e59d40fa92743f1",
+      "published": false
+    },
+    "driver_sha256": "c13b6ab12e10e7e05799ef1c9ad6e243d65f0e4273238bc33bd4ce5c1c1487f8",
+    "counts": {
+      "unsupported": 1531,
+      "passed": 1305,
+      "outcome_only": 897
+    },
+    "newly_adapted_statuses": {
+      "7153958/CPoolRefClassContainingInlinedCts.java#1": "passed",
+      "constDebug/ConstDebugTest.java#1": "passed",
+      "defaultMethods/super/TestDirectSuperInterfaceInvoke.java#1": "passed",
+      "expression/_super/NonDirectSuper/NonDirectSuper.java#1": "passed",
+      "jvm/ClassRefDupInConstantPoolTest.java#1": "passed",
+      "linenumbers/ConditionalLineNumberTest.java#1": "passed",
+      "options/release/ReleaseOption.java#1": "outcome_only",
+      "patterns/NoUnnecessaryCast.java#1": "passed",
+      "T7053059/DoubleCastTest.java#1": "passed",
+      "T8011181/EmptyUTF8ForInnerClassNameTest.java#1": "passed",
+      "T8022186/DeadCodeGeneratedForEmptyTryTest.java#1": "passed"
+    }
+  },
+  "full_inventory_private_archive": {
+    "id": "publication-private-results/openjdk-adaptation-triage.json",
+    "sha256": "83e3851b44c4598c368c5c28280688439ca7725c6e9eff92583c95aa5eb0dd4a",
+    "published": false
+  },
+  "publication": {
+    "local_paths_redacted": true,
+    "raw_archive_id": "publication-private-results/final/914747ca9421-openjdk-adaptation-triage.json",
+    "raw_archive_sha256": "914747ca9421f08646637f8e41440d5f1d1933c54000a01ea1cde51925609399",
+    "raw_archive_published": false,
+    "note": "Angle-bracket path labels identify private artifacts, not downloadable repository files. Raw evidence hashes refer to the private originals."
+  }
+}

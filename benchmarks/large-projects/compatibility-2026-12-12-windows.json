@@ -1,0 +1,201 @@
+{
+  "date": "2026-12-12",
+  "purpose": "Compatibility checks after the large-project benchmark. No timing claims.",
+  "regressions": {
+    "command": "python tools/check_regressions.py --offline --jobs 6",
+    "mode": "mandatory",
+    "status": "passed",
+    "native_executables": 156,
+    "native_passed": 847,
+    "tooling_passed": 104,
+    "required_openjdk_passed": 49,
+    "full_openjdk_suite_run": false
+  },
+  "environment": {
+    "os": "Windows x64",
+    "jdk": "Azul 21.0.11",
+    "rust_release_sha256": "bb43a09a09eedc9a6bd289a2389a61affac821ba07190169e574b0237b145ef1"
+  },
+  "comparison": {
+    "git_head": "a986e35a48e76f6fb4fb9f0b306f36be6aabda99",
+    "git_head_debug_sha256": "8522ab7fbd5f3a4b2bf555f54c91c51f697abdc5046f526bedf36951ac0272e5",
+    "december_10_binary_sha256": "d8923035b772718ff4fb44496358d1fb4bc1a26f1ae2fdb5d3d0fbfa4009fbbf",
+    "initial_benchmark_sha256": "2b52977369fc1314f04c77ae1a39f8fd15b573643cedf0a3a1252ec82c86ce9d",
+    "scope": "Matched inputs per workload, including fixed classpaths for individual Spring modules. The initial diagnostics predate the recent performance work. This does not date their introduction.",
+    "initial_diagnostics": {
+      "lucene_core_without_descriptor": 14,
+      "spring_tx": 1,
+      "spring_messaging": 4
+    },
+    "initial_reproductions": [
+      "GenericPrimitiveArrayCast",
+      "ForExpressionList",
+      "module-descriptor",
+      "RecursiveBoundTarget"
+    ],
+    "older_jvm_verification_failures": [
+      "overlapping category-2 exception locals",
+      "anonymous class constructor argument from lambda input"
+    ]
+  },
+  "lucene_core": {
+    "version": "9.12.0",
+    "commit": "e913796758de3d9b9440669384b29bec07e6a5cd",
+    "release": 11,
+    "annotation_processing": false,
+    "named_module": {
+      "sources": 1122,
+      "class_files": 2465,
+      "descriptor_matches_javac": true
+    },
+    "classpath": {
+      "sources": 1121,
+      "class_files": 2464,
+      "runtime_resources": "lucene/core/src/resources"
+    },
+    "verified_classes_per_mode": 2464,
+    "missing_classes_per_mode": 0,
+    "smoke": {
+      "documents": 3,
+      "query": "alpha",
+      "hits": 2
+    }
+  },
+  "spring_framework": {
+    "version": "6.2.19",
+    "commit": "6214eae8bd02c2ed7ab382bb8d16a9cc6de49522",
+    "gradle": "8.14.3",
+    "scope": "19 modules, offline clean jar, no build cache. Kotlin, resources, repackaging and Java 21 overlay included. No project unit tests, annotation processing, Error Prone, Werror or JNI header generation.",
+    "main_release": 17,
+    "java_main_sources": 4619,
+    "java21_overlay_sources": 1,
+    "executed_java_compile_tasks": 20,
+    "jars": 19,
+    "java_class_inventory_matches_javac": true,
+    "java_class_files_matching_packaged_bytes": 6583,
+    "jar_classes_verified_with_origins": 6877,
+    "base_overlay_classes_checked_separately": 1,
+    "runtime_supplement": "com.sun.mail:jakarta.mail:2.0.1",
+    "smokes_matching_javac": [
+      "spring-jcl",
+      "spring-core",
+      "spring-beans",
+      "spring-aop",
+      "spring-expression",
+      "spring-context",
+      "spring-core/virtual-thread",
+      "spring-context-support",
+      "spring-tx",
+      "spring-jdbc",
+      "spring-messaging",
+      "spring-web",
+      "spring-web/readonly-headers",
+      "spring-web/multipart-cleanup",
+      "spring-webmvc",
+      "spring-webflux",
+      "spring-websocket",
+      "spring-orm",
+      "spring-oxm",
+      "spring-jms",
+      "spring-r2dbc",
+      "spring-instrument"
+    ],
+    "modules": {
+      "spring-jcl": {
+        "java_main_sources": 8,
+        "java_main_classes": 15,
+        "jar_classes": 15
+      },
+      "spring-core": {
+        "java_main_sources": 728,
+        "java_main_classes": 1101,
+        "jar_classes": 1197
+      },
+      "spring-beans": {
+        "java_main_sources": 333,
+        "java_main_classes": 445,
+        "jar_classes": 450
+      },
+      "spring-aop": {
+        "java_main_sources": 226,
+        "java_main_classes": 289,
+        "jar_classes": 289
+      },
+      "spring-expression": {
+        "java_main_sources": 122,
+        "java_main_classes": 156,
+        "jar_classes": 156
+      },
+      "spring-context": {
+        "java_main_sources": 612,
+        "java_main_classes": 819,
+        "jar_classes": 862
+      },
+      "spring-context-support": {
+        "java_main_sources": 87,
+        "java_main_classes": 104,
+        "jar_classes": 104
+      },
+      "spring-tx": {
+        "java_main_sources": 172,
+        "java_main_classes": 205,
+        "jar_classes": 209
+      },
+      "spring-jdbc": {
+        "java_main_sources": 252,
+        "java_main_classes": 301,
+        "jar_classes": 305
+      },
+      "spring-messaging": {
+        "java_main_sources": 246,
+        "java_main_classes": 322,
+        "jar_classes": 338
+      },
+      "spring-web": {
+        "java_main_sources": 737,
+        "java_main_classes": 1215,
+        "jar_classes": 1239
+      },
+      "spring-webmvc": {
+        "java_main_sources": 364,
+        "java_main_classes": 537,
+        "jar_classes": 546
+      },
+      "spring-webflux": {
+        "java_main_sources": 267,
+        "java_main_classes": 456,
+        "jar_classes": 544
+      },
+      "spring-websocket": {
+        "java_main_sources": 175,
+        "java_main_classes": 235,
+        "jar_classes": 235
+      },
+      "spring-orm": {
+        "java_main_sources": 78,
+        "java_main_classes": 105,
+        "jar_classes": 105
+      },
+      "spring-oxm": {
+        "java_main_sources": 28,
+        "java_main_classes": 33,
+        "jar_classes": 33
+      },
+      "spring-jms": {
+        "java_main_sources": 117,
+        "java_main_classes": 153,
+        "jar_classes": 153
+      },
+      "spring-r2dbc": {
+        "java_main_sources": 65,
+        "java_main_classes": 90,
+        "jar_classes": 96
+      },
+      "spring-instrument": {
+        "java_main_sources": 2,
+        "java_main_classes": 1,
+        "jar_classes": 1
+      }
+    }
+  }
+}

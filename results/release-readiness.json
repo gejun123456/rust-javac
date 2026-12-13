@@ -1,0 +1,311 @@
+{
+  "schema": 1,
+  "review_date": "2026-12-09",
+  "status": "verified_for_documented_experimental_release_scope",
+  "scope": "All local native tests, tooling contracts, complete pinned upstream inventory and the previously measured OSS workloads, using one immutable compiler source snapshot. This is not a complete Java SE/JCK or security certification.",
+  "source_manifest_sha256": "1569fbd95ec05d3eda7996e30b15de49a3b3038ff3970eeaea162bb788ac0a9a",
+  "source_manifest": {
+    "id": "legacy-verified-gate/sources.json",
+    "sha256": "1569fbd95ec05d3eda7996e30b15de49a3b3038ff3970eeaea162bb788ac0a9a",
+    "published": false
+  },
+  "binaries": {
+    "rust-javac.exe": {
+      "path": "<audit>\\legacy-verified-release\\rust-javac.exe",
+      "sha256": "64a75fdc751fcdeca4d3b2daf7fdeaf75ddbacb95e12a0d1fb5036af21a97b20",
+      "size_bytes": 8172544
+    },
+    "javac-comparison-driver.exe": {
+      "path": "<audit>\\legacy-verified-release\\javac-comparison-driver.exe",
+      "sha256": "f468f687a2d578347ed2fcb1420cf218ca691036e0f55295710e58f7e03127b9",
+      "size_bytes": 8165376
+    }
+  },
+  "build": {
+    "release_exit_code": 0,
+    "evidence": {
+      "id": "legacy-verified-release/report.json",
+      "sha256": "74615cb2104adbc3ca2b084b23a7c26ef753246eb704642a0530f6f04e64f28f",
+      "published": false
+    }
+  },
+  "msrv": {
+    "version": "1.88.0",
+    "all_workspace_targets_checked": true,
+    "exit_code": 0,
+    "evidence": {
+      "id": "legacy-verified-msrv/report.json",
+      "sha256": "df6ce57fffed7b7c8b828de0e0dc1ebe1070c2ac19293bcf13cd5de2d9972f58",
+      "published": false
+    }
+  },
+  "native": {
+    "passed": 775,
+    "failed": 0,
+    "executables": 141,
+    "ignored": 0,
+    "filtered": 0
+  },
+  "tooling": {
+    "passed": 99,
+    "failed": 0,
+    "evidence": {
+      "id": "legacy-verified-gate/tools.stderr",
+      "sha256": "814194a7e7de1806f91c5adf962d5aa60b2cf9c051071401a78cdf0aca9cbef2",
+      "published": false
+    }
+  },
+  "upstream": {
+    "inventory": 3733,
+    "counts": {
+      "unsupported": 1531,
+      "passed": 1305,
+      "outcome_only": 897
+    },
+    "all_javac_cases_passed": false,
+    "no_executed_case_failures": true,
+    "regressions_against_recorded_baseline": [],
+    "evidence": {
+      "id": "legacy-verified-gate/upstream/report.json",
+      "sha256": "0614a9b9cf993ecfe54c6fb0a03634f9f59af6367fe5592f4820dfaf83c86872",
+      "published": false
+    }
+  },
+  "integrity": {
+    "snapshot_unchanged": true,
+    "upstream_inputs_unchanged": true,
+    "driver_unchanged": true,
+    "native_binaries_unchanged": true,
+    "jdk_inputs_unchanged": true
+  },
+  "full_gate_evidence": {
+    "id": "legacy-verified-gate/report.json",
+    "sha256": "84cbe0bd62a3fd9f860b747014b2aa40f66c65b1aebc8c448f4b06acb27b490f",
+    "published": false
+  },
+  "oss": {
+    "scope": "14 repositories, 16 main module workloads, 17 target combinations including RuoYi 8/21. Official JUnit Platform suites plus Gson JUnit4 and explicit RuoYi/Petclinic/Boot smoke checks; not every module/build task of those repositories.",
+    "rust_only_failures": 0,
+    "gson_junit4_run_per_variant": 4541,
+    "gson_junit4_failures": 0,
+    "matched_baseline_failures_are_not_passes": true,
+    "evidence": "results/oss-release-current.json",
+    "additional_evidence": "results/real-projects-current.json",
+    "junit_platform_terminal_counts_by_compiler": {
+      "javac": {
+        "SUCCESSFUL": 366875,
+        "ABORTED": 586,
+        "SKIPPED": 153,
+        "FAILED": 49
+      },
+      "rust": {
+        "SUCCESSFUL": 366875,
+        "ABORTED": 586,
+        "SKIPPED": 153,
+        "FAILED": 49
+      }
+    },
+    "strict_full_scope_parity": true
+  },
+  "fix_scope": "Historical API/source-level isolation and explicit CLI option rejection; effectively-final resources and unsafe timestamp-cache removal; reviewed classfile metadata/optimization cases; selected member identity, receiver coercion and protected lexical bridges. Broad owner rewriting for arbitrary visible external receivers was withdrawn. Legacy contextual identifiers and Java8 underscore support are now repaired with source-version and anonymous-reparse regression coverage.",
+  "regression_guards": {
+    "field_symbolic_owners": 3,
+    "generic_receiver_owners": 2,
+    "runtime_value_followup": 44,
+    "originals": [
+      "generics/6227936/T6227936.java#1",
+      "generics/6531090/T6531090b.java#1",
+      "protectedAccess/ProtectedMemberAccess1.java#1",
+      "expression/_super/NonDirectSuper/NonDirectSuper.java#1"
+    ]
+  },
+  "adaptation": {
+    "baseline_unsupported": 1542,
+    "current_unsupported": 1531,
+    "newly_adapted": 11,
+    "new_strict_passes": 10,
+    "new_outcome_only": 1,
+    "triage_report": "results/openjdk-adaptation-triage.json",
+    "original_sources_and_goldens_unchanged": true
+  },
+  "known_limits": [
+    "Annotation processing, JSR 199/269, compiler plugins and full JPMS are unsupported.",
+    "Java 22-25 language features and preview are unsupported.",
+    "Source/target must both be supplied and match; mixed and standalone levels are rejected.",
+    "UTF-8 input only; partial/no debug selections and unsupported semantic flags are rejected as documented.",
+    "Timestamp-only incremental shortcut is disabled.",
+    "897 upstream cases compare outcomes without full diagnostic equivalence; 1531 remain unadapted.",
+    "49 official JUnit baseline failures remain failures; matching top-level failure messages does not prove every nested cause or failed assertion."
+  ],
+  "platform_validation": {
+    "locally_executed": "Windows x86_64",
+    "unix_ci": "Linux/macOS build, library tests and CLI smoke configured; not executed locally in this audit."
+  },
+  "performance": {
+    "archived_benchmark": "benchmarks/v0.1.0-windows-i5-13600k.json",
+    "current_fix_recheck": {
+      "8": {
+        "samples_seconds": {
+          "before": [
+            0.5210348000109661,
+            0.5762397999933455,
+            0.5555738999973983,
+            0.5021411000052467,
+            0.5337169999838807,
+            0.5264920000045095,
+            0.5583860999904573
+          ],
+          "after": [
+            0.5537178000085987,
+            0.49631449999287724,
+            0.5064395999943372,
+            0.5058425000170246,
+            0.5130859000200871,
+            0.514643900009105,
+            0.5391214000119362
+          ]
+        },
+        "median_seconds": {
+          "before": 0.5337169999838807,
+          "after": 0.5130859000200871
+        },
+        "change_percent": -3.8655504629638293
+      },
+      "21": {
+        "samples_seconds": {
+          "before": [
+            0.6030085999809671,
+            0.5375921000086237,
+            0.5388012999901548,
+            0.5575565999897663,
+            0.5919729999732226,
+            0.7056307999882847,
+            0.5459484999882989
+          ],
+          "after": [
+            0.5513071000168566,
+            0.5439094000030309,
+            0.5499854999943636,
+            0.5495205000042915,
+            0.584253400011221,
+            0.5514033000217751,
+            0.5828395999851637
+          ]
+        },
+        "median_seconds": {
+          "before": 0.5575565999897663,
+          "after": 0.5513071000168566
+        },
+        "change_percent": -1.1208727460179646
+      }
+    },
+    "evidence": {
+      "id": "legacy-performance/report.json",
+      "sha256": "32711f40e9f31d35e49c1cdaff3c264189c6ae0746aead86ae48e0628927c914",
+      "published": false
+    }
+  },
+  "comparison": "results/compiler-comparison.json",
+  "security": "For security-sensitive production releases retain javac while evaluating this experimental compiler. JVM verification and these tests provide bounded compatibility evidence, not a security audit or proof of source-semantic equivalence.",
+  "superseded_candidates": [
+    {
+      "candidate": "RC2",
+      "status": "superseded_partial",
+      "evidence": {
+        "path": "<prior-audit>\\final-rc2-gate\\report.json",
+        "sha256": "611d23de8927079db414a0f6d9efe5518de297f17d14d1217801b55368bbdc83"
+      }
+    },
+    {
+      "candidate": "RC3",
+      "status": "failed",
+      "evidence": {
+        "path": "<prior-audit>\\final-rc3-gate\\report.json",
+        "sha256": "fbafaadf717d912115d298ff62bb1c44b41fc2338fc1d8344a5254385d5a406a"
+      }
+    },
+    {
+      "candidate": "RC4",
+      "status": "superseded_partial",
+      "evidence": {
+        "path": "<prior-audit>\\final-rc4-gate\\report.json",
+        "sha256": "867b34822aa01b73dd0a6cf4bbe439a11b1b3ae154fc48ba2a99afe64a38fd2b"
+      }
+    },
+    {
+      "candidate_sha256": "6cd58bb985e1a1155520a2b3c409e0d6618b518f526255fcb528b89b246846b0",
+      "reason": "Original record Java16 diagnostic assertion and anonymous legacy-identifier reparse omission; preliminary observations preserved.",
+      "evidence": {
+        "id": "legacy-final-gate/report.json",
+        "sha256": "35d745a86dfba2163c581442b36ae389a4f968cdff720db65d406df0e8758dd4",
+        "published": false
+      }
+    },
+    {
+      "candidate_sha256": "7a7ec64eb82c4e6d71f4f53665d4a2a96f843c489b9244856e56ca22421e9419",
+      "reason": "Original sealed Java17 diagnostic assertion; correct rejection but lost version-specific message, subsequently repaired.",
+      "evidence": {
+        "id": "legacy-complete-gate/report.json",
+        "sha256": "16a8b29e2c28695156c3321d8be084cb903c6c323b8747f372b8561419a1789b",
+        "published": false
+      }
+    }
+  ],
+  "publication": {
+    "local_paths_redacted": true,
+    "raw_archive_id": "publication-private-results/final/2dcf490d1826-release-readiness.json",
+    "raw_archive_sha256": "2dcf490d182635aacb05011f9bc919391b66664a0b11bc4a7e2a15541352ac00",
+    "raw_archive_published": false,
+    "note": "Angle-bracket path labels identify private artifacts, not downloadable repository files. Raw evidence hashes refer to the private originals."
+  },
+  "followup_audit": {
+    "historical_discovery_reports": [
+      "results/source-version-audit.json",
+      "results/source-version-expanded-audit.json"
+    ],
+    "current_status": "All reported source-version regressions repaired.",
+    "remaining_failing_regressions": 0,
+    "source_version_followup_passed": 17,
+    "source_version_regressions_passed": 13,
+    "current_resolution": "results/version-check-fixes.json"
+  },
+  "current_followup": "results/version-check-fixes.json",
+  "current_candidate_sha256": "64a75fdc751fcdeca4d3b2daf7fdeaf75ddbacb95e12a0d1fb5036af21a97b20",
+  "current_known_red_tests": [],
+  "historical_full_gate_note": "The original 755-test baseline and superseded candidates are archived; current validation records the repaired complete native suite.",
+  "current_source_manifest_sha256": "1569fbd95ec05d3eda7996e30b15de49a3b3038ff3970eeaea162bb788ac0a9a",
+  "current_validation": {
+    "native": {
+      "passed": 775,
+      "failed": 0,
+      "executables": 141,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "tooling": {
+      "passed": 99,
+      "failed": 0,
+      "evidence": {
+        "id": "legacy-verified-gate/tools.stderr",
+        "sha256": "814194a7e7de1806f91c5adf962d5aa60b2cf9c051071401a78cdf0aca9cbef2",
+        "published": false
+      }
+    },
+    "upstream": {
+      "unsupported": 1531,
+      "passed": 1305,
+      "outcome_only": 897
+    },
+    "full_gate_status": "passed",
+    "strict_official_test_parity": true
+  },
+  "legacy_context_focused_tests": {
+    "passed": 46,
+    "failed": 0,
+    "evidence": {
+      "id": "legacy-sealed-review/report-final.json",
+      "sha256": "a1dcd47b6ca57eda60dc063bbe48998a36c1d9c41a19295ab56a5a48d4beb324",
+      "published": false
+    }
+  }
+}

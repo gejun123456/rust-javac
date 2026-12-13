@@ -1,0 +1,106 @@
+{
+  "workload": "Lucene Core 9.12.0, one source module",
+  "javac": "javac 21.0.11",
+  "flags": [
+    "--release",
+    "11",
+    "-proc:none",
+    "-implicit:none",
+    "-encoding",
+    "UTF-8",
+    "-g:source,lines"
+  ],
+  "sources": 1122,
+  "source_manifest_sha256": "0a445eb1b8a70bf0da60d1516cdd9b85ffc34fd2007d1fc7cc1b7e99d71e79db",
+  "compiler_sha256": {
+    "javac": "a9185cdc061b57f1660fe906cc72eca8bceb2392e64759f758e440db2bde52c7",
+    "rust": "bb43a09a09eedc9a6bd289a2389a61affac821ba07190169e574b0237b145ef1"
+  },
+  "protocol": "Fresh processes, empty outputs, one preparation round and six measured rounds with alternating order. Timing includes process startup and class output. Inventory and runtime checks follow each timed compile.",
+  "rounds": [
+    {
+      "measured": false,
+      "order": [
+        "javac",
+        "rust"
+      ],
+      "seconds": {
+        "javac": 8.9758399,
+        "rust": 1.863453
+      }
+    },
+    {
+      "measured": true,
+      "order": [
+        "rust",
+        "javac"
+      ],
+      "seconds": {
+        "rust": 1.8840749,
+        "javac": 7.810015
+      }
+    },
+    {
+      "measured": true,
+      "order": [
+        "javac",
+        "rust"
+      ],
+      "seconds": {
+        "javac": 7.3753341,
+        "rust": 1.9318349
+      }
+    },
+    {
+      "measured": true,
+      "order": [
+        "rust",
+        "javac"
+      ],
+      "seconds": {
+        "rust": 1.8232166,
+        "javac": 7.5373239
+      }
+    },
+    {
+      "measured": true,
+      "order": [
+        "javac",
+        "rust"
+      ],
+      "seconds": {
+        "javac": 7.0746969,
+        "rust": 1.8307194
+      }
+    },
+    {
+      "measured": true,
+      "order": [
+        "rust",
+        "javac"
+      ],
+      "seconds": {
+        "rust": 1.805457,
+        "javac": 7.402361
+      }
+    },
+    {
+      "measured": true,
+      "order": [
+        "javac",
+        "rust"
+      ],
+      "seconds": {
+        "javac": 7.4721434,
+        "rust": 3.4986167
+      }
+    }
+  ],
+  "median_seconds": {
+    "javac": 7.4372522,
+    "rust": 1.8573971500000002
+  },
+  "time_reduction_percent": 75.02576085829118,
+  "verified_inventory_per_run": 2465,
+  "search_result_per_run": "documents=3 alpha=2"
+}

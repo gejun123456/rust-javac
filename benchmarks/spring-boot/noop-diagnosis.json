@@ -1,0 +1,639 @@
+{
+  "scope": "Same directory and existing outputs, no source/config-file edits; compiler selection changes only by command properties. Timestamp intervals include setup before the next heading; these are diagnostic intervals, not exact profiler spans.",
+  "samples": [
+    {
+      "arm": "javac",
+      "round": 0,
+      "seconds": 19.401777399998537,
+      "exit_code": 0,
+      "events": [
+        {
+          "seconds": 7.281435699998838,
+          "line": "[INFO] --- enforcer:3.6.3:enforce (enforce-java) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 7.575356800000009,
+          "line": "[INFO] --- spring-javaformat:0.0.48:validate (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 9.05852059999961,
+          "line": "[INFO] --- checkstyle:3.6.0:check (nohttp-checkstyle-validation) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 11.038056400000642,
+          "line": "[INFO] --- jacoco:0.8.16:prepare-agent (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 11.260229399998934,
+          "line": "[INFO] --- git-commit-id:9.2.0:revision (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 14.083252199998242,
+          "line": "[INFO] --- spring-boot:4.2.0:build-info (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 14.450408500000776,
+          "line": "[INFO] --- resources:3.5.0:resources (default-resources) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 14.774565299998358,
+          "line": "[INFO] --- compiler:3.16.0:compile (default-compile) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 15.055692800000543,
+          "line": "[INFO] Nothing to compile - all classes are up to date."
+        },
+        {
+          "seconds": 15.057015899998078,
+          "line": "[INFO] --- resources:3.5.0:testResources (default-testResources) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 15.068604699998104,
+          "line": "[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 15.241025999999692,
+          "line": "[INFO] Nothing to compile - all classes are up to date."
+        },
+        {
+          "seconds": 15.241351500000746,
+          "line": "[INFO] --- surefire:3.6.1:test (default-test) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 15.523976100001164,
+          "line": "[INFO] --- jacoco:0.8.16:report (report) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 15.530771800000366,
+          "line": "[INFO] --- jar:3.5.1:jar (default-jar) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 17.283299700000498,
+          "line": "[INFO] --- spring-boot:4.2.0:repackage (repackage) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 18.671839999999065,
+          "line": "[INFO] BUILD SUCCESS"
+        },
+        {
+          "seconds": 18.67254200000025,
+          "line": "[INFO] Total time:  13.945 s"
+        }
+      ],
+      "intervals_seconds": {
+        "launcher_and_project": 7.281435699998838,
+        "enforcer:3.6.3:enforce": 0.293921100001171,
+        "spring-javaformat:0.0.48:validate": 1.483163799999602,
+        "checkstyle:3.6.0:check": 1.979535800001031,
+        "jacoco:0.8.16:prepare-agent": 0.22217299999829265,
+        "git-commit-id:9.2.0:revision": 2.8230227999993076,
+        "spring-boot:4.2.0:build-info": 0.3671563000025344,
+        "resources:3.5.0:resources": 0.3241567999975814,
+        "compiler:3.16.0:compile": 0.28245059999972,
+        "resources:3.5.0:testResources": 0.011588800000026822,
+        "compiler:3.16.0:testCompile": 0.17274680000264198,
+        "surefire:3.6.1:test": 0.28262460000041756,
+        "jacoco:0.8.16:report": 0.006795699999202043,
+        "jar:3.5.1:jar": 1.752527900000132,
+        "spring-boot:4.2.0:repackage": 2.1184776999980386
+      }
+    },
+    {
+      "arm": "rust",
+      "round": 0,
+      "seconds": 25.691287100002228,
+      "exit_code": 0,
+      "events": [
+        {
+          "seconds": 10.694063500002812,
+          "line": "[INFO] --- enforcer:3.6.3:enforce (enforce-java) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 11.476159900001221,
+          "line": "[INFO] --- spring-javaformat:0.0.48:validate (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 13.81916270000147,
+          "line": "[INFO] --- checkstyle:3.6.0:check (nohttp-checkstyle-validation) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 16.79904600000009,
+          "line": "[INFO] --- jacoco:0.8.16:prepare-agent (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 17.09315129999959,
+          "line": "[INFO] --- git-commit-id:9.2.0:revision (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 21.449339099999634,
+          "line": "[INFO] --- spring-boot:4.2.0:build-info (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 21.94606230000136,
+          "line": "[INFO] --- resources:3.5.0:resources (default-resources) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 22.43348049999986,
+          "line": "[INFO] --- compiler:3.16.0:compile (default-compile) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 22.750370199999452,
+          "line": "[INFO] Nothing to compile - all classes are up to date."
+        },
+        {
+          "seconds": 22.751513900002465,
+          "line": "[INFO] --- resources:3.5.0:testResources (default-testResources) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 22.766103800000565,
+          "line": "[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 22.884572099999787,
+          "line": "[INFO] Nothing to compile - all classes are up to date."
+        },
+        {
+          "seconds": 22.884963399999833,
+          "line": "[INFO] --- surefire:3.6.1:test (default-test) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 23.059550000001764,
+          "line": "[INFO] --- jacoco:0.8.16:report (report) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 23.070597400001134,
+          "line": "[INFO] --- jar:3.5.1:jar (default-jar) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 24.620576700002857,
+          "line": "[INFO] --- spring-boot:4.2.0:repackage (repackage) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 25.383459500000754,
+          "line": "[INFO] BUILD SUCCESS"
+        },
+        {
+          "seconds": 25.383938099999796,
+          "line": "[INFO] Total time:  18.676 s"
+        }
+      ],
+      "intervals_seconds": {
+        "launcher_and_project": 10.694063500002812,
+        "enforcer:3.6.3:enforce": 0.7820963999984087,
+        "spring-javaformat:0.0.48:validate": 2.3430028000002494,
+        "checkstyle:3.6.0:check": 2.979883299998619,
+        "jacoco:0.8.16:prepare-agent": 0.29410529999950086,
+        "git-commit-id:9.2.0:revision": 4.356187800000043,
+        "spring-boot:4.2.0:build-info": 0.49672320000172476,
+        "resources:3.5.0:resources": 0.4874181999985012,
+        "compiler:3.16.0:compile": 0.31803340000260505,
+        "resources:3.5.0:testResources": 0.014589899998100009,
+        "compiler:3.16.0:testCompile": 0.11885959999926854,
+        "surefire:3.6.1:test": 0.1745866000019305,
+        "jacoco:0.8.16:report": 0.0110473999993701,
+        "jar:3.5.1:jar": 1.5499793000017235,
+        "spring-boot:4.2.0:repackage": 1.0707103999993706
+      }
+    },
+    {
+      "arm": "rust",
+      "round": 1,
+      "seconds": 21.316208400003234,
+      "exit_code": 0,
+      "events": [
+        {
+          "seconds": 8.57018390000303,
+          "line": "[INFO] --- enforcer:3.6.3:enforce (enforce-java) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 8.88758780000353,
+          "line": "[INFO] --- spring-javaformat:0.0.48:validate (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 10.772706600000674,
+          "line": "[INFO] --- checkstyle:3.6.0:check (nohttp-checkstyle-validation) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 13.117418700003327,
+          "line": "[INFO] --- jacoco:0.8.16:prepare-agent (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 13.5201390000002,
+          "line": "[INFO] --- git-commit-id:9.2.0:revision (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 16.275044500001968,
+          "line": "[INFO] --- spring-boot:4.2.0:build-info (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 16.684704300001613,
+          "line": "[INFO] --- resources:3.5.0:resources (default-resources) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 17.280290500002593,
+          "line": "[INFO] --- compiler:3.16.0:compile (default-compile) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 17.653764800001227,
+          "line": "[INFO] Nothing to compile - all classes are up to date."
+        },
+        {
+          "seconds": 17.65491480000128,
+          "line": "[INFO] --- resources:3.5.0:testResources (default-testResources) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 17.672118300000875,
+          "line": "[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 17.976211400000466,
+          "line": "[INFO] Nothing to compile - all classes are up to date."
+        },
+        {
+          "seconds": 17.976725400003488,
+          "line": "[INFO] --- surefire:3.6.1:test (default-test) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 18.27838250000059,
+          "line": "[INFO] --- jacoco:0.8.16:report (report) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 18.287289300002158,
+          "line": "[INFO] --- jar:3.5.1:jar (default-jar) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 19.927203900002496,
+          "line": "[INFO] --- spring-boot:4.2.0:repackage (repackage) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 21.059549200002948,
+          "line": "[INFO] BUILD SUCCESS"
+        },
+        {
+          "seconds": 21.0604972000001,
+          "line": "[INFO] Total time:  16.127 s"
+        }
+      ],
+      "intervals_seconds": {
+        "launcher_and_project": 8.57018390000303,
+        "enforcer:3.6.3:enforce": 0.31740390000049956,
+        "spring-javaformat:0.0.48:validate": 1.8851187999971444,
+        "checkstyle:3.6.0:check": 2.3447121000026527,
+        "jacoco:0.8.16:prepare-agent": 0.4027202999968722,
+        "git-commit-id:9.2.0:revision": 2.754905500001769,
+        "spring-boot:4.2.0:build-info": 0.40965979999964475,
+        "resources:3.5.0:resources": 0.5955862000009802,
+        "compiler:3.16.0:compile": 0.3746242999986862,
+        "resources:3.5.0:testResources": 0.017203499999595806,
+        "compiler:3.16.0:testCompile": 0.30460710000261315,
+        "surefire:3.6.1:test": 0.3016570999971009,
+        "jacoco:0.8.16:report": 0.008906800001568627,
+        "jar:3.5.1:jar": 1.6399146000003384,
+        "spring-boot:4.2.0:repackage": 1.3890045000007376
+      }
+    },
+    {
+      "arm": "javac",
+      "round": 1,
+      "seconds": 24.907251699998596,
+      "exit_code": 0,
+      "events": [
+        {
+          "seconds": 10.77261069999804,
+          "line": "[INFO] --- enforcer:3.6.3:enforce (enforce-java) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 11.30902050000077,
+          "line": "[INFO] --- spring-javaformat:0.0.48:validate (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 13.557770999999775,
+          "line": "[INFO] --- checkstyle:3.6.0:check (nohttp-checkstyle-validation) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 17.16098929999862,
+          "line": "[INFO] --- jacoco:0.8.16:prepare-agent (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 17.371615799998835,
+          "line": "[INFO] --- git-commit-id:9.2.0:revision (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 20.419739599998138,
+          "line": "[INFO] --- spring-boot:4.2.0:build-info (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 20.962938500000746,
+          "line": "[INFO] --- resources:3.5.0:resources (default-resources) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 21.520050999999512,
+          "line": "[INFO] --- compiler:3.16.0:compile (default-compile) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 21.79449240000031,
+          "line": "[INFO] Nothing to compile - all classes are up to date."
+        },
+        {
+          "seconds": 21.795368200000667,
+          "line": "[INFO] --- resources:3.5.0:testResources (default-testResources) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 21.803308300000936,
+          "line": "[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 21.989704399999027,
+          "line": "[INFO] Nothing to compile - all classes are up to date."
+        },
+        {
+          "seconds": 21.99008699999831,
+          "line": "[INFO] --- surefire:3.6.1:test (default-test) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 22.17262370000026,
+          "line": "[INFO] --- jacoco:0.8.16:report (report) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 22.183413099999598,
+          "line": "[INFO] --- jar:3.5.1:jar (default-jar) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 23.686051299999235,
+          "line": "[INFO] --- spring-boot:4.2.0:repackage (repackage) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 24.70225510000091,
+          "line": "[INFO] BUILD SUCCESS"
+        },
+        {
+          "seconds": 24.702680799997324,
+          "line": "[INFO] Total time:  18.375 s"
+        }
+      ],
+      "intervals_seconds": {
+        "launcher_and_project": 10.77261069999804,
+        "enforcer:3.6.3:enforce": 0.5364098000027298,
+        "spring-javaformat:0.0.48:validate": 2.248750499999005,
+        "checkstyle:3.6.0:check": 3.6032182999988436,
+        "jacoco:0.8.16:prepare-agent": 0.21062650000021677,
+        "git-commit-id:9.2.0:revision": 3.0481237999993027,
+        "spring-boot:4.2.0:build-info": 0.5431989000026078,
+        "resources:3.5.0:resources": 0.557112499998766,
+        "compiler:3.16.0:compile": 0.27531720000115456,
+        "resources:3.5.0:testResources": 0.007940100000269013,
+        "compiler:3.16.0:testCompile": 0.18677869999737595,
+        "surefire:3.6.1:test": 0.18253670000194688,
+        "jacoco:0.8.16:report": 0.010789399999339366,
+        "jar:3.5.1:jar": 1.5026381999996374,
+        "spring-boot:4.2.0:repackage": 1.2212003999993613
+      }
+    },
+    {
+      "arm": "javac",
+      "round": 2,
+      "seconds": 26.858232800001133,
+      "exit_code": 0,
+      "events": [
+        {
+          "seconds": 9.912681599998905,
+          "line": "[INFO] --- enforcer:3.6.3:enforce (enforce-java) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 10.402889400000277,
+          "line": "[INFO] --- spring-javaformat:0.0.48:validate (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 12.49428959999932,
+          "line": "[INFO] --- checkstyle:3.6.0:check (nohttp-checkstyle-validation) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 16.320384999999078,
+          "line": "[INFO] --- jacoco:0.8.16:prepare-agent (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 16.756270199999562,
+          "line": "[INFO] --- git-commit-id:9.2.0:revision (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 20.94068960000004,
+          "line": "[INFO] --- spring-boot:4.2.0:build-info (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 21.55374529999972,
+          "line": "[INFO] --- resources:3.5.0:resources (default-resources) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 22.312080899999273,
+          "line": "[INFO] --- compiler:3.16.0:compile (default-compile) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 22.693298300000606,
+          "line": "[INFO] Nothing to compile - all classes are up to date."
+        },
+        {
+          "seconds": 22.69482820000121,
+          "line": "[INFO] --- resources:3.5.0:testResources (default-testResources) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 22.701146600000357,
+          "line": "[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 23.011057799998525,
+          "line": "[INFO] Nothing to compile - all classes are up to date."
+        },
+        {
+          "seconds": 23.013832000000548,
+          "line": "[INFO] --- surefire:3.6.1:test (default-test) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 23.397639999999228,
+          "line": "[INFO] --- jacoco:0.8.16:report (report) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 23.40534359999947,
+          "line": "[INFO] --- jar:3.5.1:jar (default-jar) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 25.309806900000694,
+          "line": "[INFO] --- spring-boot:4.2.0:repackage (repackage) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 26.752989900000102,
+          "line": "[INFO] BUILD SUCCESS"
+        },
+        {
+          "seconds": 26.753506900000502,
+          "line": "[INFO] Total time:  21.566 s"
+        }
+      ],
+      "intervals_seconds": {
+        "launcher_and_project": 9.912681599998905,
+        "enforcer:3.6.3:enforce": 0.49020780000137165,
+        "spring-javaformat:0.0.48:validate": 2.0914001999990433,
+        "checkstyle:3.6.0:check": 3.8260953999997582,
+        "jacoco:0.8.16:prepare-agent": 0.4358852000004845,
+        "git-commit-id:9.2.0:revision": 4.184419400000479,
+        "spring-boot:4.2.0:build-info": 0.613055699999677,
+        "resources:3.5.0:resources": 0.7583355999995547,
+        "compiler:3.16.0:compile": 0.38274730000193813,
+        "resources:3.5.0:testResources": 0.006318399999145186,
+        "compiler:3.16.0:testCompile": 0.3126854000001913,
+        "surefire:3.6.1:test": 0.3838079999986803,
+        "jacoco:0.8.16:report": 0.00770360000024084,
+        "jar:3.5.1:jar": 1.9044633000012254,
+        "spring-boot:4.2.0:repackage": 1.5484259000004386
+      }
+    },
+    {
+      "arm": "rust",
+      "round": 2,
+      "seconds": 27.192928000000393,
+      "exit_code": 0,
+      "events": [
+        {
+          "seconds": 9.46262729999944,
+          "line": "[INFO] --- enforcer:3.6.3:enforce (enforce-java) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 10.07725130000108,
+          "line": "[INFO] --- spring-javaformat:0.0.48:validate (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 12.547555299999658,
+          "line": "[INFO] --- checkstyle:3.6.0:check (nohttp-checkstyle-validation) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 16.214839100000972,
+          "line": "[INFO] --- jacoco:0.8.16:prepare-agent (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 16.394937500001106,
+          "line": "[INFO] --- git-commit-id:9.2.0:revision (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 23.433648999998695,
+          "line": "[INFO] --- spring-boot:4.2.0:build-info (default) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 23.70405000000028,
+          "line": "[INFO] --- resources:3.5.0:resources (default-resources) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 24.034654999999475,
+          "line": "[INFO] --- compiler:3.16.0:compile (default-compile) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 24.24279100000058,
+          "line": "[INFO] Nothing to compile - all classes are up to date."
+        },
+        {
+          "seconds": 24.243246400001226,
+          "line": "[INFO] --- resources:3.5.0:testResources (default-testResources) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 24.246999700000742,
+          "line": "[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 24.340533399998094,
+          "line": "[INFO] Nothing to compile - all classes are up to date."
+        },
+        {
+          "seconds": 24.340860899999825,
+          "line": "[INFO] --- surefire:3.6.1:test (default-test) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 24.55283209999834,
+          "line": "[INFO] --- jacoco:0.8.16:report (report) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 24.556606800000736,
+          "line": "[INFO] --- jar:3.5.1:jar (default-jar) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 25.875245399998676,
+          "line": "[INFO] --- spring-boot:4.2.0:repackage (repackage) @ spring-petclinic ---"
+        },
+        {
+          "seconds": 26.926383499998337,
+          "line": "[INFO] BUILD SUCCESS"
+        },
+        {
+          "seconds": 26.927220400000806,
+          "line": "[INFO] Total time:  20.766 s"
+        }
+      ],
+      "intervals_seconds": {
+        "launcher_and_project": 9.46262729999944,
+        "enforcer:3.6.3:enforce": 0.6146240000016405,
+        "spring-javaformat:0.0.48:validate": 2.4703039999985776,
+        "checkstyle:3.6.0:check": 3.6672838000013144,
+        "jacoco:0.8.16:prepare-agent": 0.18009840000013355,
+        "git-commit-id:9.2.0:revision": 7.038711499997589,
+        "spring-boot:4.2.0:build-info": 0.2704010000015842,
+        "resources:3.5.0:resources": 0.33060499999919557,
+        "compiler:3.16.0:compile": 0.20859140000175103,
+        "resources:3.5.0:testResources": 0.0037532999995164573,
+        "compiler:3.16.0:testCompile": 0.0938611999990826,
+        "surefire:3.6.1:test": 0.21197119999851566,
+        "jacoco:0.8.16:report": 0.003774700002395548,
+        "jar:3.5.1:jar": 1.3186385999979393,
+        "spring-boot:4.2.0:repackage": 1.3176826000017172
+      }
+    }
+  ],
+  "summary": {
+    "javac": {
+      "median_seconds": 24.907251699998596,
+      "intervals_median_seconds": {
+        "launcher_and_project": 9.912681599998905,
+        "enforcer:3.6.3:enforce": 0.49020780000137165,
+        "spring-javaformat:0.0.48:validate": 2.0914001999990433,
+        "checkstyle:3.6.0:check": 3.6032182999988436,
+        "jacoco:0.8.16:prepare-agent": 0.22217299999829265,
+        "git-commit-id:9.2.0:revision": 3.0481237999993027,
+        "spring-boot:4.2.0:build-info": 0.5431989000026078,
+        "resources:3.5.0:resources": 0.557112499998766,
+        "compiler:3.16.0:compile": 0.28245059999972,
+        "resources:3.5.0:testResources": 0.007940100000269013,
+        "compiler:3.16.0:testCompile": 0.18677869999737595,
+        "surefire:3.6.1:test": 0.28262460000041756,
+        "jacoco:0.8.16:report": 0.00770360000024084,
+        "jar:3.5.1:jar": 1.752527900000132,
+        "spring-boot:4.2.0:repackage": 1.5484259000004386
+      }
+    },
+    "rust": {
+      "median_seconds": 25.691287100002228,
+      "intervals_median_seconds": {
+        "launcher_and_project": 9.46262729999944,
+        "enforcer:3.6.3:enforce": 0.6146240000016405,
+        "spring-javaformat:0.0.48:validate": 2.3430028000002494,
+        "checkstyle:3.6.0:check": 2.979883299998619,
+        "jacoco:0.8.16:prepare-agent": 0.29410529999950086,
+        "git-commit-id:9.2.0:revision": 4.356187800000043,
+        "spring-boot:4.2.0:build-info": 0.40965979999964475,
+        "resources:3.5.0:resources": 0.4874181999985012,
+        "compiler:3.16.0:compile": 0.31803340000260505,
+        "resources:3.5.0:testResources": 0.014589899998100009,
+        "compiler:3.16.0:testCompile": 0.11885959999926854,
+        "surefire:3.6.1:test": 0.21197119999851566,
+        "jacoco:0.8.16:report": 0.008906800001568627,
+        "jar:3.5.1:jar": 1.5499793000017235,
+        "spring-boot:4.2.0:repackage": 1.3176826000017172
+      }
+    }
+  },
+  "source_and_pom_unchanged": true,
+  "missing_executable_control": {
+    "success": true,
+    "main_and_test_skipped": true,
+    "compiler_file_exists": false,
+    "log_sha256": "4f68e54b76d9ccf33c0fa1f5cc7eadaba5fc09e0eae1dd43a760d286fc307b10"
+  },
+  "interpretation": "The compiler plugin skips both compiler backends. A missing external compiler succeeds when inputs are up-to-date; local Maven Compiler Plugin 3.16 bytecode returns before createCommandLine/performCompile. Diagnostic phase intervals place observed variability largely outside compiler checks. Original timing samples remain unchanged; exact causes of historical delays cannot be recovered without historical phase timings.",
+  "phase_timing_limit": "Intervals between goal log headings include setup for later work and are not exact Mojo profiler measurements.",
+  "original_samples_not_replaced": true
+}

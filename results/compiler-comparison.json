@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "review_date": "2026-12-09",
+  "scope": "Published interfaces and intended use; no comparative ECJ or Janino performance measurements were performed.",
+  "projects": [
+    {
+      "project": "OpenJDK javac",
+      "role": "Java SE reference compiler and the differential oracle used by this repository",
+      "integration": "CLI, javax.tools.JavaCompiler, annotation processing, compiler plugins and JPMS",
+      "rust_javac_gap": "Rust compiler has a narrower CLI contract and does not implement these Java compiler APIs, processors, plugins or full JPMS. Passing selected tests is not JCK certification.",
+      "source": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/javac.html"
+    },
+    {
+      "project": "Eclipse ECJ",
+      "role": "Standalone Java compiler also used in Eclipse",
+      "integration": "Batch CLI, Ant, JSR 199 compiler API and JSR 269 annotation processing",
+      "rust_javac_gap": "Current Rust CLI does not provide JSR 199/269 integration. No evidence here supports speed or compatibility superiority over ECJ.",
+      "source": "https://help.eclipse.org/latest/topic/org.eclipse.jdt.doc.user/tasks/task-using_batch_compiler.htm"
+    },
+    {
+      "project": "Janino",
+      "role": "Small Java compiler with in-memory expression, block, class-body and source-file compilation",
+      "integration": "Embeddable in a running JVM; project documentation describes language limitations",
+      "rust_javac_gap": "Different deployment and feature scope; native cold CLI timing is not an equivalent Janino benchmark.",
+      "source": "https://janino-compiler.github.io/janino/"
+    },
+    {
+      "project": "Eatgrapes/Rusty-JavaC",
+      "role": "Upstream Rust compiler from which this project was forked",
+      "integration": "Rust compiler project, fork origin version 0.2.3 credited in both READMEs",
+      "rust_javac_gap": "This project is an extension of earlier Rust compiler work and makes no first-implementation claim.",
+      "source": "https://github.com/Eatgrapes/Rusty-JavaC"
+    }
+  ],
+  "release_position": "Experimental preview with an explicit option contract. Security-sensitive production releases should retain javac while evaluating the Rust compiler against their own workloads.",
+  "security_evidence_limits": {
+    "jvm_verification": "JVM classfile verification checks structural and type constraints. It does not prove equivalence to the source program or application authorization and validation logic.",
+    "source": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-4.html#jvms-4.10",
+    "application_security_conclusion": "The semantic-security limit is our engineering assessment, not a security certification or a claim of a demonstrated exploit."
+  },
+  "publication": {
+    "local_paths_redacted": true,
+    "raw_archive_id": "publication-private-results/final/d0562b26b46f-compiler-comparison.json",
+    "raw_archive_sha256": "d0562b26b46f79b57a70266839e54547a49c20c330bd25dbd8c7c52cc8317250",
+    "raw_archive_published": false,
+    "note": "Angle-bracket path labels identify private artifacts, not downloadable repository files. Raw evidence hashes refer to the private originals."
+  }
+}

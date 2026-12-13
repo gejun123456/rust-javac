@@ -1,0 +1,2583 @@
+{
+  "schema": 1,
+  "date": "2026-12-10",
+  "status": "completed",
+  "scope": "Current javac vs current Rust fresh process vs opt-in persistent Rust. Complete build commands; unit tests and dependency downloads excluded. No claim of universal speedup.",
+  "machine": {
+    "os": "Windows-11-10.0.26200-SP0",
+    "architecture": "AMD64",
+    "cpu": "Intel Core i5-13600K",
+    "logical_cpus": 20,
+    "ram_gib": 24
+  },
+  "tools": {
+    "maven": "3.9.12",
+    "gradle": "8.14.3",
+    "jdk": "Azul Zulu 21.0.11"
+  },
+  "projects": {
+    "maven": {
+      "name": "RuoYi 4.7.7 working-tree snapshot",
+      "revision": "e405becf9ad082f66db63433d04988d6e27fe636",
+      "tracked_worktree_dirty": true,
+      "java_sources": 271,
+      "modules": 6,
+      "java_hashes_match_previous_verified_dataset": true,
+      "compiler_plugin": "3.1",
+      "boot_repackage_plugin": "2.1.1.RELEASE",
+      "language_profile": "source=target=1.8; host JDK21 APIs, matching the original POM",
+      "default_javac": "In-process compiler API; a fresh Maven JVM for every command",
+      "rust_javac": "External CLI via compiler-plugin fork/executable",
+      "tasks": {
+        "clean": "mvn -o -B -ntp -DskipTests clean package",
+        "incremental": "mvn -o -B -ntp -DskipTests package",
+        "noop": "same package command, no source edits"
+      },
+      "common_configuration": [
+        "proc:none; remaining original lifecycle and plugin versions retained"
+      ],
+      "edited_source": "ruoyi-admin/src/main/java/com/ruoyi/web/controller/system/SysIndexController.java"
+    },
+    "gradle": {
+      "name": "Spring Framework 6.2.19 spring-core JAR and spring-jcl dependency",
+      "revision": "6214eae8bd02c2ed7ab382bb8d16a9cc6de49522",
+      "tracked_worktree_dirty": false,
+      "java_sources": {
+        "core_base": 728,
+        "spring_jcl": 8,
+        "java21_overlay": 1
+      },
+      "kotlin_included": true,
+      "language_profile": "JDK21; release17 base/JCL and release21 multi-release overlay",
+      "default_javac": "Default compiler API in warm Gradle daemon",
+      "rust_javac": "All three JavaCompile tasks fork the identical Rust binary in a private JDK layout",
+      "tasks": {
+        "clean": "gradlew --offline --no-build-cache :spring-core:clean :spring-jcl:clean :spring-core:jar",
+        "incremental": "gradlew --offline --no-build-cache :spring-core:jar",
+        "noop": "same jar command, no source edits"
+      },
+      "common_configuration": [
+        "Annotation processing and ErrorProne disabled.",
+        "Warning-as-error enforcement disabled; remaining lint flags retained.",
+        "JNI header generation disabled.",
+        "Build cache disabled so clean builds compile; ordinary up-to-date and incremental settings retained."
+      ],
+      "integration_script": "build-tools/spring-framework.init.gradle",
+      "edited_source": "spring-core/src/main/java/org/springframework/util/NumberUtils.java"
+    }
+  },
+  "compiler_sha256": "3881c1dc12ac589b6b6abfd0207480f034ee02cac7cf20d56bd2f8f2c0217f3e",
+  "source_manifest_sha256": "b6f15e6c8102ff775563c90d2eace739f7845bd584184c46140ae5a3e082f982",
+  "protocol": "Same current Rust executable for cold and warm; native javac baseline remeasured. Clean and single-private-field edit: 5 measured rounds; no edit: 3. Rotating order. Builds sequential; no concurrent tests. Offline dependencies and Gradle build cache disabled. Normal up-to-date checks retained. Warm and cold Rust reuse one project copy; each edit writes a distinct constant to force compilation. Gradle daemon remains warm; Rust worker starts before warmups. Worker CPU/RSS observed outside timing.",
+  "unit_tests_timed": false,
+  "direct_ruoyi_271_files": {
+    "cold": {
+      "samples_seconds": [
+        0.47854340000776574,
+        0.46271710004657507,
+        0.5153325999854133,
+        0.5211658999905922,
+        0.5599604999879375,
+        0.5367384999990463,
+        0.4527026999858208,
+        0.45847969996975735,
+        0.6963837000075728
+      ],
+      "median_seconds": 0.5153325999854133,
+      "mean_seconds": 0.5202248999978312,
+      "min_seconds": 0.4527026999858208,
+      "max_seconds": 0.6963837000075728
+    },
+    "warm": {
+      "samples_seconds": [
+        0.4241541000083089,
+        0.38451160001568496,
+        0.46074619999853894,
+        0.7714256999897771,
+        0.49563650001073256,
+        0.5007378000300378,
+        0.43332499999087304,
+        0.4746728000463918,
+        0.6129551999620162
+      ],
+      "median_seconds": 0.4746728000463918,
+      "mean_seconds": 0.5064627666724846,
+      "min_seconds": 0.38451160001568496,
+      "max_seconds": 0.7714256999897771
+    }
+  },
+  "direct_first_request": {
+    "cold": {
+      "arm": "cold",
+      "round": 0,
+      "measured": false,
+      "seconds": 0.48553450003964826,
+      "classes": 301
+    },
+    "warm": {
+      "arm": "warm",
+      "round": 0,
+      "measured": false,
+      "seconds": 0.42335109994746745,
+      "classes": 301
+    }
+  },
+  "direct_class_bytes_equal": true,
+  "direct_class_count": 301,
+  "summary": {
+    "maven": {
+      "clean": {
+        "arms": {
+          "javac": {
+            "samples_seconds": [
+              11.271994300012011,
+              9.627877800026909,
+              13.210372000001371,
+              10.615812900010496,
+              15.912724399997387
+            ],
+            "median_seconds": 11.271994300012011,
+            "mean_seconds": 12.127756280009635,
+            "min_seconds": 9.627877800026909,
+            "max_seconds": 15.912724399997387
+          },
+          "cold": {
+            "samples_seconds": [
+              9.62707450002199,
+              7.061832999985199,
+              6.961090700002387,
+              9.56960310001159,
+              9.163049800030421
+            ],
+            "median_seconds": 9.163049800030421,
+            "mean_seconds": 8.476530220010318,
+            "min_seconds": 6.961090700002387,
+            "max_seconds": 9.62707450002199
+          },
+          "warm": {
+            "samples_seconds": [
+              8.158248899970204,
+              6.834951900003944,
+              8.405071999994107,
+              14.165153399982955,
+              11.648329799994826
+            ],
+            "median_seconds": 8.405071999994107,
+            "mean_seconds": 9.842351199989206,
+            "min_seconds": 6.834951900003944,
+            "max_seconds": 14.165153399982955
+          }
+        },
+        "warm_vs_cold_saved_seconds": 0.7579778000363149,
+        "warm_vs_cold_time_reduction_percent": 8.272112632562557,
+        "warm_vs_javac_time_reduction_percent": 25.434029007758184,
+        "compiler_work_present": true
+      },
+      "incremental": {
+        "arms": {
+          "javac": {
+            "samples_seconds": [
+              9.542628800030798,
+              6.833351099980064,
+              6.68287620000774,
+              6.76458299998194,
+              6.53960509999888
+            ],
+            "median_seconds": 6.76458299998194,
+            "mean_seconds": 7.272608839999885,
+            "min_seconds": 6.53960509999888,
+            "max_seconds": 9.542628800030798
+          },
+          "cold": {
+            "samples_seconds": [
+              5.576507700025104,
+              5.51173980004387,
+              5.071383400005288,
+              5.435069700004533,
+              5.524234300013632
+            ],
+            "median_seconds": 5.51173980004387,
+            "mean_seconds": 5.423786980018486,
+            "min_seconds": 5.071383400005288,
+            "max_seconds": 5.576507700025104
+          },
+          "warm": {
+            "samples_seconds": [
+              5.085340099991299,
+              5.037622899981216,
+              4.901601699995808,
+              5.459164600004442,
+              5.444670500000939
+            ],
+            "median_seconds": 5.085340099991299,
+            "mean_seconds": 5.185679959994741,
+            "min_seconds": 4.901601699995808,
+            "max_seconds": 5.459164600004442
+          }
+        },
+        "warm_vs_cold_saved_seconds": 0.42639970005257055,
+        "warm_vs_cold_time_reduction_percent": 7.736208811039602,
+        "warm_vs_javac_time_reduction_percent": 24.82404162969283,
+        "compiler_work_present": true
+      },
+      "noop": {
+        "arms": {
+          "javac": {
+            "samples_seconds": [
+              5.252545299998019,
+              4.562765599985141,
+              4.5497326999902725
+            ],
+            "median_seconds": 4.562765599985141,
+            "mean_seconds": 4.788347866657811,
+            "min_seconds": 4.5497326999902725,
+            "max_seconds": 5.252545299998019
+          },
+          "cold": {
+            "samples_seconds": [
+              3.934669899987057,
+              3.9910239000455476,
+              3.9131437999894843
+            ],
+            "median_seconds": 3.934669899987057,
+            "mean_seconds": 3.9462792000073628,
+            "min_seconds": 3.9131437999894843,
+            "max_seconds": 3.9910239000455476
+          },
+          "warm": {
+            "samples_seconds": [
+              3.8964884000015445,
+              4.140963300014846,
+              4.029064600006677
+            ],
+            "median_seconds": 4.029064600006677,
+            "mean_seconds": 4.0221721000076895,
+            "min_seconds": 3.8964884000015445,
+            "max_seconds": 4.140963300014846
+          }
+        },
+        "warm_vs_cold_saved_seconds": -0.09439470001962036,
+        "warm_vs_cold_time_reduction_percent": -2.3990500453400454,
+        "warm_vs_javac_time_reduction_percent": 11.696875245579175,
+        "compiler_work_present": true
+      }
+    },
+    "gradle": {
+      "clean": {
+        "arms": {
+          "javac": {
+            "samples_seconds": [
+              6.826530200021807,
+              8.20466619997751,
+              7.974949499999639,
+              9.76289650000399,
+              54.14038090000395
+            ],
+            "median_seconds": 8.20466619997751,
+            "mean_seconds": 17.38188466000138,
+            "min_seconds": 6.826530200021807,
+            "max_seconds": 54.14038090000395
+          },
+          "cold": {
+            "samples_seconds": [
+              5.584484199993312,
+              5.4995680000283755,
+              7.273972499999218,
+              8.298923800000921,
+              10.271578999992926
+            ],
+            "median_seconds": 7.273972499999218,
+            "mean_seconds": 7.385705500002951,
+            "min_seconds": 5.4995680000283755,
+            "max_seconds": 10.271578999992926
+          },
+          "warm": {
+            "samples_seconds": [
+              5.546518899966031,
+              5.856604999979027,
+              5.6153030000277795,
+              10.982398599968292,
+              6.03317780001089
+            ],
+            "median_seconds": 5.856604999979027,
+            "mean_seconds": 6.806800659990404,
+            "min_seconds": 5.546518899966031,
+            "max_seconds": 10.982398599968292
+          }
+        },
+        "warm_vs_cold_saved_seconds": 1.417367500020191,
+        "warm_vs_cold_time_reduction_percent": 19.48546684800284,
+        "warm_vs_javac_time_reduction_percent": 28.61860729940384,
+        "compiler_work_present": true
+      },
+      "incremental": {
+        "arms": {
+          "javac": {
+            "samples_seconds": [
+              3.5255386999924667,
+              3.0444936000276357,
+              2.836317000037525,
+              3.3347090000170283,
+              2.7790204999619164
+            ],
+            "median_seconds": 3.0444936000276357,
+            "mean_seconds": 3.1040157600073144,
+            "min_seconds": 2.7790204999619164,
+            "max_seconds": 3.5255386999924667
+          },
+          "cold": {
+            "samples_seconds": [
+              25.866243300028145,
+              3.464766899996903,
+              3.1558949000318535,
+              3.302972099976614,
+              3.2039517000084743
+            ],
+            "median_seconds": 3.302972099976614,
+            "mean_seconds": 7.798765780008398,
+            "min_seconds": 3.1558949000318535,
+            "max_seconds": 25.866243300028145
+          },
+          "warm": {
+            "samples_seconds": [
+              3.0207833999884315,
+              3.0762529999483377,
+              2.8192553999833763,
+              2.8486619000323117,
+              2.7530836000223644
+            ],
+            "median_seconds": 2.8486619000323117,
+            "mean_seconds": 2.9036074599949644,
+            "min_seconds": 2.7530836000223644,
+            "max_seconds": 3.0762529999483377
+          }
+        },
+        "warm_vs_cold_saved_seconds": 0.45431019994430244,
+        "warm_vs_cold_time_reduction_percent": 13.754587873979284,
+        "warm_vs_javac_time_reduction_percent": 6.432324245764431,
+        "compiler_work_present": true
+      },
+      "noop": {
+        "arms": {
+          "javac": {
+            "samples_seconds": [
+              1.920468800002709,
+              1.7760886999894865,
+              1.9518536999821663
+            ],
+            "median_seconds": 1.920468800002709,
+            "mean_seconds": 1.8828037333247873,
+            "min_seconds": 1.7760886999894865,
+            "max_seconds": 1.9518536999821663
+          },
+          "cold": {
+            "samples_seconds": [
+              2.2138058000127785,
+              2.0231913000461645,
+              2.131128999986686
+            ],
+            "median_seconds": 2.131128999986686,
+            "mean_seconds": 2.1227087000152096,
+            "min_seconds": 2.0231913000461645,
+            "max_seconds": 2.2138058000127785
+          },
+          "warm": {
+            "samples_seconds": [
+              2.0804094999912195,
+              1.806153399986215,
+              2.115008900000248
+            ],
+            "median_seconds": 2.0804094999912195,
+            "mean_seconds": 2.000523933325894,
+            "min_seconds": 1.806153399986215,
+            "max_seconds": 2.115008900000248
+          }
+        },
+        "warm_vs_cold_saved_seconds": 0.05071949999546632,
+        "warm_vs_cold_time_reduction_percent": 2.379935705242775,
+        "warm_vs_javac_time_reduction_percent": -8.328211319459333,
+        "compiler_work_present": false
+      }
+    }
+  },
+  "measured_rows": [
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 0,
+      "measured": true,
+      "seconds": 11.271994300012011,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 384577536,
+      "stdout_sha256": "a8af6834b1b94fd0dbf8d431c68d40382762b7d91bfa454d2d09007640e50603",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 0,
+      "measured": true,
+      "seconds": 9.62707450002199,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 384577536,
+      "stdout_sha256": "88d166e0a7082875324f652205df9628d991f32381c205626c232d099688d476",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 0,
+      "measured": true,
+      "seconds": 8.158248899970204,
+      "exit_code": 0,
+      "worker_cpu_seconds": 5.25,
+      "worker_rss_bytes": 379351040,
+      "stdout_sha256": "6916979cf4cc1ad3e7889411ee14a4d714d43d0c5cb0084d145a511171c9c688",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 1,
+      "measured": true,
+      "seconds": 7.061832999985199,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 379351040,
+      "stdout_sha256": "f16139c96ed507d4d380ef20b5a9b3b3b72faef50d45e01004709e91eed36884",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 1,
+      "measured": true,
+      "seconds": 6.834951900003944,
+      "exit_code": 0,
+      "worker_cpu_seconds": 4.15625,
+      "worker_rss_bytes": 386142208,
+      "stdout_sha256": "52f0ac717859179c0eb6615ddc7e487a6bec3ec1df717c199a0a4cd39fd20fb9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 1,
+      "measured": true,
+      "seconds": 9.627877800026909,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 386142208,
+      "stdout_sha256": "a16ec13e4c0da870df5f4cf48d7caaba43ccc82c91d231b540b3e883ea47b92f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 2,
+      "measured": true,
+      "seconds": 8.405071999994107,
+      "exit_code": 0,
+      "worker_cpu_seconds": 4.875,
+      "worker_rss_bytes": 387719168,
+      "stdout_sha256": "9b5ed8ffbf68a9d7c79c191ebabce21b93f36c3dd7d8fd720e068957a09686aa",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 2,
+      "measured": true,
+      "seconds": 13.210372000001371,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 387719168,
+      "stdout_sha256": "f68260e1651669740a99aba23271d41a577a5a11bdb668c3f7472c69353f5a74",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 2,
+      "measured": true,
+      "seconds": 6.961090700002387,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 387719168,
+      "stdout_sha256": "25a46140cd82e99dbaa2479038ed7756c61d999f474c4ace2835753f655acb51",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 3,
+      "measured": true,
+      "seconds": 10.615812900010496,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 387719168,
+      "stdout_sha256": "104e7bf3de8f1ade083f23845a5cb0240648fbfdfe91dd4e70c0412d6e3bee25",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 3,
+      "measured": true,
+      "seconds": 9.56960310001159,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 387719168,
+      "stdout_sha256": "4ba3b931c7086fda041923a01b6c637704cee5b2823d7830de69111d1bb73bcf",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 3,
+      "measured": true,
+      "seconds": 14.165153399982955,
+      "exit_code": 0,
+      "worker_cpu_seconds": 7.046875,
+      "worker_rss_bytes": 381059072,
+      "stdout_sha256": "7176656839c00c257edcbbd27aa935e52fe49e8ca95e3bca603b8b86df9f554d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 4,
+      "measured": true,
+      "seconds": 9.163049800030421,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 381059072,
+      "stdout_sha256": "1b20615ba6b7a54128bd527bcadf677f5f1e392614cc5447df4f4f42a761b881",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 4,
+      "measured": true,
+      "seconds": 11.648329799994826,
+      "exit_code": 0,
+      "worker_cpu_seconds": 6.375,
+      "worker_rss_bytes": 386043904,
+      "stdout_sha256": "d1614b4c030e02f5e71d529add63fc4f44ed63dee007e56b258ca183294d0f6c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 4,
+      "measured": true,
+      "seconds": 15.912724399997387,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 386043904,
+      "stdout_sha256": "630e446c8613e64c962e20d1fcf51f2dc699238cfbc7cc72063997c66941a80d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        106,
+        50,
+        48,
+        18,
+        13,
+        36
+      ],
+      "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 0,
+      "measured": true,
+      "seconds": 9.542628800030798,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 385728512,
+      "stdout_sha256": "9787752bff55e890a4d515678045effc09dbcedea285b70c47ef06075dc42115",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "2144ffe662f3f30d9fbd6cab184d0e5a5c17159c73846dae22af86503344588a"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 0,
+      "measured": true,
+      "seconds": 5.576507700025104,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 385728512,
+      "stdout_sha256": "9b943ab283a2f9d620add5765d42c9ebd0d8a06308500ad7ae6d257d14a8626d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "8d38075103996b6db0e263c966f6b015655e0f26eefcecfad257da4daed3e400"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 0,
+      "measured": true,
+      "seconds": 5.085340099991299,
+      "exit_code": 0,
+      "worker_cpu_seconds": 1.0,
+      "worker_rss_bytes": 385499136,
+      "stdout_sha256": "1f28dbf0236bb9c5034e3e16f3fe2edd953dc32247915fd907b312ec798d4b55",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "cad2f778f77f13b69c6f9c6bb0128df3463f7adb808d1d49031aee36386f3acd"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 1,
+      "measured": true,
+      "seconds": 5.51173980004387,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 385499136,
+      "stdout_sha256": "07d62301e721309951d7744defb93bb2dcb6e68b9e2804e0702f489446c2db5d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "4aac430f2294f2242f49ae5b9a67067a5616f2b815407775705a8058eb345270"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 1,
+      "measured": true,
+      "seconds": 5.037622899981216,
+      "exit_code": 0,
+      "worker_cpu_seconds": 1.15625,
+      "worker_rss_bytes": 386940928,
+      "stdout_sha256": "7885e4490a84077a370c3e3016942348509fc2496afe47c70bb7e1497c455730",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "30680fb65a304434766e2563674b19154c4bb7fcf38d8f4f02fbcdcf9fb2a137"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 1,
+      "measured": true,
+      "seconds": 6.833351099980064,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 386940928,
+      "stdout_sha256": "c3037af1af6b463475bafe9ee838c254fa9d94b21e0d286979ae0de423cfd728",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "26c7441e7a06c0503a83670e3ae5d841c163e52b1bd6478580ed2b1db293ccfd"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 2,
+      "measured": true,
+      "seconds": 4.901601699995808,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.96875,
+      "worker_rss_bytes": 386203648,
+      "stdout_sha256": "3a80c0096df290f6bb70495a069e3bdcf13f41cda21334b88f3dc230a0df1d1f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "3ee5a3dd28efccea7d1a5b687666b9b63c57ced4c4c9f25a5ddfd96940cadce5"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 2,
+      "measured": true,
+      "seconds": 6.68287620000774,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 386203648,
+      "stdout_sha256": "35da4748bdb52a7b16f59abeb7eaaf32ad3894ce8f6074ae8310d9c61a3af84d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "2d3ab6146a55ae55a622d6d5821afb5709955c2502bd24688c9c044b27f3f886"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 2,
+      "measured": true,
+      "seconds": 5.071383400005288,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 386203648,
+      "stdout_sha256": "30d52668221e4f55942b56a4d3457cdaa5b5031108c243a5f14350692701e521",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "24ef285e41daa6de5ba856a4f4da8b6de7da76821d41d19ffeae67026eecb046"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 3,
+      "measured": true,
+      "seconds": 6.76458299998194,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 386203648,
+      "stdout_sha256": "533f29e6e2337cd8d4f045637ea37fd0a0559063d4cfe00ce2e27bd772b403ac",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "67e7f42c67cee719129a3d6eaffc7375dadb1460554acd8a52e299f2106eb8dd"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 3,
+      "measured": true,
+      "seconds": 5.435069700004533,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 386203648,
+      "stdout_sha256": "aad04ecc1dd937478f6e6c37d8f11bbd5bde9eb8bbf985dcf98f3d2eb3682b4b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "dcbed2c07e40b76a1e983bfbbe03ed9b1fc2b2c8adfa77074c1eb7a2cc97520d"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 3,
+      "measured": true,
+      "seconds": 5.459164600004442,
+      "exit_code": 0,
+      "worker_cpu_seconds": 1.40625,
+      "worker_rss_bytes": 386945024,
+      "stdout_sha256": "61fe6afea3feed8b5e577a89ff2b0b20670dfe61ce7be30d42b67ff118f890e6",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "6d1846393c42ddc630cd8534dafd67aaded56c01ae97f8a5f0085fd51defe62b"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 4,
+      "measured": true,
+      "seconds": 5.524234300013632,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 386945024,
+      "stdout_sha256": "5eff7c153ba492ef100be70ac28e7eaca6108faef164554731f57a4b97b80bd0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "b64b8168a5dac7ebd4606df63628935bb7fac1890000f56a33efb4022f504495"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 4,
+      "measured": true,
+      "seconds": 5.444670500000939,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.9375,
+      "worker_rss_bytes": 387297280,
+      "stdout_sha256": "e2e1709dbfbf303d2c7dbebeed024f8a2d6f86a675f4b7383ed364c3a28c908b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "ea1283bb95bb49e7a92b7370578be0fec3046ad99a331aa3f0d5d2050ac19663"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 4,
+      "measured": true,
+      "seconds": 6.53960509999888,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 387297280,
+      "stdout_sha256": "857e66a817cb654656eafb4fbe61789a17c24d15f10553276caec36556bcf0f9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18,
+        36
+      ],
+      "class_sha256": "7faf4679024fdcd02b7b83ba648e06fc9330cd10aa871ea865003dddaaaab54b"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "noop",
+      "round": 0,
+      "measured": true,
+      "seconds": 5.252545299998019,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 387416064,
+      "stdout_sha256": "6b2a69c4d90e47da01e06305e7cb607cffc470abe2358b9ea51f80bb51cebb63",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "class_sha256": "7faf4679024fdcd02b7b83ba648e06fc9330cd10aa871ea865003dddaaaab54b"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "noop",
+      "round": 0,
+      "measured": true,
+      "seconds": 3.934669899987057,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 387416064,
+      "stdout_sha256": "a0a1e906ae1072be488a5002de2027f586fa909e843a96a1bde0181b374e4c29",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "class_sha256": "ea1283bb95bb49e7a92b7370578be0fec3046ad99a331aa3f0d5d2050ac19663"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "noop",
+      "round": 0,
+      "measured": true,
+      "seconds": 3.8964884000015445,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.34375,
+      "worker_rss_bytes": 386768896,
+      "stdout_sha256": "24fbd801ba60bdd975d3063a0eddc7f362ebcbce1db8696f1003652324328118",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "class_sha256": "ea1283bb95bb49e7a92b7370578be0fec3046ad99a331aa3f0d5d2050ac19663"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "noop",
+      "round": 1,
+      "measured": true,
+      "seconds": 3.9910239000455476,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 386768896,
+      "stdout_sha256": "806cb06f12ae574f2082e7fe8f064ce51161c3fdfa2f2e8a70b8d8d18d9b5468",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "class_sha256": "ea1283bb95bb49e7a92b7370578be0fec3046ad99a331aa3f0d5d2050ac19663"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "noop",
+      "round": 1,
+      "measured": true,
+      "seconds": 4.140963300014846,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.4375,
+      "worker_rss_bytes": 386494464,
+      "stdout_sha256": "0a6a58aded01b2bb42a18c17eb5097cf49e5b74f84f5a62ef14cf1acbb286138",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "class_sha256": "ea1283bb95bb49e7a92b7370578be0fec3046ad99a331aa3f0d5d2050ac19663"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "noop",
+      "round": 1,
+      "measured": true,
+      "seconds": 4.562765599985141,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 386494464,
+      "stdout_sha256": "d7d1ff9448139ef48c804e8ad7dd0285a4a5c4273460a46160dc07564c8a7bf2",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "class_sha256": "7faf4679024fdcd02b7b83ba648e06fc9330cd10aa871ea865003dddaaaab54b"
+    },
+    {
+      "kind": "maven",
+      "arm": "warm",
+      "scenario": "noop",
+      "round": 2,
+      "measured": true,
+      "seconds": 4.029064600006677,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.71875,
+      "worker_rss_bytes": 386514944,
+      "stdout_sha256": "b171a268ca8e9cd2935273948375eea880277c09d3b73bd5b05465c72ac37c5b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "class_sha256": "ea1283bb95bb49e7a92b7370578be0fec3046ad99a331aa3f0d5d2050ac19663"
+    },
+    {
+      "kind": "maven",
+      "arm": "javac",
+      "scenario": "noop",
+      "round": 2,
+      "measured": true,
+      "seconds": 4.5497326999902725,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 386514944,
+      "stdout_sha256": "e12901aa9732d3029902f85385f1c658774844492b6dfbdca0f809d91e973a82",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "class_sha256": "7faf4679024fdcd02b7b83ba648e06fc9330cd10aa871ea865003dddaaaab54b"
+    },
+    {
+      "kind": "maven",
+      "arm": "cold",
+      "scenario": "noop",
+      "round": 2,
+      "measured": true,
+      "seconds": 3.9131437999894843,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 386514944,
+      "stdout_sha256": "e7dc9106f58b0d1276ae252ee6115a95c6b02f824e125c92fc2a844e06422264",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [
+        18
+      ],
+      "class_sha256": "ea1283bb95bb49e7a92b7370578be0fec3046ad99a331aa3f0d5d2050ac19663"
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 0,
+      "measured": true,
+      "seconds": 6.826530200021807,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 438362112,
+      "stdout_sha256": "224b4542aaf8d552fd2fd9110ad30c8203ae931fa4255268f23da0bcb2b27cf4",
+      "stderr_sha256": "cc8e28fcaf075e2a0e8908fa08488aeb38b1146980b4a051af23f76179c4c436",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 0,
+      "measured": true,
+      "seconds": 5.584484199993312,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 438362112,
+      "stdout_sha256": "d3b0d9e60f737b5d919adf77ac9eaba32dea60a022ce50fd2d1ea7d88de7df41",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 0,
+      "measured": true,
+      "seconds": 5.546518899966031,
+      "exit_code": 0,
+      "worker_cpu_seconds": 11.03125,
+      "worker_rss_bytes": 536117248,
+      "stdout_sha256": "d3b0d9e60f737b5d919adf77ac9eaba32dea60a022ce50fd2d1ea7d88de7df41",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 1,
+      "measured": true,
+      "seconds": 5.4995680000283755,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 536117248,
+      "stdout_sha256": "d3b0d9e60f737b5d919adf77ac9eaba32dea60a022ce50fd2d1ea7d88de7df41",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 1,
+      "measured": true,
+      "seconds": 5.856604999979027,
+      "exit_code": 0,
+      "worker_cpu_seconds": 11.921875,
+      "worker_rss_bytes": 441753600,
+      "stdout_sha256": "d3b0d9e60f737b5d919adf77ac9eaba32dea60a022ce50fd2d1ea7d88de7df41",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 1,
+      "measured": true,
+      "seconds": 8.20466619997751,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 441753600,
+      "stdout_sha256": "2d367e8a77dec2da51086861be83dadec3e130ff796c3a985df9ec0714ce2766",
+      "stderr_sha256": "cc8e28fcaf075e2a0e8908fa08488aeb38b1146980b4a051af23f76179c4c436",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 2,
+      "measured": true,
+      "seconds": 5.6153030000277795,
+      "exit_code": 0,
+      "worker_cpu_seconds": 11.359375,
+      "worker_rss_bytes": 537108480,
+      "stdout_sha256": "d3b0d9e60f737b5d919adf77ac9eaba32dea60a022ce50fd2d1ea7d88de7df41",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 2,
+      "measured": true,
+      "seconds": 7.974949499999639,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 537108480,
+      "stdout_sha256": "53ce8de403094e0a752fd9f14058f503d3cf535b390642eef83ca20abbd3e6fe",
+      "stderr_sha256": "cc8e28fcaf075e2a0e8908fa08488aeb38b1146980b4a051af23f76179c4c436",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 2,
+      "measured": true,
+      "seconds": 7.273972499999218,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 537108480,
+      "stdout_sha256": "e9d753844c4474ceb83a124c69221a27f4ff4bf9c2acd68095dc0ae4e10e9127",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 3,
+      "measured": true,
+      "seconds": 9.76289650000399,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 534974464,
+      "stdout_sha256": "ac37197793019d713da400bf38b98ad7fbe92bcb2c9378cea98cc011446e4169",
+      "stderr_sha256": "cc8e28fcaf075e2a0e8908fa08488aeb38b1146980b4a051af23f76179c4c436",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 3,
+      "measured": true,
+      "seconds": 8.298923800000921,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 534974464,
+      "stdout_sha256": "957061f2cceb64c64ead40cb51dd8e91af227bcba016dd622d35fd5218aa291b",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 3,
+      "measured": true,
+      "seconds": 10.982398599968292,
+      "exit_code": 0,
+      "worker_cpu_seconds": 11.609375,
+      "worker_rss_bytes": 536281088,
+      "stdout_sha256": "5d5eb7f715ab4266a23fb90ae45efaae9df1fe6a8c70a4fd2aa62fd4b6e16317",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "clean",
+      "round": 4,
+      "measured": true,
+      "seconds": 10.271578999992926,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 536281088,
+      "stdout_sha256": "5d5eb7f715ab4266a23fb90ae45efaae9df1fe6a8c70a4fd2aa62fd4b6e16317",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "clean",
+      "round": 4,
+      "measured": true,
+      "seconds": 6.03317780001089,
+      "exit_code": 0,
+      "worker_cpu_seconds": 10.234375,
+      "worker_rss_bytes": 440332288,
+      "stdout_sha256": "d3b0d9e60f737b5d919adf77ac9eaba32dea60a022ce50fd2d1ea7d88de7df41",
+      "stderr_sha256": "284618ed772e29eddebdcafb6f436e16a0f12f6d75a348cceadaba73aa4e2a4c",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "clean",
+      "round": 4,
+      "measured": true,
+      "seconds": 54.14038090000395,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 440332288,
+      "stdout_sha256": "53ce8de403094e0a752fd9f14058f503d3cf535b390642eef83ca20abbd3e6fe",
+      "stderr_sha256": "cc8e28fcaf075e2a0e8908fa08488aeb38b1146980b4a051af23f76179c4c436",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "EXECUTED"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 0,
+      "measured": true,
+      "seconds": 3.5255386999924667,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 440332288,
+      "stdout_sha256": "8a1c934d5e9e79bdeec9ffe009774fd1581664df78c17c91a3d0784b1f08ba10",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "4f28f7edf1f147d0b6adff7239a344b77b158fbb4315a2007d087cd358ec09b9",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 0,
+      "measured": true,
+      "seconds": 25.866243300028145,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 440332288,
+      "stdout_sha256": "c75608b968700e6c42933f3a6fe9623b9f8e845aed2e83b718b46a0d88252e90",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "24c286168ac2b68e596722a057506688487ca8515ca08ea472e3ffb5e8810112",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 0,
+      "measured": true,
+      "seconds": 3.0207833999884315,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.25,
+      "worker_rss_bytes": 441782272,
+      "stdout_sha256": "21e87d616522bc2beb79c39a651d4d7c8ad7261c1804e279b2c542c540716757",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "4bc22f8afdd3b730a347a368988cdd138e1bbf9cb0fb7939aeac6caaf2f7e77c",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 1,
+      "measured": true,
+      "seconds": 3.464766899996903,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 441782272,
+      "stdout_sha256": "9a6fabc9ab94be9ef1a3989f3d25127ad3822ed06b141a48f6354e373ccbe3fb",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "38a00413703616590f61e71ec81a4e1dc441e7d235671ab321ea939ea966f659",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 1,
+      "measured": true,
+      "seconds": 3.0762529999483377,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.234375,
+      "worker_rss_bytes": 441802752,
+      "stdout_sha256": "21e87d616522bc2beb79c39a651d4d7c8ad7261c1804e279b2c542c540716757",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "4353dcbfe8d5ac2e08523d05f64a7f072cac886d164cd6886cb9167463732a49",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 1,
+      "measured": true,
+      "seconds": 3.0444936000276357,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 441802752,
+      "stdout_sha256": "3c7c333c781f907fb08c31b5585619667a0a5be34580f990ec4e0c09b9693a50",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "cdb185941281a4c338477d2662fc0373ecb52cc12ca88d5da312436bfdc52058",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 2,
+      "measured": true,
+      "seconds": 2.8192553999833763,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.390625,
+      "worker_rss_bytes": 441815040,
+      "stdout_sha256": "3e42f01acf14a6fb657100467495f80906eb038e769479f48c71c73450855a39",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "340caa888e58c8482b128dd47cb107a21513f46b3635a59222048b0a69cc82c1",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 2,
+      "measured": true,
+      "seconds": 2.836317000037525,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 441815040,
+      "stdout_sha256": "3c7c333c781f907fb08c31b5585619667a0a5be34580f990ec4e0c09b9693a50",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "7715b9b8718de26fc892b309d843ac69ffc5f736b3167345859a7ccb8d76879c",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 2,
+      "measured": true,
+      "seconds": 3.1558949000318535,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 441815040,
+      "stdout_sha256": "21e87d616522bc2beb79c39a651d4d7c8ad7261c1804e279b2c542c540716757",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "478e2cf12a84e45ff58ac804d7ebf8b338d5c6ab38f97e6855f9df00ee7169df",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 3,
+      "measured": true,
+      "seconds": 3.3347090000170283,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 439967744,
+      "stdout_sha256": "8a1c934d5e9e79bdeec9ffe009774fd1581664df78c17c91a3d0784b1f08ba10",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "79bca195aeb7882a0cca8f1713980178d747db232f0523f0d109092fad2ed660",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 3,
+      "measured": true,
+      "seconds": 3.302972099976614,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 439967744,
+      "stdout_sha256": "9a6fabc9ab94be9ef1a3989f3d25127ad3822ed06b141a48f6354e373ccbe3fb",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "b25ee6e3899f0405f577bbe450f2d77b13f7110377978c5c575985e7672a3987",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 3,
+      "measured": true,
+      "seconds": 2.8486619000323117,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.3125,
+      "worker_rss_bytes": 440004608,
+      "stdout_sha256": "21e87d616522bc2beb79c39a651d4d7c8ad7261c1804e279b2c542c540716757",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "cb937110f192b85e82fb6e081af7cb785f012f1a37b6c2d30a3fd6b7e120dc94",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "incremental",
+      "round": 4,
+      "measured": true,
+      "seconds": 3.2039517000084743,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 440004608,
+      "stdout_sha256": "21e87d616522bc2beb79c39a651d4d7c8ad7261c1804e279b2c542c540716757",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "63de667f4af468a94eb38bab123d531eeb8f55be16d4f78a703926075625b439",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "incremental",
+      "round": 4,
+      "measured": true,
+      "seconds": 2.7530836000223644,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.359375,
+      "worker_rss_bytes": 440004608,
+      "stdout_sha256": "21e87d616522bc2beb79c39a651d4d7c8ad7261c1804e279b2c542c540716757",
+      "stderr_sha256": "c4fc73f1c72dc99ff8e131b894f97cf2ef49288531a8df9411e0c33c6e04103f",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "b57b078db374319d22c7ff843fdf9ae16d1a28d43a5ae5982e65b47e91dab898",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "incremental",
+      "round": 4,
+      "measured": true,
+      "seconds": 2.7790204999619164,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 440004608,
+      "stdout_sha256": "3c7c333c781f907fb08c31b5585619667a0a5be34580f990ec4e0c09b9693a50",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "1fc20fe50f15021824bce6124af598cb91581ff7d145109b455e5bf060c7fd4d",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "EXECUTED"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "noop",
+      "round": 0,
+      "measured": true,
+      "seconds": 1.920468800002709,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 440004608,
+      "stdout_sha256": "72c85cae69dcc649f0d19441f26caa2293176ceec122120325b39c6e75f367c8",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "1fc20fe50f15021824bce6124af598cb91581ff7d145109b455e5bf060c7fd4d",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "noop",
+      "round": 0,
+      "measured": true,
+      "seconds": 2.2138058000127785,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 440004608,
+      "stdout_sha256": "40e3dcf6eb31a80b780ecaa1f42f191639fd24eb73b8affee73a7c81bf81ec5a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "b57b078db374319d22c7ff843fdf9ae16d1a28d43a5ae5982e65b47e91dab898",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "noop",
+      "round": 0,
+      "measured": true,
+      "seconds": 2.0804094999912195,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 440004608,
+      "stdout_sha256": "c1ea3c7dff4fdfcd35bd42c4da4bb35fee02b49e9847d004fbe74878ad86d31d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "b57b078db374319d22c7ff843fdf9ae16d1a28d43a5ae5982e65b47e91dab898",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "noop",
+      "round": 1,
+      "measured": true,
+      "seconds": 2.0231913000461645,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 440004608,
+      "stdout_sha256": "c1ea3c7dff4fdfcd35bd42c4da4bb35fee02b49e9847d004fbe74878ad86d31d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "b57b078db374319d22c7ff843fdf9ae16d1a28d43a5ae5982e65b47e91dab898",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "noop",
+      "round": 1,
+      "measured": true,
+      "seconds": 1.806153399986215,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 440004608,
+      "stdout_sha256": "c1ea3c7dff4fdfcd35bd42c4da4bb35fee02b49e9847d004fbe74878ad86d31d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "b57b078db374319d22c7ff843fdf9ae16d1a28d43a5ae5982e65b47e91dab898",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "noop",
+      "round": 1,
+      "measured": true,
+      "seconds": 1.7760886999894865,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 440004608,
+      "stdout_sha256": "e8b44dc183e7c55b6a0e31f649630278245bef4fe33b829c527909ae22da0092",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "1fc20fe50f15021824bce6124af598cb91581ff7d145109b455e5bf060c7fd4d",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "warm",
+      "scenario": "noop",
+      "round": 2,
+      "measured": true,
+      "seconds": 2.115008900000248,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 440004608,
+      "stdout_sha256": "c1ea3c7dff4fdfcd35bd42c4da4bb35fee02b49e9847d004fbe74878ad86d31d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "b57b078db374319d22c7ff843fdf9ae16d1a28d43a5ae5982e65b47e91dab898",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "javac",
+      "scenario": "noop",
+      "round": 2,
+      "measured": true,
+      "seconds": 1.9518536999821663,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 440004608,
+      "stdout_sha256": "e8b44dc183e7c55b6a0e31f649630278245bef4fe33b829c527909ae22da0092",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "1fc20fe50f15021824bce6124af598cb91581ff7d145109b455e5bf060c7fd4d",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    },
+    {
+      "kind": "gradle",
+      "arm": "cold",
+      "scenario": "noop",
+      "round": 2,
+      "measured": true,
+      "seconds": 2.131128999986686,
+      "exit_code": 0,
+      "worker_cpu_seconds": 0.0,
+      "worker_rss_bytes": 440004608,
+      "stdout_sha256": "c1ea3c7dff4fdfcd35bd42c4da4bb35fee02b49e9847d004fbe74878ad86d31d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "maven_compiled_source_counts": [],
+      "class_sha256": "b57b078db374319d22c7ff843fdf9ae16d1a28d43a5ae5982e65b47e91dab898",
+      "gradle_java_tasks": [
+        {
+          "task": ":buildSrc:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-jcl:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava",
+          "state": "UP-TO-DATE"
+        },
+        {
+          "task": ":spring-core:compileJava21Java",
+          "state": "UP-TO-DATE"
+        }
+      ]
+    }
+  ],
+  "memory": {
+    "worker_observed_rss_min_mib": 282.234375,
+    "worker_observed_rss_max_mib": 516.38671875,
+    "note": "Samples taken after each build, not continuous peak RSS. Additional worker process memory. Compressed archive cache budget does not limit total RSS."
+  },
+  "interpretation_limits": [
+    "All samples retained. Large desktop-run variance prevents treating median changes as a stable guaranteed speedup.",
+    "Maven clean arithmetic mean is worse with the worker despite the better median. Gradle clean javac includes a 54.14-second sample; cold Rust single-edit includes a 25.87-second sample.",
+    "A spot check during Maven builds found about 2.55 GiB available RAM. Desktop background applications were not disabled. This observation alone does not establish the cause of an outlier.",
+    "No-edit Gradle builds execute no Java compiler; their timing differences are not compiler acceleration."
+  ],
+  "runtime_validation": {
+    "cold": {
+      "maven": {
+        "passed": true,
+        "packaged_class_counts": {
+          "javac": 301,
+          "rust": 301
+        },
+        "external_dependency_jars": 124,
+        "fat_jar_contains_current_reactor_jars": true,
+        "packaged_class_bytes_match_compiler_outputs": true,
+        "actual_jvm_versions": [
+          8,
+          21
+        ],
+        "source_origin_checks": true,
+        "runtime_smoke_outputs_match": true,
+        "commands_passed": 10,
+        "raw_sha256": "776f816219ce69219438b062701a32df31a0bb9da6dc9b381de1e74bf7af13d3"
+      },
+      "gradle": {
+        "passed": true,
+        "jar_class_counts": {
+          "javac": 1197,
+          "rust": 1197
+        },
+        "packaged_class_bytes_match_compiler_outputs": true,
+        "actual_jvm_versions": [
+          17,
+          21
+        ],
+        "java21_multi_release_entry_verified": true,
+        "source_origin_checks": true,
+        "spring_runtime_smoke_outputs_match": true,
+        "commands_passed": 7,
+        "raw_sha256": "81f7239e10db6de300ba8f1abb884f9be54663a5c4824a2be17e078571cef9e0"
+      }
+    },
+    "warm": {
+      "maven": {
+        "passed": true,
+        "packaged_class_counts": {
+          "javac": 301,
+          "rust": 301
+        },
+        "external_dependency_jars": 124,
+        "fat_jar_contains_current_reactor_jars": true,
+        "packaged_class_bytes_match_compiler_outputs": true,
+        "actual_jvm_versions": [
+          8,
+          21
+        ],
+        "source_origin_checks": true,
+        "runtime_smoke_outputs_match": true,
+        "commands_passed": 10,
+        "raw_sha256": "776f816219ce69219438b062701a32df31a0bb9da6dc9b381de1e74bf7af13d3"
+      },
+      "gradle": {
+        "passed": true,
+        "jar_class_counts": {
+          "javac": 1197,
+          "rust": 1197
+        },
+        "packaged_class_bytes_match_compiler_outputs": true,
+        "actual_jvm_versions": [
+          17,
+          21
+        ],
+        "java21_multi_release_entry_verified": true,
+        "source_origin_checks": true,
+        "spring_runtime_smoke_outputs_match": true,
+        "commands_passed": 7,
+        "raw_sha256": "81f7239e10db6de300ba8f1abb884f9be54663a5c4824a2be17e078571cef9e0"
+      }
+    }
+  },
+  "regression_validation": {
+    "passed_other_native_tests": 776,
+    "worker_followup_tests_passed": 9,
+    "worker_followup_tests_failed": 0,
+    "coverage_union_test_count": 785,
+    "tool_tests_passed": 99,
+    "final_optimized_focused_targets": {
+      "binary_classpath_validation": 5,
+      "compiler_worker": 9,
+      "field_symbolic_owners": 3,
+      "rust_javac_cli": 9
+    },
+    "final_compiler_source_diffs_from_full_run": [
+      "crates/rusty-javac/src/compiler/classpath.rs"
+    ],
+    "final_followup": "Release the archive mutex before parsing class metadata, restoring the pre-worker lock scope. The final optimized binary passes the 4 focused targets listed above and all measured project artifact/runtime checks. Parser, resolver, bytecode and other compiler sources match the full-run snapshot.",
+    "raw_gate_status": "failed",
+    "raw_gate_counts": {
+      "passed": 784,
+      "failed": 1
+    },
+    "raw_gate_report_sha256": "15ef7c4534c9964fe18798caa9782c28cf012e2627e5ad20e9825ad8f840bfe0",
+    "worker_followup_log_sha256": "9e51d112ad910958c16301ad33a77acb587f0ffc59547bec5534f4a9c0a2fb2d",
+    "upstream_counts": {
+      "passed": 49
+    },
+    "upstream_issues": [],
+    "note": "The initial source-only-JAR constant fixture exposed the known pre-existing inlining gap linked below. It remains an unresolved standalone reproducer. The worker source-archive test was separated to validate ABI changes with its actual runtime library, then the final optimized worker target passed all 9 tests. Other native tests ran before the lock-scope-only followup described above. The original failed full-gate report is preserved; a single all-green full-gate run is not claimed."
+  },
+  "known_issue": {
+    "reproducer": "fixtures/regressions/source-archive-constant/README.md",
+    "fixed": false,
+    "directory_reproducer": "fixtures/regressions/sourcepath-constant/README.md",
+    "reproduces_with": [
+      "javac: succeeds",
+      "fresh Rust: runtime NoClassDefFoundError",
+      "warm Rust: runtime NoClassDefFoundError"
+    ],
+    "directory_with_compiled_dependency": "javac prints 1; Rust also executes the library static initializer",
+    "scope": "Constants in dependencies loaded through source metadata, including source-only archives and sourcepath directories. Compiled binary dependencies without source metadata and explicitly compiling all relevant sources are verified workarounds.",
+    "belongs_to_warm_cache": false,
+    "raw_probe_sha256": "3d21515e8b5a5c55e2165096a5b0af7c780418be7c4ad4e79328e3c460190d4c",
+    "raw_directory_probe_sha256": "d113cb2f56004f9f135b343dd0ef6f294b0690a5bea3d574cd9b0b48662a4146",
+    "raw_workaround_probe_sha256": "5899bef212520398bc8fadbd36ff7843799a57b27047fab4962a24732a621dee"
+  },
+  "provenance": {
+    "raw_report_sha256": "ffbdaf3f9d552ca3523eab306f705eca3ee82e3ba0f4a9af6e9834b5e1a984fb",
+    "harness_sha256": "fd06f4221edd246c9ef262dad4837de5dc60e23bea158bf20e033ad4a32e694b",
+    "preliminary_report_sha256": "947f2b15431b53151e51a71d089d1f33bde90854d69e73bcafbcd19d562bed83",
+    "preliminary_report_published_as_final": false
+  }
+}

@@ -1,0 +1,1923 @@
+{
+  "candidate_sha256": "64a75fdc751fcdeca4d3b2daf7fdeaf75ddbacb95e12a0d1fb5036af21a97b20",
+  "source_manifest_sha256": "1569fbd95ec05d3eda7996e30b15de49a3b3038ff3970eeaea162bb788ac0a9a",
+  "scope": "Original 13 modules plus Petclinic79; ten changed-module Rust official suites freshly rerun. Native oracles reused only on full recorded identity checks; three module/Petclinic suites reused only on full class byte identity with fresh current-output CodeSource validation.",
+  "projects": {
+    "commons-text": {
+      "source_count": 113,
+      "release": 8,
+      "revision": {
+        "commit": "b62ceb4d1be15c248f59065911d0b13004bac15d",
+        "describe": "b62ceb4",
+        "tracked_changes": ""
+      },
+      "compile_status": "passed_compile_inventory",
+      "class_counts": {
+        "javac": 161,
+        "rust": 162
+      },
+      "compile_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\compile\\report.json",
+        "sha256": "916132ce5445c9ad5965a2a711c9648f3ba0450d58948dddbcdac6f975397196"
+      },
+      "test_status": "passed_parity",
+      "test_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\tests-a\\report.json",
+        "sha256": "dc18062c4343505ff13b1c1d73943c8ca2cc1ed2c3958471c9ec87036638f7d3"
+      },
+      "identity_status_parity": true,
+      "validation_mode": "fresh_current_candidate_rust_official_junit",
+      "tests": {
+        "javac": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 2039,
+            "ABORTED": 3,
+            "SKIPPED": 1
+          },
+          "events_sha256": "2418bacdd47cfc609cf9dee497712cce262ad070da169445180a7d8af6db8ca1",
+          "execution_mode": "fresh",
+          "launcher_summary": {
+            "found": 2043,
+            "started": 2042,
+            "skipped": 1,
+            "aborted": 3,
+            "succeeded": 2039,
+            "failed": 0,
+            "container_failed": 0
+          }
+        },
+        "rust": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 2039,
+            "ABORTED": 3,
+            "SKIPPED": 1
+          },
+          "events_sha256": "369054a68a8b6b4ceaac5ad3cb90638ee03cb418422a4c6553e0bbf4c1cf14eb",
+          "execution_mode": "fresh",
+          "launcher_summary": {
+            "found": 2043,
+            "started": 2042,
+            "skipped": 1,
+            "aborted": 3,
+            "succeeded": 2039,
+            "failed": 0,
+            "container_failed": 0
+          }
+        }
+      },
+      "class_inventory": {
+        "allowed_unreferenced_synthetic_layout_helpers": [],
+        "missing_required_classes": [],
+        "extra_rust_classes": [
+          "org/apache/commons/text/CharacterPredicates$8.class"
+        ]
+      },
+      "launcher_summary_parity": true,
+      "failure_reason_parity": {
+        "passed": true,
+        "exact_matches": 0,
+        "normalized_matches": 0,
+        "unresolved_differences": 0,
+        "evidence": {
+          "path": "<audit>\\legacy-verified-oss\\tests-a\\commons-text\\failure-message-comparison.json",
+          "sha256": "13b5c1fb9cbb638e36e2ca689cba036dc8470931eac339aa836d6e4289d799cd"
+        }
+      },
+      "selection": {
+        "recipe": "<historical-results>\\v31-oss-bench\\commons-text\\run_junit.args",
+        "test_roots": [
+          "<historical-results>/v31-oss-bench/commons-text/test_classes"
+        ],
+        "tags": ""
+      },
+      "runtime_input_hash_manifest_sha256": "1972cb8d86938824a94b27271c32b672a50e2baabd6413419ddc3305a087802d",
+      "source_hash_manifest_sha256": "9cc2b6737efe7e4d7b47fc2a94fa4e2a48b7a7ebd7e299d94aa26f0ccea40c5a"
+    },
+    "commons-io": {
+      "source_count": 278,
+      "release": 8,
+      "revision": {
+        "commit": "51360218136749b895c8b0eed696a39d5ecf4f65",
+        "describe": "5136021",
+        "tracked_changes": ""
+      },
+      "compile_status": "passed_compile_inventory",
+      "class_counts": {
+        "javac": 419,
+        "rust": 420
+      },
+      "compile_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\compile\\report.json",
+        "sha256": "916132ce5445c9ad5965a2a711c9648f3ba0450d58948dddbcdac6f975397196"
+      },
+      "test_status": "passed_parity",
+      "test_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\tests-a\\report.json",
+        "sha256": "dc18062c4343505ff13b1c1d73943c8ca2cc1ed2c3958471c9ec87036638f7d3"
+      },
+      "identity_status_parity": true,
+      "validation_mode": "fresh_current_candidate_rust_official_junit",
+      "tests": {
+        "javac": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 7764,
+            "ABORTED": 18,
+            "SKIPPED": 29
+          },
+          "events_sha256": "05480a905754f027ec4283df89cc51d26cb36c2a18f0fe14d7b95e5be4ae52e6",
+          "execution_mode": "fresh",
+          "launcher_summary": {
+            "found": 7826,
+            "started": 7782,
+            "skipped": 44,
+            "aborted": 18,
+            "succeeded": 7764,
+            "failed": 0,
+            "container_failed": 0
+          }
+        },
+        "rust": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 7764,
+            "ABORTED": 18,
+            "SKIPPED": 29
+          },
+          "events_sha256": "bcf6f66028c654e8c6502d7abd89e3e1b1ebbf9c96f8e4cfbc7f142858c0eff9",
+          "execution_mode": "fresh",
+          "launcher_summary": {
+            "found": 7826,
+            "started": 7782,
+            "skipped": 44,
+            "aborted": 18,
+            "succeeded": 7764,
+            "failed": 0,
+            "container_failed": 0
+          }
+        }
+      },
+      "class_inventory": {
+        "allowed_unreferenced_synthetic_layout_helpers": [
+          {
+            "classfile": "org/apache/commons/io/FileCleaningTracker$1.class",
+            "native_flags": 4128,
+            "fields": [],
+            "methods": [],
+            "classification": "empty_synthetic_private_access_marker",
+            "referenced_by_rust": false
+          }
+        ],
+        "missing_required_classes": [],
+        "extra_rust_classes": [
+          "org/apache/commons/io/file/PathUtils$2.class",
+          "org/apache/commons/io/input/ReversedLinesFileReader$2.class"
+        ]
+      },
+      "launcher_summary_parity": true,
+      "failure_reason_parity": {
+        "passed": true,
+        "exact_matches": 0,
+        "normalized_matches": 0,
+        "unresolved_differences": 0,
+        "evidence": {
+          "path": "<audit>\\legacy-verified-oss\\tests-a\\commons-io\\failure-message-comparison.json",
+          "sha256": "13b5c1fb9cbb638e36e2ca689cba036dc8470931eac339aa836d6e4289d799cd"
+        }
+      },
+      "selection": {
+        "recipe": "<historical-results>\\v31-oss-bench\\commons-io\\run_junit.args",
+        "test_roots": [
+          "<historical-results>/v31-oss-bench/commons-io/test_classes"
+        ],
+        "tags": ""
+      },
+      "runtime_input_hash_manifest_sha256": "6315cd0c4cdac64a2c4247db88fbd3df781d266468ed3e705121fe25885cffeb",
+      "source_hash_manifest_sha256": "93ef77ada147c90fed503327114bf2739fb197e7f4f22e01929f9516b9c7efa0"
+    },
+    "commons-lang": {
+      "source_count": 267,
+      "release": 8,
+      "revision": {
+        "commit": "6586fbf3b469afe2092605cb154371dbf795b5e7",
+        "describe": "6586fbf",
+        "tracked_changes": ""
+      },
+      "compile_status": "passed_compile_inventory",
+      "class_counts": {
+        "javac": 429,
+        "rust": 430
+      },
+      "compile_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\compile\\report.json",
+        "sha256": "916132ce5445c9ad5965a2a711c9648f3ba0450d58948dddbcdac6f975397196"
+      },
+      "test_status": "matched_native_baseline_failures",
+      "test_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\tests-b\\report.json",
+        "sha256": "8b2ed399b8b8ef33333e955118283d6f39fcf07cf7e12a04f556085f545e0d75"
+      },
+      "identity_status_parity": true,
+      "validation_mode": "fresh_current_candidate_rust_official_junit",
+      "tests": {
+        "javac": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 113150,
+            "SKIPPED": 12,
+            "ABORTED": 9,
+            "FAILED": 2
+          },
+          "events_sha256": "89c9f8818f0a867a19a8984f14a9dea71b12ebc2d442747134144dacc6517baa",
+          "execution_mode": "fresh",
+          "launcher_summary": {
+            "found": 113173,
+            "started": 113161,
+            "skipped": 12,
+            "aborted": 9,
+            "succeeded": 113150,
+            "failed": 2,
+            "container_failed": 0
+          }
+        },
+        "rust": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 113150,
+            "SKIPPED": 12,
+            "ABORTED": 9,
+            "FAILED": 2
+          },
+          "events_sha256": "557456e0085859340afc49bd8df42ae76fed361d9c2e13f0f030de5b10f0555d",
+          "execution_mode": "fresh",
+          "launcher_summary": {
+            "found": 113173,
+            "started": 113161,
+            "skipped": 12,
+            "aborted": 9,
+            "succeeded": 113150,
+            "failed": 2,
+            "container_failed": 0
+          }
+        }
+      },
+      "class_inventory": {
+        "allowed_unreferenced_synthetic_layout_helpers": [],
+        "missing_required_classes": [],
+        "extra_rust_classes": [
+          "org/apache/commons/lang3/time/FastDateParser$6.class"
+        ]
+      },
+      "launcher_summary_parity": true,
+      "failure_reason_parity": {
+        "passed": true,
+        "exact_matches": 2,
+        "normalized_matches": 0,
+        "unresolved_differences": 0,
+        "evidence": {
+          "path": "<audit>\\legacy-verified-oss\\tests-b\\commons-lang\\failure-message-comparison.json",
+          "sha256": "c82e4eaa90d3ed13cfe95929871951aea10fbe6e5040405eaa509ee622021d03"
+        }
+      },
+      "selection": {
+        "recipe": "<historical-results>\\v31-oss-bench\\commons-lang\\run_junit.args",
+        "test_roots": [
+          "<historical-results>/v31-oss-bench/commons-lang/test_classes"
+        ],
+        "tags": ""
+      },
+      "runtime_input_hash_manifest_sha256": "89f24b1e6a7f0c9e02d2e628ff4b4e598d7676a72ba85ff05243a4ac83f4fd3f",
+      "source_hash_manifest_sha256": "f0e320670d15ecfbb1df40a26b4f3cc4b8fd5ea7da5abc62ae6219f607878c1f",
+      "matched_baseline_failures": [
+        {
+          "id": "[engine:junit-jupiter]/[class:org.apache.commons.lang3.junit.DefaultLocaleExtensionTest$SetupFailure]/[method:testBody()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Expected setup failure"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.apache.commons.lang3.junit.DefaultLocaleExtensionTest$TestFailure]/[method:testBody()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Expected test failure"
+        }
+      ]
+    },
+    "guava": {
+      "source_count": 610,
+      "release": 21,
+      "revision": {
+        "commit": "309d377f8178f54af3e2cf893c3c4d2014e537c5",
+        "describe": "v33.8.0",
+        "tracked_changes": ""
+      },
+      "compile_status": "passed_compile_inventory",
+      "class_counts": {
+        "javac": 1916,
+        "rust": 1916
+      },
+      "compile_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\compile\\report.json",
+        "sha256": "916132ce5445c9ad5965a2a711c9648f3ba0450d58948dddbcdac6f975397196"
+      },
+      "test_status": "passed_parity",
+      "test_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\tests-b\\report.json",
+        "sha256": "8b2ed399b8b8ef33333e955118283d6f39fcf07cf7e12a04f556085f545e0d75"
+      },
+      "identity_status_parity": true,
+      "validation_mode": "fresh_current_candidate_rust_official_junit",
+      "tests": {
+        "javac": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 202575,
+            "ABORTED": 519
+          },
+          "events_sha256": "06f06db1ed2b5927937dd462e67d325c64a8177e7482037cb6c14659dc431437",
+          "execution_mode": "fresh",
+          "launcher_summary": {
+            "run": 203094,
+            "failed": 0,
+            "ignored": 0,
+            "assumptions": 519
+          }
+        },
+        "rust": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 202575,
+            "ABORTED": 519
+          },
+          "events_sha256": "06f06db1ed2b5927937dd462e67d325c64a8177e7482037cb6c14659dc431437",
+          "execution_mode": "fresh",
+          "launcher_summary": {
+            "run": 203094,
+            "failed": 0,
+            "ignored": 0,
+            "assumptions": 519
+          }
+        }
+      },
+      "class_inventory": {
+        "allowed_unreferenced_synthetic_layout_helpers": [],
+        "missing_required_classes": [],
+        "extra_rust_classes": []
+      },
+      "launcher_summary_parity": true,
+      "failure_reason_parity": {
+        "passed": true,
+        "exact_matches": 0,
+        "normalized_matches": 0,
+        "unresolved_differences": 0,
+        "evidence": {
+          "path": "<audit>\\legacy-verified-oss\\tests-b\\guava\\failure-message-comparison.json",
+          "sha256": "13b5c1fb9cbb638e36e2ca689cba036dc8470931eac339aa836d6e4289d799cd"
+        }
+      },
+      "selection": {
+        "recipe": "<oss-checkouts>\\_probe\\guava_junit\\cp.txt",
+        "test_roots": [
+          "<oss-checkouts>\\guava\\guava-tests\\target\\test-classes"
+        ],
+        "tags": ""
+      },
+      "runtime_input_hash_manifest_sha256": "2b461dc2d09b91eeb525808b053b10346c3341215bfe9b29851109548db74291",
+      "source_hash_manifest_sha256": "745a0639ca87add24722e4d183bc3aa56fa9d5fe44503e209a624f1d4a5e87b5"
+    },
+    "jackson-databind": {
+      "source_count": 481,
+      "release": 8,
+      "revision": {
+        "commit": "815db96f5d250ef26d97750aecd4c744c7380273",
+        "describe": "jackson-databind-2.19.4",
+        "tracked_changes": ""
+      },
+      "compile_status": "passed_compile_inventory",
+      "class_counts": {
+        "javac": 786,
+        "rust": 787
+      },
+      "compile_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\compile\\report.json",
+        "sha256": "916132ce5445c9ad5965a2a711c9648f3ba0450d58948dddbcdac6f975397196"
+      },
+      "test_status": "passed_parity",
+      "test_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\tests-c1\\report.json",
+        "sha256": "25e104dd494e86105ade7fde82acaf13fe5277c3a10a21f7d4ec058bbdcfa8f8"
+      },
+      "identity_status_parity": true,
+      "validation_mode": "fresh_current_candidate_rust_official_junit",
+      "tests": {
+        "javac": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 3603
+          },
+          "events_sha256": "97605b19601048c33cc3d9bc95ea7e7392970f42d840ec50027cf6af30704e65",
+          "execution_mode": "reused_completed_native_oracle_with_full_identity_checks",
+          "launcher_summary": {
+            "found": 3603,
+            "started": 3603,
+            "skipped": 0,
+            "aborted": 0,
+            "succeeded": 3603,
+            "failed": 0,
+            "container_failed": 0
+          }
+        },
+        "rust": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 3603
+          },
+          "events_sha256": "24972ad394334edcb6dd3db249eb3b302d5b239c28c95553bc1f681dff01d622",
+          "execution_mode": "fresh",
+          "launcher_summary": {
+            "found": 3603,
+            "started": 3603,
+            "skipped": 0,
+            "aborted": 0,
+            "succeeded": 3603,
+            "failed": 0,
+            "container_failed": 0
+          }
+        }
+      },
+      "class_inventory": {
+        "allowed_unreferenced_synthetic_layout_helpers": [],
+        "missing_required_classes": [],
+        "extra_rust_classes": [
+          "com/fasterxml/jackson/databind/util/NamingStrategyImpls$8.class"
+        ]
+      },
+      "launcher_summary_parity": true,
+      "failure_reason_parity": {
+        "passed": true,
+        "exact_matches": 0,
+        "normalized_matches": 0,
+        "unresolved_differences": 0,
+        "evidence": {
+          "path": "<audit>\\legacy-verified-oss\\tests-c1\\jackson-databind\\failure-message-comparison.json",
+          "sha256": "13b5c1fb9cbb638e36e2ca689cba036dc8470931eac339aa836d6e4289d799cd"
+        }
+      },
+      "native_oracle_reuse_identity": {
+        "original_report": "<audit>\\legacy-verified-oss\\tests-c1\\jackson-databind\\native-oracle-original-report.json",
+        "original_report_sha256": "bf079b352912d289c8e3826bf395552d67d3fbf08737d461eddb7fc164442344",
+        "original_native_classes": "<audit>\\legacy-oss\\final-group-c\\compile\\jackson-databind\\javac",
+        "entire_native_class_set_and_bytes_equal": true,
+        "source_selector_jvm_recipe_equal": true,
+        "all_shared_dependency_testclass_fixture_hashes_equal": true,
+        "working_directory_identical": "<oss-checkouts>\\jackson-databind",
+        "live_original_environment_receipt": "<audit>\\legacy-verified-oss\\original-run-environment.json",
+        "live_original_environment_receipt_sha256": "08a11b5ef82de2db3b5eeb94919458ca2d2cef9c1c3e38cdf1b5459b27691920",
+        "relevant_inherited_environment_equal": true,
+        "jdk_executable_equal": "<user-home>\\.jdks\\azul-21.0.11\\bin\\java.exe",
+        "jdk_executable_sha256": "95bc57ed45d4fa1a8d91cb5e94855348c3d1b48702d4b2d7a92eada36437c92c",
+        "verification_helper_class_bytes_equal": true,
+        "source_report": "<audit>\\legacy-oss\\final-group-c\\tests\\report.json"
+      },
+      "selection": {
+        "recipe": "<oss-checkouts>\\jackson-databind\\test_cp.txt",
+        "selection_source": "<oss-checkouts>\\jackson-databind\\pom.xml:254",
+        "test_roots": [
+          "<oss-checkouts>\\jackson-databind\\target\\test-classes"
+        ],
+        "select_classes": [
+          "com.fasterxml.jackson.databind.PrimarySuite"
+        ],
+        "tags": ""
+      },
+      "runtime_input_hash_manifest_sha256": "c8df0347c4eef9c3271183b0a4196d92a4b7a11b84e95613c1ccf9b1c2efcd52",
+      "source_hash_manifest_sha256": "cacc1cbfc13537a778d701ef77e8fb6e288bc03d75ac3d4cfe14aff7fa6ea8e3"
+    },
+    "assertj-core": {
+      "source_count": 792,
+      "release": 8,
+      "revision": {
+        "commit": "e84071667f5f8f13084af9dfa54cee5fd9db18db",
+        "describe": "assertj-build-3.27.7",
+        "tracked_changes": ""
+      },
+      "compile_status": "passed_compile_inventory",
+      "class_counts": {
+        "javac": 842,
+        "rust": 843
+      },
+      "compile_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\compile\\report.json",
+        "sha256": "916132ce5445c9ad5965a2a711c9648f3ba0450d58948dddbcdac6f975397196"
+      },
+      "test_status": "passed_parity",
+      "test_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\tests-c2\\report.json",
+        "sha256": "ee15bc88c51089db4d2f9bfe90222ad62152433e90787c7fe74843e02edfe5db"
+      },
+      "identity_status_parity": true,
+      "validation_mode": "fresh_current_candidate_rust_official_junit",
+      "tests": {
+        "javac": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 17323,
+            "SKIPPED": 25
+          },
+          "events_sha256": "5926c66acb41cd1a6f309f8d1bfb5e3313717b94c9ac3b5815df87899d95dadc",
+          "execution_mode": "reused_completed_native_oracle_with_full_identity_checks",
+          "launcher_summary": {
+            "found": 17421,
+            "started": 17323,
+            "skipped": 98,
+            "aborted": 0,
+            "succeeded": 17323,
+            "failed": 0,
+            "container_failed": 0
+          }
+        },
+        "rust": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 17323,
+            "SKIPPED": 25
+          },
+          "events_sha256": "d1c102b5371500f356c78409ec1e1aa4bde3b661829d8a09d684955876768e71",
+          "execution_mode": "fresh",
+          "launcher_summary": {
+            "found": 17421,
+            "started": 17323,
+            "skipped": 98,
+            "aborted": 0,
+            "succeeded": 17323,
+            "failed": 0,
+            "container_failed": 0
+          }
+        }
+      },
+      "class_inventory": {
+        "allowed_unreferenced_synthetic_layout_helpers": [],
+        "missing_required_classes": [],
+        "extra_rust_classes": [
+          "org/assertj/core/configuration/PreferredAssumptionException$2.class"
+        ]
+      },
+      "launcher_summary_parity": true,
+      "failure_reason_parity": {
+        "passed": true,
+        "exact_matches": 0,
+        "normalized_matches": 0,
+        "unresolved_differences": 0,
+        "evidence": {
+          "path": "<audit>\\legacy-verified-oss\\tests-c2\\assertj-core\\failure-message-comparison.json",
+          "sha256": "13b5c1fb9cbb638e36e2ca689cba036dc8470931eac339aa836d6e4289d799cd"
+        }
+      },
+      "native_oracle_reuse_identity": {
+        "original_report": "<audit>\\legacy-verified-oss\\tests-c2\\assertj-core\\native-oracle-original-report.json",
+        "original_report_sha256": "bf079b352912d289c8e3826bf395552d67d3fbf08737d461eddb7fc164442344",
+        "source_report": "<audit>\\legacy-oss\\final-group-c\\tests\\report.json",
+        "original_native_classes": "<audit>\\legacy-oss\\final-group-c\\compile\\assertj-core\\javac",
+        "entire_native_class_set_and_bytes_equal": true,
+        "source_selector_jvm_recipe_equal": true,
+        "all_shared_dependency_testclass_fixture_hashes_equal": true,
+        "working_directory_identical": "<audit>\\legacy-oss\\final-group-c\\tests\\assertj-core\\work",
+        "live_original_environment_receipt": "<audit>\\legacy-verified-oss\\original-run-environment.json",
+        "live_original_environment_receipt_sha256": "08a11b5ef82de2db3b5eeb94919458ca2d2cef9c1c3e38cdf1b5459b27691920",
+        "relevant_inherited_environment_equal": true,
+        "jdk_executable_equal": "<user-home>\\.jdks\\azul-21.0.11\\bin\\java.exe",
+        "jdk_executable_sha256": "95bc57ed45d4fa1a8d91cb5e94855348c3d1b48702d4b2d7a92eada36437c92c",
+        "verification_helper_class_bytes_equal": true
+      },
+      "selection": {
+        "recipe": "<oss-checkouts>\\assertj\\assertj-core\\test_cp.txt",
+        "selection_source": "<oss-checkouts>\\assertj\\assertj-core\\pom.xml:373",
+        "test_roots": [
+          "<oss-checkouts>\\assertj\\assertj-core\\target\\test-classes"
+        ],
+        "exclude_class_patterns": [
+          "org\\.assertj\\.core\\.internal\\.objects\\.Objects_assertHasOnlyFields_Test.*"
+        ],
+        "tags": ""
+      },
+      "runtime_input_hash_manifest_sha256": "19b424625ebecb6c720ebf99b25702bbe83f6d171dbd70092eaab91db7e193bc",
+      "source_hash_manifest_sha256": "18e0ff027c60ce88d1156a8312d2ea89bc0987527ffee27ade7479b3f61ee27c"
+    },
+    "netty-common": {
+      "source_count": 223,
+      "release": 8,
+      "revision": {
+        "commit": "1781208e027d56bb6a376d438960c07b40c2c40e",
+        "describe": "1781208",
+        "tracked_changes": ""
+      },
+      "compile_status": "passed_compile_inventory",
+      "class_counts": {
+        "javac": 497,
+        "rust": 504
+      },
+      "compile_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\compile\\report.json",
+        "sha256": "916132ce5445c9ad5965a2a711c9648f3ba0450d58948dddbcdac6f975397196"
+      },
+      "test_status": "passed_parity",
+      "test_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\tests-d\\report.json",
+        "sha256": "b6fc4390ee9f5ef8c5cc253798958f2d6753093c455f7099fdb6c8b589216d4b"
+      },
+      "identity_status_parity": true,
+      "validation_mode": "fresh_current_candidate_rust_official_junit",
+      "tests": {
+        "javac": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 1778,
+            "ABORTED": 12,
+            "SKIPPED": 7
+          },
+          "events_sha256": "36b9d0abca32434857f62c05cabe25a9cca4278a04d46f4cce2bcafe160fc902",
+          "execution_mode": "reused_completed_native_oracle_with_full_identity_checks",
+          "launcher_summary": {
+            "found": 1802,
+            "started": 1790,
+            "skipped": 7,
+            "aborted": 12,
+            "succeeded": 1778,
+            "failed": 0,
+            "container_failed": 0
+          }
+        },
+        "rust": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 1778,
+            "ABORTED": 12,
+            "SKIPPED": 7
+          },
+          "events_sha256": "3e947077912b227c273e76ef3cf9768dbda0e744360cfa308c74a62b79a00d29",
+          "execution_mode": "fresh",
+          "launcher_summary": {
+            "found": 1802,
+            "started": 1790,
+            "skipped": 7,
+            "aborted": 12,
+            "succeeded": 1778,
+            "failed": 0,
+            "container_failed": 0
+          }
+        }
+      },
+      "class_inventory": {
+        "allowed_unreferenced_synthetic_layout_helpers": [
+          {
+            "classfile": "io/netty/util/concurrent/AutoScalingEventExecutorChooserFactory$1.class",
+            "native_flags": 4128,
+            "fields": [],
+            "methods": [],
+            "classification": "empty_synthetic_private_access_marker",
+            "referenced_by_rust": false
+          },
+          {
+            "classfile": "io/netty/util/internal/DefaultPriorityQueue$1.class",
+            "native_flags": 4128,
+            "fields": [],
+            "methods": [],
+            "classification": "empty_synthetic_private_access_marker",
+            "referenced_by_rust": false
+          }
+        ],
+        "missing_required_classes": [],
+        "extra_rust_classes": [
+          "io/netty/util/AttributeKey$2.class",
+          "io/netty/util/Recycler$2.class",
+          "io/netty/util/Signal$2.class",
+          "io/netty/util/ThreadDeathWatcher$2.class",
+          "io/netty/util/concurrent/DefaultPromise$5.class",
+          "io/netty/util/internal/CleanerJava6$3.class",
+          "io/netty/util/internal/CleanerJava9$3.class",
+          "io/netty/util/internal/PendingWrite$2.class",
+          "io/netty/util/internal/RecyclableArrayList$2.class"
+        ]
+      },
+      "launcher_summary_parity": true,
+      "failure_reason_parity": {
+        "passed": true,
+        "exact_matches": 0,
+        "normalized_matches": 0,
+        "unresolved_differences": 0,
+        "evidence": {
+          "path": "<audit>\\legacy-verified-oss\\tests-d\\netty-common\\failure-message-comparison.json",
+          "sha256": "13b5c1fb9cbb638e36e2ca689cba036dc8470931eac339aa836d6e4289d799cd"
+        }
+      },
+      "native_oracle_reuse_identity": {
+        "original_report": "<audit>\\legacy-verified-oss\\tests-d\\netty-common\\native-oracle-original-report.json",
+        "original_report_sha256": "d592fdbe59042c5cad8a8ccd9ab40e33b17f4474e290a9242eb39e67cf6d6365",
+        "original_native_classes": "<audit>\\legacy-oss\\final-group-d\\compile\\netty-common\\javac",
+        "entire_native_class_set_and_bytes_equal": true,
+        "source_selector_jvm_recipe_equal": true,
+        "all_shared_dependency_testclass_fixture_hashes_equal": true,
+        "working_directory_identical": "<historical-results>\\oss-bench\\netty\\common",
+        "live_original_environment_receipt": "<audit>\\legacy-verified-oss\\original-run-environment.json",
+        "live_original_environment_receipt_sha256": "08a11b5ef82de2db3b5eeb94919458ca2d2cef9c1c3e38cdf1b5459b27691920",
+        "relevant_inherited_environment_equal": true,
+        "jdk_executable_equal": "<user-home>\\.jdks\\azul-21.0.11\\bin\\java.exe",
+        "jdk_executable_sha256": "95bc57ed45d4fa1a8d91cb5e94855348c3d1b48702d4b2d7a92eada36437c92c",
+        "verification_helper_class_bytes_equal": true,
+        "source_report": "<audit>\\legacy-oss\\final-group-d\\tests\\report.json"
+      },
+      "selection": {
+        "recipe": "<historical-results>\\v31-oss-bench\\netty-common\\run_junit.args",
+        "test_roots": [
+          "<historical-results>/v31-oss-bench/netty-common/test_classes"
+        ],
+        "tags": ""
+      },
+      "runtime_input_hash_manifest_sha256": "a553e3a3943daf4b565067561c70538ed38bbadc15cab5ad670ca40cdc0b8e0a",
+      "source_hash_manifest_sha256": "6345b5d8bd4739e9d5227ff1321269e1614b4cae887a360d4029d37dcc17c1f2"
+    },
+    "spring-context": {
+      "source_count": 612,
+      "release": 17,
+      "revision": {
+        "commit": "6214eae8bd02c2ed7ab382bb8d16a9cc6de49522",
+        "describe": "v6.2.19",
+        "tracked_changes": ""
+      },
+      "compile_status": "passed_compile_inventory",
+      "class_counts": {
+        "javac": 819,
+        "rust": 819
+      },
+      "compile_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\compile\\report.json",
+        "sha256": "916132ce5445c9ad5965a2a711c9648f3ba0450d58948dddbcdac6f975397196"
+      },
+      "test_status": "passed_parity",
+      "test_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\tests-d\\report.json",
+        "sha256": "b6fc4390ee9f5ef8c5cc253798958f2d6753093c455f7099fdb6c8b589216d4b"
+      },
+      "identity_status_parity": true,
+      "validation_mode": "fresh_current_candidate_rust_official_junit",
+      "tests": {
+        "javac": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 3995,
+            "SKIPPED": 39
+          },
+          "events_sha256": "14854615932c74d5ff86502b6e62de532b7b759fdc21aee75b374068d846eb9c",
+          "execution_mode": "reused_completed_native_oracle_with_full_identity_checks",
+          "launcher_summary": {
+            "found": 4055,
+            "started": 3995,
+            "skipped": 60,
+            "aborted": 0,
+            "succeeded": 3995,
+            "failed": 0,
+            "container_failed": 0
+          }
+        },
+        "rust": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 3995,
+            "SKIPPED": 39
+          },
+          "events_sha256": "f78afb536f9c8177adc3a1b31b4802f8d987f31b4c38e9edd5e2f2468563df19",
+          "execution_mode": "fresh",
+          "launcher_summary": {
+            "found": 4055,
+            "started": 3995,
+            "skipped": 60,
+            "aborted": 0,
+            "succeeded": 3995,
+            "failed": 0,
+            "container_failed": 0
+          }
+        }
+      },
+      "class_inventory": {
+        "allowed_unreferenced_synthetic_layout_helpers": [],
+        "missing_required_classes": [],
+        "extra_rust_classes": []
+      },
+      "launcher_summary_parity": true,
+      "failure_reason_parity": {
+        "passed": true,
+        "exact_matches": 0,
+        "normalized_matches": 0,
+        "unresolved_differences": 0,
+        "evidence": {
+          "path": "<audit>\\legacy-verified-oss\\tests-d\\spring-context\\failure-message-comparison.json",
+          "sha256": "13b5c1fb9cbb638e36e2ca689cba036dc8470931eac339aa836d6e4289d799cd"
+        }
+      },
+      "native_oracle_reuse_identity": {
+        "original_report": "<audit>\\legacy-verified-oss\\tests-d\\spring-context\\native-oracle-original-report.json",
+        "original_report_sha256": "d592fdbe59042c5cad8a8ccd9ab40e33b17f4474e290a9242eb39e67cf6d6365",
+        "original_native_classes": "<audit>\\legacy-oss\\final-group-d\\compile\\spring-context\\javac",
+        "entire_native_class_set_and_bytes_equal": true,
+        "source_selector_jvm_recipe_equal": true,
+        "all_shared_dependency_testclass_fixture_hashes_equal": true,
+        "working_directory_identical": "<oss-checkouts>\\spring-framework\\spring-context",
+        "live_original_environment_receipt": "<audit>\\legacy-verified-oss\\original-run-environment.json",
+        "live_original_environment_receipt_sha256": "08a11b5ef82de2db3b5eeb94919458ca2d2cef9c1c3e38cdf1b5459b27691920",
+        "relevant_inherited_environment_equal": true,
+        "jdk_executable_equal": "<user-home>\\.jdks\\azul-21.0.11\\bin\\java.exe",
+        "jdk_executable_sha256": "95bc57ed45d4fa1a8d91cb5e94855348c3d1b48702d4b2d7a92eada36437c92c",
+        "verification_helper_class_bytes_equal": true,
+        "source_report": "<audit>\\legacy-oss\\final-group-d\\tests\\report.json"
+      },
+      "selection": {
+        "recipe": "<oss-checkouts>\\_probe\\spring-cp\\spring-context-test-rt-cp.txt",
+        "selection_source": "<oss-checkouts>\\spring-framework\\buildSrc\\src\\main\\java\\org\\springframework\\build\\TestConventions.java:62",
+        "test_roots": [
+          "<oss-checkouts>\\spring-framework\\spring-context\\build\\classes\\java\\test",
+          "<oss-checkouts>\\spring-framework\\spring-context\\build\\classes\\kotlin\\test"
+        ],
+        "include_class_patterns": [
+          ".*Tests?$"
+        ],
+        "tags": ""
+      },
+      "runtime_input_hash_manifest_sha256": "f7f5437cf000c7fc9fffc6535ecefc65168a6e0549665ddabda915d4e51f8ece",
+      "source_hash_manifest_sha256": "877f950b7070e2114ec7c71c149a35a144f4cd1bea2edc1e5a33adb889bc562b"
+    },
+    "spring-core": {
+      "source_count": 728,
+      "release": 17,
+      "revision": {
+        "commit": "6214eae8bd02c2ed7ab382bb8d16a9cc6de49522",
+        "describe": "v6.2.19",
+        "tracked_changes": ""
+      },
+      "compile_status": "passed_compile_inventory",
+      "class_counts": {
+        "javac": 1101,
+        "rust": 1101
+      },
+      "compile_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\compile\\report.json",
+        "sha256": "916132ce5445c9ad5965a2a711c9648f3ba0450d58948dddbcdac6f975397196"
+      },
+      "test_status": "matched_native_baseline_failures",
+      "test_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\tests-d\\report.json",
+        "sha256": "b6fc4390ee9f5ef8c5cc253798958f2d6753093c455f7099fdb6c8b589216d4b"
+      },
+      "identity_status_parity": true,
+      "validation_mode": "fresh_current_candidate_rust_official_junit",
+      "tests": {
+        "javac": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 5160,
+            "SKIPPED": 2,
+            "FAILED": 1,
+            "ABORTED": 24
+          },
+          "events_sha256": "22436415dc6011a9c8c36d88fb5fba023c4b9b34678b47af685815b83052b0d7",
+          "execution_mode": "reused_completed_native_oracle_with_full_identity_checks",
+          "launcher_summary": {
+            "found": 5191,
+            "started": 5185,
+            "skipped": 6,
+            "aborted": 24,
+            "succeeded": 5160,
+            "failed": 1,
+            "container_failed": 0
+          }
+        },
+        "rust": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 5160,
+            "SKIPPED": 2,
+            "FAILED": 1,
+            "ABORTED": 24
+          },
+          "events_sha256": "adf03f391982ba88df34dd96e638aace380bcf8dc40317610adadf4d00409acc",
+          "execution_mode": "fresh",
+          "launcher_summary": {
+            "found": 5191,
+            "started": 5185,
+            "skipped": 6,
+            "aborted": 24,
+            "succeeded": 5160,
+            "failed": 1,
+            "container_failed": 0
+          }
+        }
+      },
+      "class_inventory": {
+        "allowed_unreferenced_synthetic_layout_helpers": [],
+        "missing_required_classes": [],
+        "extra_rust_classes": []
+      },
+      "launcher_summary_parity": true,
+      "failure_reason_parity": {
+        "passed": true,
+        "exact_matches": 1,
+        "normalized_matches": 0,
+        "unresolved_differences": 0,
+        "evidence": {
+          "path": "<audit>\\legacy-verified-oss\\tests-d\\spring-core\\failure-message-comparison.json",
+          "sha256": "447a9657a2d7fb3b827471ef2281085f452929bf2e954d97fdd7eb03f015079f"
+        }
+      },
+      "native_oracle_reuse_identity": {
+        "original_report": "<audit>\\legacy-verified-oss\\tests-d\\spring-core\\native-oracle-original-report.json",
+        "original_report_sha256": "d592fdbe59042c5cad8a8ccd9ab40e33b17f4474e290a9242eb39e67cf6d6365",
+        "original_native_classes": "<audit>\\legacy-oss\\final-group-d\\compile\\spring-core\\javac",
+        "entire_native_class_set_and_bytes_equal": true,
+        "source_selector_jvm_recipe_equal": true,
+        "all_shared_dependency_testclass_fixture_hashes_equal": true,
+        "working_directory_identical": "<oss-checkouts>\\spring-framework\\spring-core",
+        "live_original_environment_receipt": "<audit>\\legacy-verified-oss\\original-run-environment.json",
+        "live_original_environment_receipt_sha256": "08a11b5ef82de2db3b5eeb94919458ca2d2cef9c1c3e38cdf1b5459b27691920",
+        "relevant_inherited_environment_equal": true,
+        "jdk_executable_equal": "<user-home>\\.jdks\\azul-21.0.11\\bin\\java.exe",
+        "jdk_executable_sha256": "95bc57ed45d4fa1a8d91cb5e94855348c3d1b48702d4b2d7a92eada36437c92c",
+        "verification_helper_class_bytes_equal": true,
+        "source_report": "<audit>\\legacy-oss\\final-group-d\\tests\\report.json"
+      },
+      "selection": {
+        "recipe": "<oss-checkouts>\\_probe\\spring-cp\\spring-core-test-rt-cp.txt",
+        "selection_source": "<oss-checkouts>\\spring-framework\\buildSrc\\src\\main\\java\\org\\springframework\\build\\TestConventions.java:62",
+        "test_roots": [
+          "<oss-checkouts>\\spring-framework\\spring-core\\build\\classes\\java\\test",
+          "<oss-checkouts>\\spring-framework\\spring-core\\build\\classes\\kotlin\\test"
+        ],
+        "include_class_patterns": [
+          ".*Tests?$"
+        ],
+        "tags": ""
+      },
+      "runtime_input_hash_manifest_sha256": "60c271a42cc312fd132503b7cbaa3276eb9837b56faa5060841461fa189b048a",
+      "source_hash_manifest_sha256": "43da8d0fc79e7f9082dac45f50513a9464cc91cc8c4b478a9d44c2f0d1068799",
+      "matched_baseline_failures": [
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.core.io.support.PathMatchingResourcePatternResolverTests]/[nested-class:ClassPathManifestEntries]/[method:javaDashJarFindsAbsoluteClassPathManifestEntries()]",
+          "type": "org.opentest4j.AssertionFailedError",
+          "message": "org.opentest4j.AssertionFailedError: \r\nexpected: 0\r\n but was: 1"
+        }
+      ]
+    },
+    "spring-boot-core": {
+      "source_count": 819,
+      "release": 17,
+      "revision": {
+        "commit": "17f22c3ccedb419e9a58276c84336a2d0fc70727",
+        "describe": "v3.5.8",
+        "tracked_changes": ""
+      },
+      "compile_status": "passed_compile_inventory",
+      "class_counts": {
+        "javac": 1133,
+        "rust": 1129
+      },
+      "compile_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\compile\\report.json",
+        "sha256": "916132ce5445c9ad5965a2a711c9648f3ba0450d58948dddbcdac6f975397196"
+      },
+      "test_status": "matched_native_baseline_failures",
+      "test_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\tests-d\\report.json",
+        "sha256": "b6fc4390ee9f5ef8c5cc253798958f2d6753093c455f7099fdb6c8b589216d4b"
+      },
+      "identity_status_parity": true,
+      "validation_mode": "fresh_current_candidate_rust_official_junit",
+      "tests": {
+        "javac": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 3608,
+            "FAILED": 46,
+            "SKIPPED": 11
+          },
+          "events_sha256": "9d37e694fb77f48fb5b88a84373e776be249a378b276bc1de9ce9338a2fec632",
+          "execution_mode": "reused_completed_native_oracle_with_full_identity_checks",
+          "launcher_summary": {
+            "found": 3668,
+            "started": 3654,
+            "skipped": 14,
+            "aborted": 0,
+            "succeeded": 3608,
+            "failed": 46,
+            "container_failed": 0
+          }
+        },
+        "rust": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 3608,
+            "FAILED": 46,
+            "SKIPPED": 11
+          },
+          "events_sha256": "0e3ab942681b101d6e1fa647d7ffa6dd5eb34bab782e5ab4eedb00b99b32c02a",
+          "execution_mode": "fresh",
+          "launcher_summary": {
+            "found": 3668,
+            "started": 3654,
+            "skipped": 14,
+            "aborted": 0,
+            "succeeded": 3608,
+            "failed": 46,
+            "container_failed": 0
+          }
+        }
+      },
+      "class_inventory": {
+        "allowed_unreferenced_synthetic_layout_helpers": [
+          {
+            "classfile": "org/springframework/boot/context/properties/source/ConfigurationPropertyName$1.class",
+            "native_flags": 4128,
+            "fields": [
+              {
+                "flags": 4120,
+                "name": "$SwitchMap$org$springframework$boot$context$properties$source$ConfigurationPropertyName$ToStringFormat",
+                "descriptor": "[I"
+              }
+            ],
+            "methods": [
+              {
+                "flags": 8,
+                "name": "<clinit>",
+                "descriptor": "()V"
+              }
+            ],
+            "classification": "synthetic_enum_switch_helper",
+            "referenced_by_rust": false
+          },
+          {
+            "classfile": "org/springframework/boot/info/SslInfo$1.class",
+            "native_flags": 4128,
+            "fields": [
+              {
+                "flags": 4120,
+                "name": "$SwitchMap$org$springframework$boot$info$SslInfo$CertificateValidityInfo$Status",
+                "descriptor": "[I"
+              }
+            ],
+            "methods": [
+              {
+                "flags": 8,
+                "name": "<clinit>",
+                "descriptor": "()V"
+              }
+            ],
+            "classification": "synthetic_enum_switch_helper",
+            "referenced_by_rust": false
+          },
+          {
+            "classfile": "org/springframework/boot/jdbc/EmbeddedDatabaseConnection$1.class",
+            "native_flags": 4128,
+            "fields": [
+              {
+                "flags": 4120,
+                "name": "$SwitchMap$org$springframework$boot$jdbc$EmbeddedDatabaseConnection",
+                "descriptor": "[I"
+              }
+            ],
+            "methods": [
+              {
+                "flags": 8,
+                "name": "<clinit>",
+                "descriptor": "()V"
+              }
+            ],
+            "classification": "synthetic_enum_switch_helper",
+            "referenced_by_rust": false
+          },
+          {
+            "classfile": "org/springframework/boot/web/server/Ssl$1.class",
+            "native_flags": 4128,
+            "fields": [
+              {
+                "flags": 4120,
+                "name": "$SwitchMap$org$springframework$boot$web$server$Ssl$ClientAuth",
+                "descriptor": "[I"
+              }
+            ],
+            "methods": [
+              {
+                "flags": 8,
+                "name": "<clinit>",
+                "descriptor": "()V"
+              }
+            ],
+            "classification": "synthetic_enum_switch_helper",
+            "referenced_by_rust": false
+          }
+        ],
+        "missing_required_classes": [],
+        "extra_rust_classes": []
+      },
+      "launcher_summary_parity": true,
+      "failure_reason_parity": {
+        "passed": true,
+        "exact_matches": 22,
+        "normalized_matches": 24,
+        "unresolved_differences": 0,
+        "evidence": {
+          "path": "<audit>\\legacy-verified-oss\\tests-d\\spring-boot-core\\failure-message-comparison.json",
+          "sha256": "03d6dedc955b27dcde9cb06ae4973c2d7870771df152cf4b03f0e40a23382b69"
+        }
+      },
+      "native_oracle_reuse_identity": {
+        "original_report": "<audit>\\legacy-verified-oss\\tests-d\\spring-boot-core\\native-oracle-original-report.json",
+        "original_report_sha256": "d592fdbe59042c5cad8a8ccd9ab40e33b17f4474e290a9242eb39e67cf6d6365",
+        "original_native_classes": "<audit>\\legacy-oss\\final-group-d\\compile\\spring-boot-core\\javac",
+        "entire_native_class_set_and_bytes_equal": true,
+        "source_selector_jvm_recipe_equal": true,
+        "all_shared_dependency_testclass_fixture_hashes_equal": true,
+        "working_directory_identical": "<workspace>\\target\\real-projects\\repos\\spring-boot\\spring-boot-project\\spring-boot",
+        "live_original_environment_receipt": "<audit>\\legacy-verified-oss\\original-run-environment.json",
+        "live_original_environment_receipt_sha256": "08a11b5ef82de2db3b5eeb94919458ca2d2cef9c1c3e38cdf1b5459b27691920",
+        "relevant_inherited_environment_equal": true,
+        "jdk_executable_equal": "<user-home>\\.jdks\\azul-21.0.11\\bin\\java.exe",
+        "jdk_executable_sha256": "95bc57ed45d4fa1a8d91cb5e94855348c3d1b48702d4b2d7a92eada36437c92c",
+        "verification_helper_class_bytes_equal": true,
+        "source_report": "<audit>\\legacy-oss\\final-group-d\\tests\\report.json"
+      },
+      "selection": {
+        "recipe": "<historical-results>\\spring-boot-core-v29\\run-junit-v29.args",
+        "test_roots": [
+          "<historical-results>/spring-boot-core-v26/test-classes"
+        ],
+        "tags": ""
+      },
+      "runtime_input_hash_manifest_sha256": "cc81627f737b7bd93bc2d362a73f760a6141323caa5901ef8f45135839d1e8e8",
+      "source_hash_manifest_sha256": "3597ed03df192a406942cf68abe85de1f359739933b2b741e5c8352948c08303",
+      "matched_baseline_failures": [
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.web.servlet.context.ServletWebServerMvcIntegrationTests]/[method:undertow()]",
+          "type": "org.springframework.context.ApplicationContextException",
+          "message": "org.springframework.context.ApplicationContextException: Failed to start bean 'webServerStartStop'"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.web.servlet.support.SpringBootServletInitializerTests]/[method:errorPageFilterIsRegisteredForRequestAndAsyncDispatch()]",
+          "type": "org.springframework.boot.web.server.WebServerException",
+          "message": "org.springframework.boot.web.server.WebServerException: Unable to start embedded Undertow"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.web.servlet.support.SpringBootServletInitializerTests]/[method:errorPageFilterRegistrationCanBeDisabled()]",
+          "type": "org.springframework.boot.web.server.WebServerException",
+          "message": "org.springframework.boot.web.server.WebServerException: Unable to start embedded Undertow"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.web.servlet.support.SpringBootServletInitializerTests]/[method:executableWarThatUsesServletInitializerDoesNotHaveErrorPageFilterConfigured()]",
+          "type": "org.springframework.context.ApplicationContextException",
+          "message": "org.springframework.context.ApplicationContextException: Failed to start bean 'webServerStartStop'"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.web.servlet.support.SpringBootServletInitializerTests]/[method:errorPageFilterIsRegisteredWithNearHighestPrecedence()]",
+          "type": "org.springframework.boot.web.server.WebServerException",
+          "message": "org.springframework.boot.web.server.WebServerException: Unable to start embedded Undertow"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.EmbeddedDatabaseConnectionTests]/[method:whenConnectionFactoryIsNotOptionsCapableThenIsEmbeddedThrows()]",
+          "type": "java.lang.AssertionError",
+          "message": "java.lang.AssertionError: \r\nExpecting actual throwable to be an instance of:\r\n  java.lang.IllegalStateException\r\nbut was:\r\n  java.lang.IllegalArgumentException: Could not find delegating driver [h2]\r\n\tat io.r2dbc.pool.PoolingConnectionFactoryProvider.buildConfiguration(PoolingConnectionFactoryProvid"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.EmbeddedDatabaseConnectionTests]/[method:getReturnsH2ByDefault()]",
+          "type": "org.opentest4j.AssertionFailedError",
+          "message": "org.opentest4j.AssertionFailedError: \r\nexpected: H2\r\n but was: NONE"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.EmbeddedDatabaseConnectionTests]/[method:whenPoolIsBasedByH2InMemoryThenIsEmbeddedReturnsTrue()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=f109e265-f485-4e3e-86d1-716b0907c109}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.EmbeddedDatabaseConnectionTests]/[method:whenPoolIsBasedByH2WithFileStorageThenIsEmbeddedReturnsFalse()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=file, database=4afede2a-5285-4815-91e0-8ac42413f129}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.EmbeddedDatabaseConnectionTests]/[method:whenH2IsInMemoryThenIsEmbeddedReturnsTrue()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=2e516e8c-e3a7-41c3-95c1-4a1a0ce96cab}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.EmbeddedDatabaseConnectionTests]/[method:whenH2IsUsingFileStorageThenIsEmbeddedReturnsFalse()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=file, database=c8d01be3-fc32-404f-81a0-18d0bcab582d}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.logging.log4j2.SpringEnvironmentLookupTests]/[method:lookupWhenFoundInEnvironmentReturnsValue()]",
+          "type": "org.opentest4j.AssertionFailedError",
+          "message": "org.opentest4j.AssertionFailedError: \r\nexpected: \"test\"\r\n but was: null"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.logging.log4j2.SpringEnvironmentLookupTests]/[method:lookupWhenNoSpringEnvironmentThrowsException()]",
+          "type": "java.lang.AssertionError",
+          "message": "java.lang.AssertionError: \r\nExpecting code to raise a throwable."
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.jdbc.DatabaseDriverClassNameTests]/[test-template:databaseClassIsOfRequiredType(org.springframework.boot.jdbc.DatabaseDriver, java.lang.String, java.lang.Class)]/[test-template-invocation:#4]",
+          "type": "java.io.IOException",
+          "message": "java.io.IOException: Class not found"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.jdbc.DatabaseDriverClassNameTests]/[test-template:databaseClassIsOfRequiredType(org.springframework.boot.jdbc.DatabaseDriver, java.lang.String, java.lang.Class)]/[test-template-invocation:#5]",
+          "type": "java.io.IOException",
+          "message": "java.io.IOException: Class not found"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.jdbc.DatabaseDriverClassNameTests]/[test-template:databaseClassIsOfRequiredType(org.springframework.boot.jdbc.DatabaseDriver, java.lang.String, java.lang.Class)]/[test-template-invocation:#6]",
+          "type": "java.io.IOException",
+          "message": "java.io.IOException: Class not found"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.jdbc.DatabaseDriverClassNameTests]/[test-template:databaseClassIsOfRequiredType(org.springframework.boot.jdbc.DatabaseDriver, java.lang.String, java.lang.Class)]/[test-template-invocation:#9]",
+          "type": "java.io.IOException",
+          "message": "java.io.IOException: Class not found"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.jdbc.DatabaseDriverClassNameTests]/[test-template:databaseClassIsOfRequiredType(org.springframework.boot.jdbc.DatabaseDriver, java.lang.String, java.lang.Class)]/[test-template-invocation:#10]",
+          "type": "java.io.IOException",
+          "message": "java.io.IOException: Class not found"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.jdbc.DatabaseDriverClassNameTests]/[test-template:databaseClassIsOfRequiredType(org.springframework.boot.jdbc.DatabaseDriver, java.lang.String, java.lang.Class)]/[test-template-invocation:#11]",
+          "type": "java.io.IOException",
+          "message": "java.io.IOException: Class not found"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.jdbc.DatabaseDriverClassNameTests]/[test-template:databaseClassIsOfRequiredType(org.springframework.boot.jdbc.DatabaseDriver, java.lang.String, java.lang.Class)]/[test-template-invocation:#12]",
+          "type": "java.io.IOException",
+          "message": "java.io.IOException: Class not found"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.jdbc.DatabaseDriverClassNameTests]/[test-template:databaseClassIsOfRequiredType(org.springframework.boot.jdbc.DatabaseDriver, java.lang.String, java.lang.Class)]/[test-template-invocation:#13]",
+          "type": "java.io.IOException",
+          "message": "java.io.IOException: Class not found"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.jdbc.DatabaseDriverClassNameTests]/[test-template:databaseClassIsOfRequiredType(org.springframework.boot.jdbc.DatabaseDriver, java.lang.String, java.lang.Class)]/[test-template-invocation:#19]",
+          "type": "java.io.IOException",
+          "message": "java.io.IOException: Class not found"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.jdbc.DatabaseDriverClassNameTests]/[test-template:databaseClassIsOfRequiredType(org.springframework.boot.jdbc.DatabaseDriver, java.lang.String, java.lang.Class)]/[test-template-invocation:#20]",
+          "type": "java.io.IOException",
+          "message": "java.io.IOException: Class not found"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.jdbc.DatabaseDriverClassNameTests]/[test-template:databaseClassIsOfRequiredType(org.springframework.boot.jdbc.DatabaseDriver, java.lang.String, java.lang.Class)]/[test-template-invocation:#23]",
+          "type": "java.io.IOException",
+          "message": "java.io.IOException: Class not found"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.jdbc.DatabaseDriverClassNameTests]/[test-template:databaseClassIsOfRequiredType(org.springframework.boot.jdbc.DatabaseDriver, java.lang.String, java.lang.Class)]/[test-template-invocation:#24]",
+          "type": "java.io.IOException",
+          "message": "java.io.IOException: Class not found"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.jdbc.DatabaseDriverClassNameTests]/[test-template:databaseClassIsOfRequiredType(org.springframework.boot.jdbc.DatabaseDriver, java.lang.String, java.lang.Class)]/[test-template-invocation:#25]",
+          "type": "java.io.IOException",
+          "message": "java.io.IOException: Class not found"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.init.R2dbcScriptDatabaseInitializerTests]/[method:whenModeIsAlwaysThenEmbeddedDatabaseIsInitialized()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=9bab7777-010b-4b2a-ad67-cac83cf9c29e, options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.init.R2dbcScriptDatabaseInitializerTests]/[method:whenModeIsNeverThenEmbeddedDatabaseIsNotInitialized()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=f4560d91-ec3f-4d02-9485-42f67b999001, options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.init.R2dbcScriptDatabaseInitializerTests]/[method:whenNoScriptsExistAtAnOptionalSchemaLocationThenDatabaseIsNotAccessed()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=6cc42da4-9c42-47ce-ad08-a5d08f6bf89d, options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.init.R2dbcScriptDatabaseInitializerTests]/[method:whenModeIsEmbeddedThenStandaloneDatabaseIsNotInitialized()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=0f7d5ec9-234c-4e23-8493-1bcfc059d613, options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.init.R2dbcScriptDatabaseInitializerTests]/[method:whenContinueOnErrorIsTrueThenInitializationDoesNotFailOnError()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=e7c4d9b0-f2bf-47fd-bff2-6c9d17b9d3f3, options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.init.R2dbcScriptDatabaseInitializerTests]/[method:whenModeIsEmbeddedThenEmbeddedDatabaseIsInitialized()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=4e9dd11e-b01e-41ad-bb21-783177cba1ed, options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.init.R2dbcScriptDatabaseInitializerTests]/[method:whenNoScriptsExistAtADataLocationThenInitializationFails()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=f8cebc3a-182c-4049-a17a-a83bd2ca3080, options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.init.R2dbcScriptDatabaseInitializerTests]/[method:whenNoScriptsExistAtASchemaLocationThenInitializationFails()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=accdcd18-705d-4877-b83b-b40a5192bbb4, options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.init.R2dbcScriptDatabaseInitializerTests]/[method:whenModeIsAlwaysThenStandaloneDatabaseIsInitialized()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=af874111-2904-4b31-902c-c8c95a4d5c61, options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.init.R2dbcScriptDatabaseInitializerTests]/[method:whenDatabaseIsInitializedWithDirectoryLocationsThenFailureIsHelpful()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=24380ed8-f8fe-4c34-846d-ad827477f7a4, options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.init.R2dbcScriptDatabaseInitializerTests]/[method:whenDatabaseIsInitializedThenSchemaAndDataScriptsAreApplied()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=8456c50b-7609-4dd8-b642-fcdd777513ee, options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.init.R2dbcScriptDatabaseInitializerTests]/[method:whenContinueOnErrorIsFalseThenInitializationFailsOnError()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=507840e8-0f03-471a-aa1f-72b85e7c8cc2, options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.init.R2dbcScriptDatabaseInitializerTests]/[method:whenNoScriptsExistAtAnOptionalDataLocationThenDatabaseIsNotAccessed()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=77c39f05-37af-42f0-9bf6-7659ca387439, options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.r2dbc.init.R2dbcScriptDatabaseInitializerTests]/[method:whenModeIsNeverThenStandaloneDatabaseIsNotInitialized()]",
+          "type": "java.lang.IllegalStateException",
+          "message": "java.lang.IllegalStateException: Unable to create a ConnectionFactory for 'ConnectionFactoryOptions{options={driver=h2, protocol=mem, database=89e1c019-26c7-4f26-bcb2-7f64df4fef3c, options=DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}}'. Available drivers: [ pool ]"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.context.properties.EnableConfigurationPropertiesRegistrarTests]/[method:registrationWithDuplicatedTypeShouldRegisterSingleBeanDefinition()]",
+          "type": "org.mockito.exceptions.base.MockitoException",
+          "message": "org.mockito.exceptions.base.MockitoException: \nMockito cannot mock this class: class org.springframework.beans.factory.support.DefaultListableBeanFactory.\n\nIf you're not sure why you're getting this error, please open an issue on GitHub.\n\n\nJava               : 21\nJVM vendor name    : Azul Systems, I"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.context.properties.EnableConfigurationPropertiesRegistrarTests]/[method:constructorBoundPropertiesShouldRegisterConfigurationPropertiesBeanDefinition()]",
+          "type": "org.mockito.exceptions.base.MockitoException",
+          "message": "org.mockito.exceptions.base.MockitoException: \nMockito cannot mock this class: class org.springframework.beans.factory.support.DefaultListableBeanFactory.\n\nIf you're not sure why you're getting this error, please open an issue on GitHub.\n\n\nJava               : 21\nJVM vendor name    : Azul Systems, I"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.context.properties.EnableConfigurationPropertiesRegistrarTests]/[method:typeWithDefaultConstructorShouldRegisterRootBeanDefinition()]",
+          "type": "org.mockito.exceptions.base.MockitoException",
+          "message": "org.mockito.exceptions.base.MockitoException: \nMockito cannot mock this class: class org.springframework.beans.factory.support.DefaultListableBeanFactory.\n\nIf you're not sure why you're getting this error, please open an issue on GitHub.\n\n\nJava               : 21\nJVM vendor name    : Azul Systems, I"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.context.properties.EnableConfigurationPropertiesRegistrarTests]/[method:typeWithMultipleConstructorsShouldRegisterGenericBeanDefinition()]",
+          "type": "org.mockito.exceptions.base.MockitoException",
+          "message": "org.mockito.exceptions.base.MockitoException: \nMockito cannot mock this class: class org.springframework.beans.factory.support.DefaultListableBeanFactory.\n\nIf you're not sure why you're getting this error, please open an issue on GitHub.\n\n\nJava               : 21\nJVM vendor name    : Azul Systems, I"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.context.properties.EnableConfigurationPropertiesRegistrarTests]/[method:registrationWithNoTypeShouldNotRegisterAnything()]",
+          "type": "org.mockito.exceptions.base.MockitoException",
+          "message": "org.mockito.exceptions.base.MockitoException: \nMockito cannot mock this class: class org.springframework.beans.factory.support.DefaultListableBeanFactory.\n\nIf you're not sure why you're getting this error, please open an issue on GitHub.\n\n\nJava               : 21\nJVM vendor name    : Azul Systems, I"
+        },
+        {
+          "id": "[engine:junit-jupiter]/[class:org.springframework.boot.context.properties.EnableConfigurationPropertiesRegistrarTests]/[method:typeWithNoAnnotationShouldFail()]",
+          "type": "org.mockito.exceptions.base.MockitoException",
+          "message": "org.mockito.exceptions.base.MockitoException: \nMockito cannot mock this class: class org.springframework.beans.factory.support.DefaultListableBeanFactory.\n\nIf you're not sure why you're getting this error, please open an issue on GitHub.\n\n\nJava               : 21\nJVM vendor name    : Azul Systems, I"
+        }
+      ]
+    },
+    "commons-csv": {
+      "source_count": 13,
+      "release": 8,
+      "revision": {
+        "commit": "ed5e96b6b1149defa248a53cab44ece2a9a908a1",
+        "describe": "ed5e96b",
+        "tracked_changes": ""
+      },
+      "compile_status": "passed_compile_inventory",
+      "class_counts": {
+        "javac": 20,
+        "rust": 20
+      },
+      "test_status": "passed_parity",
+      "compile_evidence": {
+        "path": "<audit>\\legacy-oss\\final-group-a\\compile\\report.json",
+        "sha256": "773760bddf05a84935593f510a929fae55a4d2ec11f0cacb868d59f622bd0f19"
+      },
+      "class_inventory": {
+        "allowed_unreferenced_synthetic_layout_helpers": [],
+        "missing_required_classes": [],
+        "extra_rust_classes": []
+      },
+      "test_evidence": {
+        "path": "<audit>\\legacy-oss\\final-group-a\\tests\\report.json",
+        "sha256": "883fc24a07745f06c3fa2fad9870415f0f34f83f0e66d77215b898a94b812bd9"
+      },
+      "identity_status_parity": true,
+      "tests": {
+        "javac": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 1608,
+            "SKIPPED": 11
+          },
+          "events_sha256": "53e743786fdb90c3eadb492ae660b042e77c5932aa866b61156d4cdd4261f01c"
+        },
+        "rust": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 1608,
+            "SKIPPED": 11
+          },
+          "events_sha256": "53e743786fdb90c3eadb492ae660b042e77c5932aa866b61156d4cdd4261f01c"
+        }
+      },
+      "launcher_summary_parity": true,
+      "selection": {
+        "recipe": "<historical-results>\\v31-oss-bench\\commons-csv\\run_junit.args",
+        "test_roots": [
+          "<historical-results>/v31-oss-bench/commons-csv/test_classes"
+        ],
+        "tags": ""
+      },
+      "runtime_input_hash_manifest_sha256": "cdbf416387b59e07e0291a4a0b93ccab8f1e1199a0c68568f777f0d0cbf60d9f",
+      "source_hash_manifest_sha256": "fc272c65ce9259cca356f3cffe4de3bff730358ab4b48d037ecbffb3077a96ed",
+      "canonical_upstream_resource_corrections": {
+        "corrected_file_copies": 40,
+        "full_git_object_and_before_after_hashes": "See test_evidence report"
+      },
+      "failure_reason_parity": {
+        "passed": true,
+        "exact_matches": 0,
+        "normalized_matches": 0,
+        "unresolved_differences": 0,
+        "evidence": {
+          "path": "<audit>\\legacy-oss\\final-group-a\\tests\\commons-csv\\failure-message-comparison.json",
+          "sha256": "13b5c1fb9cbb638e36e2ca689cba036dc8470931eac339aa836d6e4289d799cd"
+        }
+      },
+      "validation_mode": "reused_completed_official_junit_after_entire_class_byte_identity",
+      "current_candidate_sha256": "64a75fdc751fcdeca4d3b2daf7fdeaf75ddbacb95e12a0d1fb5036af21a97b20",
+      "original_test_producer_sha256": "7a7ec64eb82c4e6d71f4f53665d4a2a96f843c489b9244856e56ca22421e9419",
+      "reuse_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\reused-byte-identical\\report.json",
+        "sha256": "cb77e7296264788a808f1c7b0e4b8d23d48b920b6f4f4e3da5a476bbdcbdeb54"
+      },
+      "class_byte_identity_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\reused-byte-identical\\commons-csv\\class-byte-identity.json",
+        "sha256": "edd1dd3c6fd0006c6612096b065804553b033bd57d3b2877cbf6e6c204dae8f1"
+      },
+      "current_compile_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\compile\\report.json",
+        "sha256": "916132ce5445c9ad5965a2a711c9648f3ba0450d58948dddbcdac6f975397196"
+      },
+      "new_output_class_verifier_exit": 0,
+      "new_output_classes_directory": "<audit>\\legacy-verified-oss\\compile\\commons-csv\\rust",
+      "reuse_limit": "Official tests and native oracle are reused from recorded input/class hashes. Only new output JVM/CodeSource verification was rerun; no new full JUnit execution is claimed."
+    },
+    "mybatis-3": {
+      "source_count": 393,
+      "release": 11,
+      "revision": {
+        "commit": "7c0d479135d7b9779fd5603f07a942ee49a77667",
+        "describe": "7c0d479",
+        "tracked_changes": ""
+      },
+      "compile_status": "passed_compile_inventory",
+      "class_counts": {
+        "javac": 434,
+        "rust": 433
+      },
+      "test_status": "passed_parity",
+      "compile_evidence": {
+        "path": "<audit>\\legacy-oss\\final-group-c\\compile\\report.json",
+        "sha256": "9cc7dc52ed0651ffc2ef695ca5273c18dae4df97b0e9aa7cf1779c725923b805"
+      },
+      "class_inventory": {
+        "allowed_unreferenced_synthetic_layout_helpers": [
+          {
+            "classfile": "org/apache/ibatis/jdbc/AbstractSQL$1.class",
+            "native_flags": 4128,
+            "fields": [
+              {
+                "flags": 4120,
+                "name": "$SwitchMap$org$apache$ibatis$jdbc$AbstractSQL$SQLStatement$StatementType",
+                "descriptor": "[I"
+              }
+            ],
+            "methods": [
+              {
+                "flags": 8,
+                "name": "<clinit>",
+                "descriptor": "()V"
+              }
+            ],
+            "classification": "synthetic_enum_switch_helper",
+            "referenced_by_rust": false
+          }
+        ],
+        "missing_required_classes": [],
+        "extra_rust_classes": []
+      },
+      "test_evidence": {
+        "path": "<audit>\\legacy-oss\\final-group-c\\tests\\report.json",
+        "sha256": "8f4994e620bb31e05162256e036f7586323eaa35652df6152e191bd4159fc6e0"
+      },
+      "identity_status_parity": true,
+      "tests": {
+        "javac": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 2024,
+            "SKIPPED": 10
+          },
+          "events_sha256": "341dcd9222109e5ffcaa0e892235d3f4fc4ce5b5b9bf03c9fb6ff700b93a38d7",
+          "launcher_summary": {
+            "found": 2043,
+            "started": 2024,
+            "skipped": 19,
+            "aborted": 0,
+            "succeeded": 2024,
+            "failed": 0,
+            "container_failed": 0
+          }
+        },
+        "rust": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 2024,
+            "SKIPPED": 10
+          },
+          "events_sha256": "a5abeff0141ced082c2be1baa6495dedcb044a62dd880fb091ce7187c5d425a9",
+          "launcher_summary": {
+            "found": 2043,
+            "started": 2024,
+            "skipped": 19,
+            "aborted": 0,
+            "succeeded": 2024,
+            "failed": 0,
+            "container_failed": 0
+          }
+        }
+      },
+      "launcher_summary_parity": true,
+      "selection": {
+        "recipe": "<historical-results>\\v31-oss-bench\\mybatis-3\\run_junit.args",
+        "test_roots": [
+          "<historical-results>/v31-oss-bench/mybatis-3/test_classes"
+        ],
+        "tags": "TestcontainersTests,RequireIllegalAccess"
+      },
+      "runtime_input_hash_manifest_sha256": "1a269b8246a174ff6bbf4aa7f55be67929c71c920f847b3bc9d900ccdf2f9c4b",
+      "source_hash_manifest_sha256": "09cfec65f8df96623c55c64eaa206530c7f73f9b95bb3fffbd599260a75c686b",
+      "failure_reason_parity": {
+        "passed": true,
+        "exact_matches": 0,
+        "normalized_matches": 0,
+        "unresolved_differences": 0,
+        "evidence": {
+          "path": "<audit>\\legacy-oss\\final-group-c\\tests\\mybatis-3\\failure-message-comparison.json",
+          "sha256": "13b5c1fb9cbb638e36e2ca689cba036dc8470931eac339aa836d6e4289d799cd"
+        }
+      },
+      "validation_mode": "reused_completed_official_junit_after_entire_class_byte_identity",
+      "current_candidate_sha256": "64a75fdc751fcdeca4d3b2daf7fdeaf75ddbacb95e12a0d1fb5036af21a97b20",
+      "original_test_producer_sha256": "7a7ec64eb82c4e6d71f4f53665d4a2a96f843c489b9244856e56ca22421e9419",
+      "reuse_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\reused-byte-identical\\report.json",
+        "sha256": "cb77e7296264788a808f1c7b0e4b8d23d48b920b6f4f4e3da5a476bbdcbdeb54"
+      },
+      "class_byte_identity_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\reused-byte-identical\\mybatis-3\\class-byte-identity.json",
+        "sha256": "d1d46663725f740c0fd0810f5c349d86050990e52c580317b3cf0e0b902c21be"
+      },
+      "current_compile_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\compile\\report.json",
+        "sha256": "916132ce5445c9ad5965a2a711c9648f3ba0450d58948dddbcdac6f975397196"
+      },
+      "new_output_class_verifier_exit": 0,
+      "new_output_classes_directory": "<audit>\\legacy-verified-oss\\compile\\mybatis-3\\rust",
+      "reuse_limit": "Official tests and native oracle are reused from recorded input/class hashes. Only new output JVM/CodeSource verification was rerun; no new full JUnit execution is claimed."
+    },
+    "spring-beans": {
+      "source_count": 333,
+      "release": 17,
+      "revision": {
+        "commit": "6214eae8bd02c2ed7ab382bb8d16a9cc6de49522",
+        "describe": "v6.2.19",
+        "tracked_changes": ""
+      },
+      "compile_status": "passed_compile_inventory",
+      "class_counts": {
+        "javac": 445,
+        "rust": 445
+      },
+      "test_status": "passed_parity",
+      "compile_evidence": {
+        "path": "<audit>\\legacy-oss\\final-group-c\\compile\\report.json",
+        "sha256": "9cc7dc52ed0651ffc2ef695ca5273c18dae4df97b0e9aa7cf1779c725923b805"
+      },
+      "class_inventory": {
+        "allowed_unreferenced_synthetic_layout_helpers": [],
+        "missing_required_classes": [],
+        "extra_rust_classes": []
+      },
+      "test_evidence": {
+        "path": "<audit>\\legacy-oss\\final-group-c\\tests\\report.json",
+        "sha256": "8f4994e620bb31e05162256e036f7586323eaa35652df6152e191bd4159fc6e0"
+      },
+      "identity_status_parity": true,
+      "tests": {
+        "javac": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 2169,
+            "SKIPPED": 6,
+            "ABORTED": 1
+          },
+          "events_sha256": "42d8a1ad82ad8f9f7b1cb9fb16c8f3f1466e47098ffb64c50c429aa37675eee9",
+          "launcher_summary": {
+            "found": 2179,
+            "started": 2170,
+            "skipped": 6,
+            "aborted": 1,
+            "succeeded": 2169,
+            "failed": 0,
+            "container_failed": 0
+          }
+        },
+        "rust": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 2169,
+            "SKIPPED": 6,
+            "ABORTED": 1
+          },
+          "events_sha256": "17bf800b3384ee0df72c25fbe1d493da0fb06655dcb051351bf8140fde93d2a2",
+          "launcher_summary": {
+            "found": 2179,
+            "started": 2170,
+            "skipped": 6,
+            "aborted": 1,
+            "succeeded": 2169,
+            "failed": 0,
+            "container_failed": 0
+          }
+        }
+      },
+      "launcher_summary_parity": true,
+      "selection": {
+        "recipe": "<oss-checkouts>\\_probe\\spring-cp\\spring-beans-test-rt-cp.txt",
+        "selection_source": "<oss-checkouts>\\spring-framework\\buildSrc\\src\\main\\java\\org\\springframework\\build\\TestConventions.java:62",
+        "test_roots": [
+          "<oss-checkouts>\\spring-framework\\spring-beans\\build\\classes\\java\\test",
+          "<oss-checkouts>\\spring-framework\\spring-beans\\build\\classes\\kotlin\\test"
+        ],
+        "include_class_patterns": [
+          ".*Tests?$"
+        ],
+        "tags": ""
+      },
+      "runtime_input_hash_manifest_sha256": "0e3561d4b5dd64041b38f3a9d69a08106ad47ec3d8024fe8ee588007b76b24fa",
+      "source_hash_manifest_sha256": "3c4f940238bd4c95a267c0a812c88c888a2e81eb0cc8041fa6009d98b6c74aaf",
+      "failure_reason_parity": {
+        "passed": true,
+        "exact_matches": 0,
+        "normalized_matches": 0,
+        "unresolved_differences": 0,
+        "evidence": {
+          "path": "<audit>\\legacy-oss\\final-group-c\\tests\\spring-beans\\failure-message-comparison.json",
+          "sha256": "13b5c1fb9cbb638e36e2ca689cba036dc8470931eac339aa836d6e4289d799cd"
+        }
+      },
+      "validation_mode": "reused_completed_official_junit_after_entire_class_byte_identity",
+      "current_candidate_sha256": "64a75fdc751fcdeca4d3b2daf7fdeaf75ddbacb95e12a0d1fb5036af21a97b20",
+      "original_test_producer_sha256": "7a7ec64eb82c4e6d71f4f53665d4a2a96f843c489b9244856e56ca22421e9419",
+      "reuse_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\reused-byte-identical\\report.json",
+        "sha256": "cb77e7296264788a808f1c7b0e4b8d23d48b920b6f4f4e3da5a476bbdcbdeb54"
+      },
+      "class_byte_identity_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\reused-byte-identical\\spring-beans\\class-byte-identity.json",
+        "sha256": "47fe80602614299ba1a2428f09b9bf63db53f7a65c0511530dc4be798a28c6e9"
+      },
+      "current_compile_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\compile\\report.json",
+        "sha256": "916132ce5445c9ad5965a2a711c9648f3ba0450d58948dddbcdac6f975397196"
+      },
+      "new_output_class_verifier_exit": 0,
+      "new_output_classes_directory": "<audit>\\legacy-verified-oss\\compile\\spring-beans\\rust",
+      "reuse_limit": "Official tests and native oracle are reused from recorded input/class hashes. Only new output JVM/CodeSource verification was rerun; no new full JUnit execution is claimed."
+    },
+    "petclinic": {
+      "source_count": 30,
+      "release": 17,
+      "revision": {
+        "commit": "1a87d2987d2cb7bd4247859db286b068cad1c40c",
+        "describe": "1a87d29",
+        "tracked_changes": ""
+      },
+      "compile_status": "root_final_compile_ready",
+      "class_counts": {
+        "javac": 25,
+        "rust": 25
+      },
+      "test_status": "passed_parity",
+      "compile_evidence": {
+        "path": "<audit>\\legacy-oss\\final-petclinic\\compile-report.json",
+        "sha256": "c0e591ba7f723e91caffeefeda1f349bb0c3e9d8cebf1a888e9daac9891d17a8"
+      },
+      "test_evidence": {
+        "path": "<audit>\\legacy-oss\\final-petclinic\\tests\\report.json",
+        "sha256": "06d0e053080ab1d2724e50450f36d2fdb7de688a8b44dafc0bff988c2f4e24c7"
+      },
+      "identity_status_parity": true,
+      "tests": {
+        "javac": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 79
+          },
+          "events_sha256": "8ec8e907a5c909722220c2dbd7c3778e94fa4fa23364988a517a55b11e1888b1",
+          "launcher_summary": {
+            "found": 79,
+            "started": 79,
+            "skipped": 0,
+            "aborted": 0,
+            "succeeded": 79,
+            "failed": 0,
+            "container_failed": 0
+          }
+        },
+        "rust": {
+          "class_verifier_exit": 0,
+          "complete": true,
+          "terminal_tests": {
+            "SUCCESSFUL": 79
+          },
+          "events_sha256": "8ec8e907a5c909722220c2dbd7c3778e94fa4fa23364988a517a55b11e1888b1",
+          "launcher_summary": {
+            "found": 79,
+            "started": 79,
+            "skipped": 0,
+            "aborted": 0,
+            "succeeded": 79,
+            "failed": 0,
+            "container_failed": 0
+          }
+        }
+      },
+      "launcher_summary_parity": true,
+      "selection": {
+        "recipe": "<historical-results>\\v31-oss-bench\\petclinic\\run_junit.args",
+        "test_roots": [
+          "<historical-results>/v31-oss-bench/petclinic/test_classes"
+        ],
+        "tags": ""
+      },
+      "runtime_input_hash_manifest_sha256": "5cbbcfba3f19a683bc48e11f0c2b4cb40a69ab0bef132927fe720d211700d92f",
+      "source_hash_manifest_sha256": "85ba23ecfb4877e88e69e4611e59c245e1fcc2a9a604e79928026dc321510877",
+      "failure_reason_parity": {
+        "passed": true,
+        "exact_matches": 0,
+        "normalized_matches": 0,
+        "unresolved_differences": 0,
+        "evidence": {
+          "path": "<audit>\\legacy-oss\\final-petclinic\\tests\\petclinic\\failure-message-comparison.json",
+          "sha256": "13b5c1fb9cbb638e36e2ca689cba036dc8470931eac339aa836d6e4289d799cd"
+        }
+      },
+      "validation_mode": "reused_completed_official_junit_after_entire_class_byte_identity",
+      "current_candidate_sha256": "64a75fdc751fcdeca4d3b2daf7fdeaf75ddbacb95e12a0d1fb5036af21a97b20",
+      "original_test_producer_sha256": "7a7ec64eb82c4e6d71f4f53665d4a2a96f843c489b9244856e56ca22421e9419",
+      "reuse_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\reused-byte-identical\\report.json",
+        "sha256": "cb77e7296264788a808f1c7b0e4b8d23d48b920b6f4f4e3da5a476bbdcbdeb54"
+      },
+      "class_byte_identity_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\reused-byte-identical\\petclinic\\class-byte-identity.json",
+        "sha256": "dad5940bfe9e8c59c78b83bc282f741526b7512130444f7372fc9e0488d309e2"
+      },
+      "current_compile_evidence": {
+        "path": "<audit>\\legacy-verified-oss\\compile\\report.json",
+        "sha256": "916132ce5445c9ad5965a2a711c9648f3ba0450d58948dddbcdac6f975397196"
+      },
+      "new_output_class_verifier_exit": 0,
+      "new_output_classes_directory": "<audit>\\legacy-verified-projects\\petclinic\\classes",
+      "reuse_limit": "Official tests and native oracle are reused from recorded input/class hashes. Only new output JVM/CodeSource verification was rerun; no new full JUnit execution is claimed."
+    }
+  },
+  "verification_modes": {
+    "fresh_current_candidate_rust_official_modules": 10,
+    "full_class_byte_identity_official_suite_reuse": 4,
+    "native_oracle_reuse_modules": [
+      "jackson-databind",
+      "assertj-core",
+      "netty-common",
+      "spring-context",
+      "spring-core",
+      "spring-boot-core"
+    ]
+  },
+  "all_scopes_completed": true,
+  "strict_full_scope_parity": true,
+  "complete": true,
+  "status": "passed_parity_with_native_baseline_failures",
+  "terminal_test_counts_per_compiler_by_flavor": {
+    "javac": {
+      "SUCCESSFUL": 366875,
+      "ABORTED": 586,
+      "SKIPPED": 153,
+      "FAILED": 49
+    },
+    "rust": {
+      "SUCCESSFUL": 366875,
+      "ABORTED": 586,
+      "SKIPPED": 153,
+      "FAILED": 49
+    }
+  },
+  "historical_native_only_flaky_observation": {
+    "project": "netty-common",
+    "method": "AutoScalingEventExecutorChooserFactoryTest#testScaleUp",
+    "first_polish_full_scope": "Native failed expected3/actual2; Rust passed. This mismatch was never erased.",
+    "isolated_original_method_retry": "Both passed unmodified original method",
+    "evidence": {
+      "path": "<audit>\\polish-oss\\netty-scaleup-probe\\report.json",
+      "sha256": "1691b9f1eb2a01950eb9d59e360d562ed6b4e39910523425ce4aded6128a00eb"
+    }
+  },
+  "original_complete_7a7e_evidence": {
+    "path": "<audit>\\legacy-oss\\candidate-7a7ec64e-summary.json",
+    "sha256": "eb9f08ae01832332c5df24d8cf1ef840514de2e5a9fa424f9868f77e7c8f44a1"
+  },
+  "test_harness": "Original precompiled official test and fixture classes with main-class bytecode excluded from shared CP. Fresh current own-class JVM verification and CodeSource checks in all14 modules; full command, input graph, environment and fixture corrections in raw receipts.",
+  "previous_candidate_timing_observation": {
+    "candidate_sha256": "ed21d695041f73d96d30e02fd59f37dc85a90b6b6a238ba9476db4de13023fcd",
+    "status": "completed_with_preserved_native_only_flaky_mismatch",
+    "native_only_flaky_observations": [
+      {
+        "project": "netty-common",
+        "id": "[engine:junit-jupiter]/[class:io.netty.util.concurrent.AutoScalingEventExecutorChooserFactoryTest]/[method:testScaleUp()]",
+        "first_full_scope": "javac failed expected3/actual2; Rust succeeded; raw failed_parity retained",
+        "isolated_original_method_retry": {
+          "javac": 0,
+          "rust": 0
+        },
+        "native_class_bytes_identical_to_previous_passing_scope": true,
+        "evidence": {
+          "path": "<audit>\\polish-oss\\netty-scaleup-probe\\report.json",
+          "sha256": "1691b9f1eb2a01950eb9d59e360d562ed6b4e39910523425ce4aded6128a00eb"
+        }
+      }
+    ],
+    "note": "Historical Netty native-only timing mismatch retained in private immutable artifacts; isolated original method passed on both compilers."
+  },
+  "additional_root_workloads": {
+    "scope": "Fresh RuoYi8/21, Gson official JUnit4, Petclinic HTTP, extra Boot SDK17 compile/verification/startup",
+    "passed": true,
+    "projects_evidence": {
+      "id": "legacy-verified-projects/report.json",
+      "sha256": "63e9bba59a7d1692c80d4128c7f7d8211f2a07a7235fd5efd7b8446d9a3b85f4",
+      "published": false
+    },
+    "boot_evidence": {
+      "id": "legacy-verified-boot/report.json",
+      "sha256": "e05189b9b6540900d6f22939fed44920a511b7b6544c2a7a9cf12996a786cdfe",
+      "published": false
+    },
+    "performance_measured": false
+  },
+  "publication": {
+    "local_paths_redacted": true,
+    "raw_archive_id": "publication-private-results/final/444b991758c2-oss-release-current.json",
+    "raw_archive_sha256": "444b991758c29be1cf29b9c117c9d790ddb56d507a9376d14d8451d359f10b22",
+    "raw_archive_published": false,
+    "note": "Angle-bracket path labels identify private artifacts, not downloadable repository files. Raw evidence hashes refer to the private originals."
+  }
+}

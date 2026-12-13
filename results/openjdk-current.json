@@ -15,19 +15,19 @@
     "java_files_at_import": 5341,
     "all_suite_files_at_import": 6809
   },
-  "driver_sha256": "45d6332813be7dc8348a1741f0d702655957fb60f24586834b5fa226ab4f3a67",
+  "driver_sha256": "8a98d93a71f8cf2273fd9edfdabda445bbfac7afbb069bb346c8da50ef0d7845",
   "counts": {
-    "unsupported": 1582,
-    "passed": 1240,
-    "outcome_only": 911
+    "unsupported": 1531,
+    "passed": 1305,
+    "outcome_only": 897
   },
   "full_suite_passed": false,
   "failure_kinds": {},
   "unsupported_reasons": {
-    "test uses javac/processor APIs or an external harness/process": 1123,
-    "unsupported @modules": 1105,
+    "test uses javac/processor APIs or an external harness/process": 1076,
+    "unsupported @modules": 1087,
     "@build requires one unambiguous in-suite source: toolbox.ToolBox": 305,
-    "unsupported @library": 601,
+    "unsupported @library": 600,
     "unsupported compiler option: -Werror": 82,
     "unsupported compiler option: -Xlint:all": 13,
     "unsupported compiler option: -Xlint:all,-static": 1,
@@ -53,14 +53,13 @@
     "unsupported compiler option: -XDfind=local": 1,
     "unsupported compiler option: -Xlint:classfile": 2,
     "module descriptor compilation is not supported by the Rust driver": 3,
-    "unsupported compiler option: --release": 54,
+    "unsupported compiler option: --release": 53,
     "unsupported compiler option: -Xlint:-strictfp": 2,
     "unsupported compiler option: -XDdev": 5,
     "unsupported compiler option: -deprecation": 1,
     "unsupported compiler option: -Xlint:dep-ann": 2,
     "@build requires one unambiguous in-suite source: annotations.classfile.ClassfileInspector": 1,
     "unsupported compiler option: -implicit:none": 1,
-    "unsupported compiler option: -parameters": 14,
     "unsupported compiler option: -XDdeduplicateLambdas=false": 3,
     "@build requires one unambiguous in-suite source: toolbox.JavapTask": 1,
     "unsupported compiler option: -doe": 3,
@@ -106,7 +105,7 @@
     "no compilation or runtime action": 25,
     "unsupported compiler option: -XDuseBeforeDeclarationWarning": 1,
     "unsupported compiler option: --should-stop=at=FLOW": 18,
-    "unsupported run mode: testng": 33,
+    "TestNG action is outside the reviewed source-role family": 8,
     "unsupported @requires": 1,
     "unsupported compiler option: -sourcepath": 1,
     "unsupported compiler option: -Xlint:finally": 1,
@@ -116,7 +115,6 @@
     "unsupported compiler option: -classpath": 1,
     "unsupported compiler option: --diags=layout=%b:%l:%_%m": 2,
     "unsupported compiler option: -XDdebug.dumpLambdaToMethodDeduplication": 1,
-    "unsupported run mode: testng/othervm": 5,
     "unsupported compiler option: -XDlambdaInferenceDiags=false": 2,
     "unsupported compiler option: -XDshould-stop.at=FLOW": 14,
     "unsupported compiler option: -XDuseProxy": 1,
@@ -178,43 +176,23 @@
     "unsupported compiler option: -Xlint:unchecked,deprecation,cast": 4,
     "unsupported compiler option: -Xlint:this-escape": 1
   },
-  "baseline_transitions": [
-    {
-      "id": "4917091/Test256a.java#1",
-      "before": "outcome_only",
-      "after": "passed"
-    },
-    {
-      "id": "4917091/Test256b.java#1",
-      "before": "outcome_only",
-      "after": "passed"
-    },
-    {
-      "id": "8194932/T8194932.java#1",
-      "before": "outcome_only",
-      "after": "passed"
-    },
-    {
-      "id": "limits/ArrayDims2.java#1",
-      "before": "outcome_only",
-      "after": "passed"
-    },
-    {
-      "id": "limits/ArrayDims4.java#1",
-      "before": "outcome_only",
-      "after": "passed"
-    },
-    {
-      "id": "limits/ArrayDims5.java#1",
-      "before": "outcome_only",
-      "after": "passed"
-    }
-  ],
-  "raw_report": "K:\\code\\worktrees\\java\u7f16\u8bd1\u5668rust\u7248\\target\\openjdk-tests\\id-v10-integrated-full\\report.json",
+  "baseline_transitions": [],
+  "raw_report": {
+    "id": "legacy-verified-gate/upstream/report.json",
+    "sha256": "0614a9b9cf993ecfe54c6fb0a03634f9f59af6367fe5592f4820dfaf83c86872",
+    "published": false
+  },
   "selection_baseline": null,
   "followups": [],
-  "adapter_sha256": "6cd35d70f9eaf5c4e9766f9b4ae3bf679332e7c1477fe106a3b90b11b74698a5",
+  "adapter_sha256": "94210cf48c43c71b9d541f25313495cc87f418cb354ff05af7b195cee9549d07",
   "source_selector_sha256": "8eb79b1afbdf9e1664ca9efc16af53b80019c4a98e3f863977de0edc3872dc7b",
   "stdout_policy_sha256": "226d014b525491c7572ef65a64209cd5873e7d12db4a69509485d73cba888b5f",
-  "diagnostic_output_policy_sha256": "6fc981c7b5e11fc55e12a144a87769f91763985a79bb86f70e79d874a0e27b89"
+  "diagnostic_output_policy_sha256": "6fc981c7b5e11fc55e12a144a87769f91763985a79bb86f70e79d874a0e27b89",
+  "publication": {
+    "local_paths_redacted": true,
+    "raw_archive_id": "publication-private-results/final/3128d3249bd5-openjdk-current.json",
+    "raw_archive_sha256": "3128d3249bd56fb60ac6ea0a18c0cda12af1d137518939adea5e9a1e2c4dddaa",
+    "raw_archive_published": false,
+    "note": "Angle-bracket path labels identify private artifacts, not downloadable repository files. Raw evidence hashes refer to the private originals."
+  }
 }

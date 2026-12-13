@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "basis": "one completed full inventory; never a merge of different compilers or policies",
-  "raw_report": "target/openjdk-tests/id-v10-integrated-full/report.json",
-  "raw_report_sha256": "d785d5fe9d6cdc3f07a5a607ade571b91b4670022f9fe99ab399f139069c5f4b",
+  "raw_report": "<audit>\\legacy-verified-gate\\upstream\\report.json",
+  "raw_report_sha256": "0614a9b9cf993ecfe54c6fb0a03634f9f59af6367fe5592f4820dfaf83c86872",
   "upstream": {
     "repository": "https://github.com/openjdk/jdk.git",
     "tag": "jdk-21-ga",
@@ -19,19 +19,19 @@
     "java_files_at_import": 5341,
     "all_suite_files_at_import": 6809
   },
-  "driver_sha256": "45d6332813be7dc8348a1741f0d702655957fb60f24586834b5fa226ab4f3a67",
-  "adapter_sha256": "6cd35d70f9eaf5c4e9766f9b4ae3bf679332e7c1477fe106a3b90b11b74698a5",
+  "driver_sha256": "8a98d93a71f8cf2273fd9edfdabda445bbfac7afbb069bb346c8da50ef0d7845",
+  "adapter_sha256": "94210cf48c43c71b9d541f25313495cc87f418cb354ff05af7b195cee9549d07",
   "source_selector_sha256": "8eb79b1afbdf9e1664ca9efc16af53b80019c4a98e3f863977de0edc3872dc7b",
   "stdout_policy_sha256": "226d014b525491c7572ef65a64209cd5873e7d12db4a69509485d73cba888b5f",
   "diagnostic_output_policy_sha256": "6fc981c7b5e11fc55e12a144a87769f91763985a79bb86f70e79d874a0e27b89",
   "counts": {
-    "unsupported": 1582,
-    "passed": 1240,
-    "outcome_only": 911
+    "unsupported": 1531,
+    "passed": 1305,
+    "outcome_only": 897
   },
   "inventory_cases": 3733,
-  "strictly_passed": 1240,
-  "not_strictly_passed": 2493,
+  "strictly_passed": 1305,
+  "not_strictly_passed": 2428,
   "all_listed_cases_strictly_passed": false,
   "cases": [
     {
@@ -371,19 +371,11 @@
       ]
     },
     {
-      "id": "6758789/T6758789a.java#1",
-      "status": "outcome_only"
-    },
-    {
       "id": "6758789/T6758789b.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
         "unsupported compiler option: -Werror"
       ]
-    },
-    {
-      "id": "6840059/T6840059.java#1",
-      "status": "outcome_only"
     },
     {
       "id": "6857948/T6857948.java#1",
@@ -444,30 +436,6 @@
         "test uses javac/processor APIs or an external harness/process",
         "unsupported @modules"
       ]
-    },
-    {
-      "id": "6979683/TestCast6979683_BAD34.java#1",
-      "status": "outcome_only"
-    },
-    {
-      "id": "6979683/TestCast6979683_BAD35.java#1",
-      "status": "outcome_only"
-    },
-    {
-      "id": "6979683/TestCast6979683_BAD36.java#1",
-      "status": "outcome_only"
-    },
-    {
-      "id": "6979683/TestCast6979683_BAD37.java#1",
-      "status": "outcome_only"
-    },
-    {
-      "id": "6979683/TestCast6979683_BAD38.java#1",
-      "status": "outcome_only"
-    },
-    {
-      "id": "6979683/TestCast6979683_BAD39.java#1",
-      "status": "outcome_only"
     },
     {
       "id": "7003595/T7003595.java#1",
@@ -545,14 +513,6 @@
       ]
     },
     {
-      "id": "7153958/CPoolRefClassContainingInlinedCts.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
-      ]
-    },
-    {
       "id": "7166455/CheckACC_STRICTFlagOnclinitTest.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
@@ -590,14 +550,6 @@
     },
     {
       "id": "8005931/CheckACC_STRICTFlagOnPkgAccessClassTest.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
-      ]
-    },
-    {
-      "id": "8009170/RedundantByteCodeInArrayTest.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
         "test uses javac/processor APIs or an external harness/process",
@@ -793,15 +745,6 @@
       "unsupported_reasons": [
         "unsupported compiler option: --release",
         "unsupported compiler option: -Xlint:-strictfp"
-      ]
-    },
-    {
-      "id": "annotations/ApplicableAnnotationsOnRecords.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @library",
-        "unsupported @modules"
       ]
     },
     {
@@ -1260,13 +1203,6 @@
         "test uses javac/processor APIs or an external harness/process",
         "unsupported @library",
         "unsupported @modules"
-      ]
-    },
-    {
-      "id": "annotations/typeAnnotations/8047024/T8047024.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "unsupported compiler option: -parameters"
       ]
     },
     {
@@ -2048,14 +1984,6 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "unsupported compiler option: --release"
-      ]
-    },
-    {
-      "id": "AnonymousClass/AnonymousClassFlags.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
       ]
     },
     {
@@ -2999,10 +2927,6 @@
       "status": "outcome_only"
     },
     {
-      "id": "boxing/Boxing2.java#1",
-      "status": "outcome_only"
-    },
-    {
       "id": "boxing/IncrementBoxedAndAccess.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
@@ -3239,10 +3163,6 @@
     },
     {
       "id": "cast/8141343/T8141343.java#1",
-      "status": "outcome_only"
-    },
-    {
-      "id": "cast/BoxedArray.java#1",
       "status": "outcome_only"
     },
     {
@@ -4236,10 +4156,6 @@
       ]
     },
     {
-      "id": "CompoundBox.java#1",
-      "status": "outcome_only"
-    },
-    {
       "id": "conditional/8064464/T8064464.java#1",
       "status": "outcome_only"
     },
@@ -4264,14 +4180,6 @@
     {
       "id": "ConditionalWithVoid.java#1",
       "status": "outcome_only"
-    },
-    {
-      "id": "constDebug/ConstDebugTest.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
-      ]
     },
     {
       "id": "ConstFoldTest.java#1",
@@ -4517,31 +4425,7 @@
       ]
     },
     {
-      "id": "defaultMethods/super/TestDirectSuperInterfaceInvoke.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
-      ]
-    },
-    {
       "id": "defaultMethods/syntax/TestDefaultMethodsSyntax.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
-      ]
-    },
-    {
-      "id": "defaultMethods/TestDefaultBody.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
-      ]
-    },
-    {
-      "id": "defaultMethods/TestNoBridgeOnDefaults.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
         "test uses javac/processor APIs or an external harness/process",
@@ -5595,14 +5479,6 @@
       "status": "outcome_only"
     },
     {
-      "id": "expression/_super/NonDirectSuper/NonDirectSuper.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
-      ]
-    },
-    {
       "id": "expression/BinopVoidTest.java#1",
       "status": "outcome_only"
     },
@@ -5805,9 +5681,9 @@
       "id": "file/FSInfoTest.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
+        "TestNG action is outside the reviewed source-role family",
         "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules",
-        "unsupported run mode: testng"
+        "unsupported @modules"
       ]
     },
     {
@@ -5835,10 +5711,10 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "@build requires one unambiguous in-suite source: toolbox.ToolBox",
+        "TestNG action is outside the reviewed source-role family",
         "test uses javac/processor APIs or an external harness/process",
         "unsupported @library",
-        "unsupported @modules",
-        "unsupported run mode: testng"
+        "unsupported @modules"
       ]
     },
     {
@@ -5846,10 +5722,10 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "@build requires one unambiguous in-suite source: toolbox.ToolBox",
+        "TestNG action is outside the reviewed source-role family",
         "test uses javac/processor APIs or an external harness/process",
         "unsupported @library",
-        "unsupported @modules",
-        "unsupported run mode: testng"
+        "unsupported @modules"
       ]
     },
     {
@@ -7440,14 +7316,6 @@
       ]
     },
     {
-      "id": "jvm/ClassRefDupInConstantPoolTest.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
-      ]
-    },
-    {
       "id": "jvm/VerboseClassPathTest.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
@@ -7891,38 +7759,6 @@
       "status": "outcome_only"
     },
     {
-      "id": "lambda/lambdaExecution/InInterface.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/lambdaExecution/InnerConstructor.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/lambdaExecution/LambdaTranslationTest1.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng/othervm"
-      ]
-    },
-    {
-      "id": "lambda/lambdaExecution/LambdaTranslationTest2.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng/othervm"
-      ]
-    },
-    {
       "id": "lambda/LambdaExpr10.java#1",
       "status": "outcome_only"
     },
@@ -8051,10 +7887,10 @@
       "id": "lambda/methodReference/BoundUnboundSearchTest.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
+        "TestNG action is outside the reviewed source-role family",
         "test uses javac/processor APIs or an external harness/process",
         "unsupported @library",
-        "unsupported @modules",
-        "unsupported run mode: testng"
+        "unsupported @modules"
       ]
     },
     {
@@ -8282,182 +8118,6 @@
     {
       "id": "lambda/MethodReference73.java#1",
       "status": "outcome_only"
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestFDCCE.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestInnerDefault.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestInnerInstance.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestInnerVarArgsThis.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestInstance.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestKinds.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestMethodHandle.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestNew.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestNewInner.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestNewInnerImplicitArgs.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestSueCase1.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestSueCase2.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestSueCase4.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestSuper.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestSuperDefault.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestTypeConversion.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestVarArgs.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestVarArgsExt.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestVarArgsSuper.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestVarArgsSuperDefault.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestVarArgsThis.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
-      "id": "lambda/methodReferenceExecution/MethodReferenceTestVarHandle.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
     },
     {
       "id": "lambda/methodReferenceExecution/MethodReferenceTestVarHandle_neg.java#1",
@@ -9004,31 +8664,7 @@
       ]
     },
     {
-      "id": "linenumbers/ConditionalLineNumberTest.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
-      ]
-    },
-    {
       "id": "linenumbers/FinallyLineNumberTest.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
-      ]
-    },
-    {
-      "id": "linenumbers/NestedLineNumberTest.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
-      ]
-    },
-    {
-      "id": "linenumbers/NullCheckLineNumberTest.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
         "test uses javac/processor APIs or an external harness/process",
@@ -9296,8 +8932,7 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules",
-        "unsupported compiler option: -parameters"
+        "unsupported @modules"
       ]
     },
     {
@@ -9305,24 +8940,16 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules",
-        "unsupported compiler option: -parameters"
-      ]
-    },
-    {
-      "id": "MethodParameters/CaptureTest.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "unsupported compiler option: -parameters"
+        "unsupported @modules"
       ]
     },
     {
       "id": "MethodParameters/ClassReaderTest/ClassReaderTest.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
+        "test uses javac/processor APIs or an external harness/process",
         "unsupported @library",
         "unsupported @modules",
-        "unsupported compiler option: -parameters",
         "unsupported or duplicate action modifier: process"
       ]
     },
@@ -9331,8 +8958,7 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules",
-        "unsupported compiler option: -parameters"
+        "unsupported @modules"
       ]
     },
     {
@@ -9348,8 +8974,7 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules",
-        "unsupported compiler option: -parameters"
+        "unsupported @modules"
       ]
     },
     {
@@ -9357,8 +8982,7 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules",
-        "unsupported compiler option: -parameters"
+        "unsupported @modules"
       ]
     },
     {
@@ -9366,8 +8990,7 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules",
-        "unsupported compiler option: -parameters"
+        "unsupported @modules"
       ]
     },
     {
@@ -9383,8 +9006,7 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules",
-        "unsupported compiler option: -parameters"
+        "unsupported @modules"
       ]
     },
     {
@@ -9392,8 +9014,7 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules",
-        "unsupported compiler option: -parameters"
+        "unsupported @modules"
       ]
     },
     {
@@ -9401,8 +9022,7 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules",
-        "unsupported compiler option: -parameters"
+        "unsupported @modules"
       ]
     },
     {
@@ -9410,8 +9030,7 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules",
-        "unsupported compiler option: -parameters"
+        "unsupported @modules"
       ]
     },
     {
@@ -10267,14 +9886,6 @@
       "status": "outcome_only"
     },
     {
-      "id": "multicatch/Pos05.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
-      ]
-    },
-    {
       "id": "NameCollision.java#1",
       "status": "outcome_only"
     },
@@ -10498,10 +10109,7 @@
     },
     {
       "id": "options/release/ReleaseOption.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "unsupported compiler option: --release"
-      ]
+      "status": "outcome_only"
     },
     {
       "id": "options/release/ReleaseOption9.java#1",
@@ -11049,14 +10657,6 @@
         "@build requires one unambiguous in-suite source: toolbox.ToolBox",
         "test uses javac/processor APIs or an external harness/process",
         "unsupported @library",
-        "unsupported @modules"
-      ]
-    },
-    {
-      "id": "patterns/NoUnnecessaryCast.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
         "unsupported @modules"
       ]
     },
@@ -13871,14 +13471,6 @@
       ]
     },
     {
-      "id": "records/BigRecordsToStringTest.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
       "id": "records/ElementFilterRecordComponentTest.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
@@ -13900,10 +13492,10 @@
       "id": "records/LocalStaticDeclarations2.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
+        "TestNG action is outside the reviewed source-role family",
         "test uses javac/processor APIs or an external harness/process",
         "unsupported @library",
-        "unsupported @modules",
-        "unsupported run mode: testng/othervm"
+        "unsupported @modules"
       ]
     },
     {
@@ -13929,10 +13521,10 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "@build requires one unambiguous in-suite source: JavacTestingAbstractProcessor",
+        "TestNG action is outside the reviewed source-role family",
         "test uses javac/processor APIs or an external harness/process",
         "unsupported @library",
-        "unsupported @modules",
-        "unsupported run mode: testng/othervm"
+        "unsupported @modules"
       ]
     },
     {
@@ -13956,14 +13548,6 @@
     {
       "id": "records/RecordDeclarationSyntaxTest.java#1",
       "status": "outcome_only"
-    },
-    {
-      "id": "records/RecordMemberTests.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
     },
     {
       "id": "records/RecordReading.java#1",
@@ -13991,14 +13575,6 @@
       "unsupported_reasons": [
         "test uses javac/processor APIs or an external harness/process",
         "unsupported @modules"
-      ]
-    },
-    {
-      "id": "records/VarargsRecordsTest.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
       ]
     },
     {
@@ -14286,10 +13862,10 @@
       "status": "unsupported",
       "unsupported_reasons": [
         "@build requires one unambiguous in-suite source: toolbox.ToolBox",
+        "TestNG action is outside the reviewed source-role family",
         "test uses javac/processor APIs or an external harness/process",
         "unsupported @library",
-        "unsupported @modules",
-        "unsupported run mode: testng/othervm"
+        "unsupported @modules"
       ]
     },
     {
@@ -15350,14 +14926,6 @@
       ]
     },
     {
-      "id": "T7053059/DoubleCastTest.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
-      ]
-    },
-    {
       "id": "T7090499.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
@@ -15439,14 +15007,6 @@
       ]
     },
     {
-      "id": "T8011181/EmptyUTF8ForInnerClassNameTest.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules"
-      ]
-    },
-    {
       "id": "T8013394/CompileErrorWithIteratorTest.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
@@ -15480,14 +15040,6 @@
         "@build requires one unambiguous in-suite source: toolbox.ToolBox",
         "test uses javac/processor APIs or an external harness/process",
         "unsupported @library",
-        "unsupported @modules"
-      ]
-    },
-    {
-      "id": "T8022186/DeadCodeGeneratedForEmptyTryTest.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
         "unsupported @modules"
       ]
     },
@@ -15560,10 +15112,6 @@
         "test uses javac/processor APIs or an external harness/process",
         "unsupported compiler option: -Xlint:serial"
       ]
-    },
-    {
-      "id": "T8029569/VarargsAmbiguityCrashTest.java#1",
-      "status": "outcome_only"
     },
     {
       "id": "T8030816/CrashLambdaExpressionWithNonAccessibleIdTest.java#1",
@@ -15676,7 +15224,6 @@
         "test uses javac/processor APIs or an external harness/process",
         "unsupported @library",
         "unsupported @modules",
-        "unsupported compiler option: -parameters",
         "unsupported or duplicate action modifier: process"
       ]
     },
@@ -15950,10 +15497,6 @@
     },
     {
       "id": "T8255968/T8255968_16.java#1",
-      "status": "outcome_only"
-    },
-    {
-      "id": "T8255968/T8255968_2.java#1",
       "status": "outcome_only"
     },
     {
@@ -16259,9 +15802,9 @@
       "id": "tree/T8024415.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
+        "TestNG action is outside the reviewed source-role family",
         "test uses javac/processor APIs or an external harness/process",
-        "unsupported @modules",
-        "unsupported run mode: testng"
+        "unsupported @modules"
       ]
     },
     {
@@ -16564,14 +16107,6 @@
       ]
     },
     {
-      "id": "typeVariableCast/TypeVariableCastTest.java#1",
-      "status": "unsupported",
-      "unsupported_reasons": [
-        "test uses javac/processor APIs or an external harness/process",
-        "unsupported run mode: testng"
-      ]
-    },
-    {
       "id": "unicode/SubChar.java#1",
       "status": "unsupported",
       "unsupported_reasons": [
@@ -16759,14 +16294,6 @@
       "unsupported_reasons": [
         "unsupported compiler option: -source"
       ]
-    },
-    {
-      "id": "varargs/5088429/T5088429Neg01.java#1",
-      "status": "outcome_only"
-    },
-    {
-      "id": "varargs/5088429/T5088429Neg02.java#1",
-      "status": "outcome_only"
     },
     {
       "id": "varargs/6199075/T6199075.java#1",
@@ -17377,5 +16904,12 @@
         "unsupported @modules"
       ]
     }
-  ]
+  ],
+  "publication": {
+    "local_paths_redacted": true,
+    "raw_archive_id": "publication-private-results/final/49ba234de131-openjdk-backlog.json",
+    "raw_archive_sha256": "49ba234de1314ab96c295b326223c82e979e49382bfa286e8fe895e16ad8df3e",
+    "raw_archive_published": false,
+    "note": "Angle-bracket path labels identify private artifacts, not downloadable repository files. Raw evidence hashes refer to the private originals."
+  }
 }

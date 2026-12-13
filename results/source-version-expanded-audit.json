@@ -1,0 +1,456 @@
+{
+  "schema": 2,
+  "status": "historical_discovery_resolved_in_current_candidate",
+  "current_resolution": "results/version-check-fixes.json",
+  "current_compiler_sha256": "64a75fdc751fcdeca4d3b2daf7fdeaf75ddbacb95e12a0d1fb5036af21a97b20",
+  "current_full_gate_status": "passed",
+  "discovery": {
+    "schema": 1,
+    "review_date": "2026-12-09",
+    "status": "historical_discovery_with_current_resolution_recorded_separately",
+    "compiler": "<audit>/release/rust-javac.exe",
+    "compiler_sha256": "4b35a41b68ba3f3a9deb4ceed31e97a5491114cbbbe29713e7b825df04f667e8",
+    "target_releases": [
+      8,
+      11,
+      17,
+      21
+    ],
+    "probe_count": 55,
+    "compilation_count": 440,
+    "different_probes": 24,
+    "matched_probes": 31,
+    "per_release_disagreement_counts": {
+      "false_accept": 21,
+      "false_reject": 21
+    },
+    "issue_groups": [
+      {
+        "category": "qualified_enum_switch_labels",
+        "new": true,
+        "observed": "case E.A is incorrectly accepted for Java8/11/17; qualified labels in switch expressions are incorrectly accepted for Java17.",
+        "probes": [
+          "qualified_enum_case",
+          "qualified_enum_switch_expression",
+          "qualified_enum_static_import"
+        ],
+        "tests": [
+          "qualified_enum_statement_labels_require_java21",
+          "qualified_enum_expression_labels_require_java21"
+        ]
+      },
+      {
+        "category": "unqualified_yield_call",
+        "new": true,
+        "observed": "Bare yield() calls are incorrectly accepted for Java17/21. Qualified VersionProbe.yield() calls are legal and have a passing control.",
+        "probes": [
+          "yield_unqualified_call",
+          "yield_qualified_call"
+        ],
+        "tests": [
+          "unqualified_yield_invocations_are_rejected_in_modern_sources",
+          "qualified_yield_invocations_remain_legal"
+        ]
+      },
+      {
+        "category": "legacy_contextual_type_identifiers",
+        "new": true,
+        "observed": "Valid older-source uses are rejected: var type names in Java8; record type parameters in Java8/11; yield, sealed and permits type names/type parameters in Java8/11. Each exact spelling/context is separately recorded; this is an observed category, not a proven common root cause.",
+        "probes": [
+          "var_named_class",
+          "var_named_type_variable",
+          "var_named_local_type",
+          "record_named_type_variable",
+          "yield_named_class",
+          "yield_named_type_variable",
+          "sealed_named_class",
+          "permits_named_class",
+          "sealed_named_type_variable",
+          "permits_named_type_variable"
+        ],
+        "tests": [
+          "var_type_names_remain_legal_in_java8",
+          "record_type_parameter_names_remain_legal_before_java14",
+          "yield_type_names_remain_legal_before_java14",
+          "sealed_type_names_remain_legal_in_older_sources",
+          "permits_type_names_remain_legal_in_older_sources"
+        ]
+      },
+      {
+        "category": "legacy_underscore_identifiers",
+        "new": true,
+        "observed": "Java8 legal local/field/regular-method-parameter/type identifiers named underscore are rejected.",
+        "probes": [
+          "underscore_local",
+          "underscore_field",
+          "underscore_parameter",
+          "underscore_type"
+        ],
+        "tests": [
+          "underscore_identifiers_remain_legal_in_java8"
+        ]
+      },
+      {
+        "category": "local_enum_and_interface_positions",
+        "new": false,
+        "observed": "The two previous method-local defects also reproduce in instance initializers, static initializers and lambda bodies for Java8/11.",
+        "probes": [
+          "local_enum_instance_initializer",
+          "local_enum_static_initializer",
+          "local_enum_lambda",
+          "local_interface_instance_initializer",
+          "local_interface_static_initializer",
+          "local_interface_lambda"
+        ],
+        "tests": [
+          "local_enum_gates_include_initializers_and_lambdas",
+          "local_interface_gates_include_initializers_and_lambdas"
+        ]
+      }
+    ],
+    "differences": {
+      "qualified_enum_case": [
+        {
+          "release": 8,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        },
+        {
+          "release": 11,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        },
+        {
+          "release": 17,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        }
+      ],
+      "qualified_enum_switch_expression": [
+        {
+          "release": 17,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        }
+      ],
+      "qualified_enum_static_import": [
+        {
+          "release": 8,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        },
+        {
+          "release": 11,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        },
+        {
+          "release": 17,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        }
+      ],
+      "var_named_class": [
+        {
+          "release": 8,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        }
+      ],
+      "var_named_type_variable": [
+        {
+          "release": 8,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        }
+      ],
+      "var_named_local_type": [
+        {
+          "release": 8,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        }
+      ],
+      "record_named_type_variable": [
+        {
+          "release": 8,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        },
+        {
+          "release": 11,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        }
+      ],
+      "yield_named_class": [
+        {
+          "release": 8,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        },
+        {
+          "release": 11,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        }
+      ],
+      "yield_named_type_variable": [
+        {
+          "release": 8,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        },
+        {
+          "release": 11,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        }
+      ],
+      "yield_unqualified_call": [
+        {
+          "release": 17,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        },
+        {
+          "release": 21,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        }
+      ],
+      "sealed_named_class": [
+        {
+          "release": 8,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        },
+        {
+          "release": 11,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        }
+      ],
+      "permits_named_class": [
+        {
+          "release": 8,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        },
+        {
+          "release": 11,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        }
+      ],
+      "sealed_named_type_variable": [
+        {
+          "release": 8,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        },
+        {
+          "release": 11,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        }
+      ],
+      "permits_named_type_variable": [
+        {
+          "release": 8,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        },
+        {
+          "release": 11,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        }
+      ],
+      "underscore_local": [
+        {
+          "release": 8,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        }
+      ],
+      "underscore_field": [
+        {
+          "release": 8,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        }
+      ],
+      "underscore_parameter": [
+        {
+          "release": 8,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        }
+      ],
+      "underscore_type": [
+        {
+          "release": 8,
+          "kind": "false_reject",
+          "javac_exit": 0,
+          "rust_exit": 1
+        }
+      ],
+      "local_enum_instance_initializer": [
+        {
+          "release": 8,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        },
+        {
+          "release": 11,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        }
+      ],
+      "local_enum_static_initializer": [
+        {
+          "release": 8,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        },
+        {
+          "release": 11,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        }
+      ],
+      "local_enum_lambda": [
+        {
+          "release": 8,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        },
+        {
+          "release": 11,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        }
+      ],
+      "local_interface_instance_initializer": [
+        {
+          "release": 8,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        },
+        {
+          "release": 11,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        }
+      ],
+      "local_interface_static_initializer": [
+        {
+          "release": 8,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        },
+        {
+          "release": 11,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        }
+      ],
+      "local_interface_lambda": [
+        {
+          "release": 8,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        },
+        {
+          "release": 11,
+          "kind": "false_accept",
+          "javac_exit": 1,
+          "rust_exit": 0
+        }
+      ]
+    },
+    "raw_report": {
+      "path": "<audit>\\source-version-expanded-audit\\report.json",
+      "sha256": "7b4c8898086a1ebbd17682644af88460e52cdcd0831a636c63834ebc514cea76"
+    },
+    "independent_jdk8_and_jdk17_oracles": {
+      "path": "<audit>\\source-version-expanded-audit\\independent-jdk-confirmation.json",
+      "sha256": "a6ae4312460ce4f4f27997888f97e0a21d867a637494bf62e79eec769732e73e"
+    },
+    "test_file": "tests/source_version_followup.rs",
+    "regressions": {
+      "added": 13,
+      "passed_positive_controls": 2,
+      "currently_failing": 11,
+      "test_source_sha256": "116879cf4eee9d6d5828c323806bbdf6c2aeaf43ddf2925c120e241a08bfcac3",
+      "evidence": {
+        "path": "<audit>\\source-version-expanded-audit\\regression-tests.json",
+        "sha256": "bbdff278cb5553d03bb8b6f862b13f5c082745fa5544a23f18300640986a26bd"
+      },
+      "full_suite_rerun": false
+    },
+    "previous_two_failing_tests": "tests/source_version_regressions.rs",
+    "total_confirmed_current_red_tests": 13,
+    "production_source_unchanged": true,
+    "fixed": false,
+    "fix_authorized": false,
+    "coverage_limit": "Only the recorded probes were checked; matching compilation outcomes do not prove full language-version conformance.",
+    "publication": {
+      "local_paths_redacted": true,
+      "raw_archive_id": "publication-private-results/final/4bcff6e81044-source-version-expanded-audit.json",
+      "raw_archive_sha256": "4bcff6e810448dfa1331aaf6a24fb263ef03fc9d8d304083ab110d2034174d13",
+      "raw_archive_published": false,
+      "note": "Angle-bracket path labels identify private artifacts, not downloadable repository files. Raw evidence hashes refer to the private originals."
+    },
+    "current_resolution": "results/version-check-fixes.json",
+    "historical_compiler_sha256": "4b35a41b68ba3f3a9deb4ceed31e97a5491114cbbbe29713e7b825df04f667e8"
+  },
+  "publication": {
+    "local_paths_redacted": true,
+    "raw_archive_id": "publication-private-results/final/177f3dae6283-source-version-expanded-audit.json",
+    "raw_archive_sha256": "177f3dae628327c8c06c415470ca57789843ccacb3c61538fc82edf49fd3ea25",
+    "raw_archive_published": false,
+    "note": "Angle-bracket path labels identify private artifacts, not downloadable repository files. Raw evidence hashes refer to the private originals."
+  }
+}

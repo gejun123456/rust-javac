@@ -1,0 +1,1003 @@
+{
+  "schema": 1,
+  "date": "2026-12-10",
+  "status": "completed",
+  "machine": {
+    "os": "Windows-11-10.0.26200-SP0",
+    "architecture": "AMD64",
+    "cpu": "Intel Core i5-13600K",
+    "logical_cpus": 20,
+    "ram_gib": 24
+  },
+  "jdk": "Azul Zulu 21.0.11+10",
+  "rust_compiler_sha256": "4ec0fd4fa668982c09e7129ee5cdd8e815b78c93fcb33ea54f574a9825f7d485",
+  "baseline_rust_compiler_sha256": "3881c1dc12ac589b6b6abfd0207480f034ee02cac7cf20d56bd2f8f2c0217f3e",
+  "scope": "Fresh JVM/process arms include startup. Resident Rust and javac both use the SAME native Rust CLI frontend and authenticated loopback protocol. javac reuses a public JavaCompiler and StandardJavaFileManager per platform profile, with a new compilation task/context per request. All cases compile exactly one edited explicit source file, no implicit compilation, fixed immutable binary dependencies. 40 resident warmup requests per case by default; all measured samples retained; rotating compiler order; output ConstantValue verified after every request. No Maven/Gradle or unit-test execution inside timing. An earlier Rust server is measured in the same rotating sequence using the current CLI client. All three Rust arms must emit identical class bytes for each measured input.",
+  "warmup_requests_per_resident_mode_per_case": 40,
+  "measured_rounds_per_case_per_mode": 21,
+  "measured_successful_requests": 315,
+  "all_successful_requests_including_warmups": 681,
+  "all_samples_retained": true,
+  "cases": [
+    {
+      "id": "small",
+      "source_lines": 1,
+      "source_sha256": "5ae6f13858072a6ebbbac12a0fcb3a1bd56a7b060e76d0db2bb6dd0be07b831f",
+      "java_version": 17,
+      "host_platform": false,
+      "classpath_entries": 1,
+      "binary_name": "SingleFileProbe"
+    },
+    {
+      "id": "ruoyi_controller",
+      "source_lines": 178,
+      "source_sha256": "18a31bcfd73b3dd1ca82a563c9ae1338543b31d5773cba565066e1e6aa3cf5c3",
+      "java_version": 8,
+      "host_platform": true,
+      "classpath_entries": 130,
+      "binary_name": "com.ruoyi.web.controller.system.SysIndexController"
+    },
+    {
+      "id": "spring_number_utils",
+      "source_lines": 317,
+      "source_sha256": "91eaefcf56a86db8cfbcb6ba391ae6e5a18a635fba42f1160d8c88701857f2d7",
+      "java_version": 17,
+      "host_platform": false,
+      "classpath_entries": 29,
+      "binary_name": "org.springframework.util.NumberUtils"
+    }
+  ],
+  "summary": {
+    "small": {
+      "arms": {
+        "rust_process": {
+          "samples_ms": [
+            180.1133,
+            177.2742,
+            175.8168,
+            176.5013,
+            175.0884,
+            176.0144,
+            168.3706,
+            168.2617,
+            186.6659,
+            170.6232,
+            170.301,
+            184.8715,
+            174.6653,
+            169.2026,
+            168.5837,
+            174.0841,
+            168.807,
+            169.4778,
+            169.6386,
+            183.2126,
+            184.914
+          ],
+          "median_ms": 174.6653,
+          "mean_ms": 174.88038095238096,
+          "min_ms": 168.2617,
+          "max_ms": 186.6659
+        },
+        "rust_worker": {
+          "samples_ms": [
+            43.9647,
+            43.4967,
+            53.4211,
+            42.294,
+            42.4249,
+            46.8451,
+            44.0291,
+            43.9897,
+            44.8904,
+            45.247,
+            44.6869,
+            45.1759,
+            45.1936,
+            43.0125,
+            44.4748,
+            46.1349,
+            42.4816,
+            44.3674,
+            45.6765,
+            42.6586,
+            44.688
+          ],
+          "median_ms": 44.4748,
+          "mean_ms": 44.72159047619048,
+          "min_ms": 42.294,
+          "max_ms": 53.4211
+        },
+        "javac_process": {
+          "samples_ms": [
+            394.1131,
+            387.8189,
+            420.2304,
+            396.8701,
+            384.9845,
+            394.7945,
+            391.0402,
+            379.8784,
+            396.2834,
+            396.7077,
+            393.8813,
+            425.8741,
+            430.7748,
+            399.9468,
+            415.1224,
+            376.1948,
+            386.3576,
+            386.9111,
+            415.6233,
+            410.119,
+            424.3715
+          ],
+          "median_ms": 396.2834,
+          "mean_ms": 400.3760904761905,
+          "min_ms": 376.1948,
+          "max_ms": 430.7748
+        },
+        "javac_worker": {
+          "samples_ms": [
+            53.0838,
+            59.66,
+            62.0952,
+            52.5646,
+            55.2614,
+            53.1536,
+            78.8899,
+            54.2091,
+            71.1706,
+            57.1279,
+            49.3733,
+            59.4545,
+            56.8845,
+            51.0301,
+            49.5262,
+            50.5034,
+            55.8869,
+            48.9495,
+            51.5212,
+            77.9805,
+            54.7964
+          ],
+          "median_ms": 54.7964,
+          "mean_ms": 57.29155238095238,
+          "min_ms": 48.9495,
+          "max_ms": 78.8899
+        },
+        "rust_baseline_worker": {
+          "samples_ms": [
+            76.0407,
+            77.7299,
+            74.7433,
+            80.7774,
+            71.6155,
+            78.9498,
+            82.1992,
+            81.6165,
+            81.9961,
+            72.6605,
+            84.3466,
+            87.5558,
+            82.6346,
+            85.8926,
+            72.8391,
+            73.6806,
+            75.5876,
+            73.1671,
+            75.8524,
+            86.6818,
+            84.4705
+          ],
+          "median_ms": 78.9498,
+          "mean_ms": 79.09702857142857,
+          "min_ms": 71.6155,
+          "max_ms": 87.5558
+        }
+      },
+      "rust_warm_vs_fresh_time_reduction_percent": 74.5371290118873,
+      "rust_worker_over_javac_worker_time_ratio": 0.8116372608419532,
+      "rust_worker_vs_baseline_time_reduction_percent": 43.66698839009091
+    },
+    "ruoyi_controller": {
+      "arms": {
+        "rust_process": {
+          "samples_ms": [
+            272.585,
+            238.2973,
+            274.5533,
+            276.1209,
+            275.1417,
+            267.5207,
+            236.0703,
+            253.6625,
+            258.3508,
+            268.0867,
+            241.2662,
+            248.4308,
+            273.4782,
+            252.7152,
+            232.6446,
+            228.4059,
+            246.2668,
+            238.5901,
+            240.0021,
+            237.363,
+            234.5185
+          ],
+          "median_ms": 248.4308,
+          "mean_ms": 252.0986,
+          "min_ms": 228.4059,
+          "max_ms": 276.1209
+        },
+        "rust_worker": {
+          "samples_ms": [
+            158.0574,
+            150.7837,
+            170.7663,
+            148.9327,
+            185.2133,
+            140.6685,
+            129.9318,
+            136.3885,
+            132.8099,
+            166.6471,
+            143.4835,
+            148.637,
+            172.6287,
+            142.9918,
+            124.6234,
+            132.9585,
+            137.0179,
+            130.6227,
+            129.224,
+            149.2666,
+            135.8874
+          ],
+          "median_ms": 142.9918,
+          "mean_ms": 146.07336666666666,
+          "min_ms": 124.6234,
+          "max_ms": 185.2133
+        },
+        "javac_process": {
+          "samples_ms": [
+            1173.5866,
+            1100.8555,
+            902.1053,
+            1114.4383,
+            923.0437,
+            931.0324,
+            1039.0568,
+            951.6617,
+            956.6747,
+            1268.0779,
+            879.0979,
+            907.1525,
+            896.1261,
+            896.259,
+            870.4052,
+            863.0773,
+            969.2618,
+            885.1026,
+            900.4291,
+            978.7845,
+            934.1466
+          ],
+          "median_ms": 931.0324,
+          "mean_ms": 968.5893095238096,
+          "min_ms": 863.0773,
+          "max_ms": 1268.0779
+        },
+        "javac_worker": {
+          "samples_ms": [
+            154.9599,
+            107.1888,
+            162.4197,
+            126.3447,
+            124.2354,
+            130.7763,
+            119.7899,
+            119.2563,
+            125.264,
+            116.2892,
+            119.0874,
+            116.9881,
+            106.5636,
+            132.8342,
+            105.8163,
+            112.6135,
+            124.767,
+            105.4827,
+            105.9891,
+            113.5593,
+            110.0304
+          ],
+          "median_ms": 119.0874,
+          "mean_ms": 120.96456190476191,
+          "min_ms": 105.4827,
+          "max_ms": 162.4197
+        },
+        "rust_baseline_worker": {
+          "samples_ms": [
+            263.1272,
+            213.7712,
+            468.4366,
+            298.3155,
+            271.1029,
+            298.9085,
+            220.1237,
+            262.5602,
+            238.849,
+            291.3539,
+            224.4169,
+            231.8183,
+            250.5066,
+            265.149,
+            211.8283,
+            252.8927,
+            234.3491,
+            202.3183,
+            209.3313,
+            217.1,
+            222.2587
+          ],
+          "median_ms": 238.849,
+          "mean_ms": 254.69132857142856,
+          "min_ms": 202.3183,
+          "max_ms": 468.4366
+        }
+      },
+      "rust_warm_vs_fresh_time_reduction_percent": 42.441999945256384,
+      "rust_worker_over_javac_worker_time_ratio": 1.2007298841019285,
+      "rust_worker_vs_baseline_time_reduction_percent": 40.13297104028067
+    },
+    "spring_number_utils": {
+      "arms": {
+        "rust_process": {
+          "samples_ms": [
+            223.4857,
+            223.2627,
+            215.5264,
+            217.5585,
+            214.6474,
+            221.6864,
+            231.1696,
+            208.2706,
+            215.5714,
+            247.5869,
+            251.9247,
+            232.9672,
+            288.8436,
+            231.528,
+            276.3378,
+            235.4616,
+            327.6085,
+            251.2491,
+            272.8146,
+            266.513,
+            223.6738
+          ],
+          "median_ms": 231.528,
+          "mean_ms": 241.79464285714286,
+          "min_ms": 208.2706,
+          "max_ms": 327.6085
+        },
+        "rust_worker": {
+          "samples_ms": [
+            72.6591,
+            71.8792,
+            69.7765,
+            68.2607,
+            73.6474,
+            75.2797,
+            160.757,
+            70.198,
+            71.0974,
+            87.6006,
+            76.5675,
+            95.7034,
+            98.3918,
+            84.031,
+            88.0851,
+            86.8121,
+            82.8343,
+            114.574,
+            92.1436,
+            112.3502,
+            70.646
+          ],
+          "median_ms": 82.8343,
+          "mean_ms": 86.82355238095238,
+          "min_ms": 68.2607,
+          "max_ms": 160.757
+        },
+        "javac_process": {
+          "samples_ms": [
+            625.5034,
+            646.0489,
+            715.9375,
+            632.7774,
+            645.1497,
+            696.1189,
+            797.6285,
+            665.4057,
+            631.0784,
+            713.4334,
+            685.97,
+            833.7915,
+            822.4729,
+            931.3249,
+            758.8336,
+            954.1639,
+            772.3746,
+            914.9655,
+            746.0939,
+            927.8308,
+            998.3216
+          ],
+          "median_ms": 746.0939,
+          "mean_ms": 767.3916666666667,
+          "min_ms": 625.5034,
+          "max_ms": 998.3216
+        },
+        "javac_worker": {
+          "samples_ms": [
+            75.8716,
+            88.5322,
+            97.1021,
+            80.7211,
+            79.1448,
+            76.9542,
+            92.5696,
+            79.3224,
+            74.607,
+            77.3299,
+            84.6069,
+            86.4464,
+            128.6608,
+            92.9954,
+            98.7491,
+            147.0595,
+            121.527,
+            84.8979,
+            103.7903,
+            82.4673,
+            163.8994
+          ],
+          "median_ms": 86.4464,
+          "mean_ms": 96.05975714285714,
+          "min_ms": 74.607,
+          "max_ms": 163.8994
+        },
+        "rust_baseline_worker": {
+          "samples_ms": [
+            139.1955,
+            167.7729,
+            133.5559,
+            142.5711,
+            138.0889,
+            150.0112,
+            166.6385,
+            156.7413,
+            140.9619,
+            137.4539,
+            186.1957,
+            178.6315,
+            270.8995,
+            183.9367,
+            278.0182,
+            187.3663,
+            313.8874,
+            167.2377,
+            273.4971,
+            236.5675,
+            217.1213
+          ],
+          "median_ms": 167.7729,
+          "mean_ms": 188.8738095238095,
+          "min_ms": 133.5559,
+          "max_ms": 313.8874
+        }
+      },
+      "rust_warm_vs_fresh_time_reduction_percent": 64.22277219170036,
+      "rust_worker_over_javac_worker_time_ratio": 0.9582157267393437,
+      "rust_worker_vs_baseline_time_reduction_percent": 50.62712750390558
+    }
+  },
+  "validation": [
+    {
+      "case": "small",
+      "arm": "rust_process",
+      "passed": true,
+      "stdout": "2000020:2\r\nverified=SingleFileProbe\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    },
+    {
+      "case": "small",
+      "arm": "rust_worker",
+      "passed": true,
+      "stdout": "2000020:2\r\nverified=SingleFileProbe\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    },
+    {
+      "case": "small",
+      "arm": "javac_process",
+      "passed": true,
+      "stdout": "2000020:2\r\nverified=SingleFileProbe\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    },
+    {
+      "case": "small",
+      "arm": "javac_worker",
+      "passed": true,
+      "stdout": "2000020:2\r\nverified=SingleFileProbe\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    },
+    {
+      "case": "small",
+      "arm": "rust_baseline_worker",
+      "passed": true,
+      "stdout": "2000020:2\r\nverified=SingleFileProbe\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    },
+    {
+      "case": "ruoyi_controller",
+      "arm": "rust_process",
+      "passed": true,
+      "stdout": "verified=com.ruoyi.web.controller.system.SysIndexController\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    },
+    {
+      "case": "ruoyi_controller",
+      "arm": "rust_worker",
+      "passed": true,
+      "stdout": "verified=com.ruoyi.web.controller.system.SysIndexController\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    },
+    {
+      "case": "ruoyi_controller",
+      "arm": "javac_process",
+      "passed": true,
+      "stdout": "verified=com.ruoyi.web.controller.system.SysIndexController\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    },
+    {
+      "case": "ruoyi_controller",
+      "arm": "javac_worker",
+      "passed": true,
+      "stdout": "verified=com.ruoyi.web.controller.system.SysIndexController\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    },
+    {
+      "case": "ruoyi_controller",
+      "arm": "rust_baseline_worker",
+      "passed": true,
+      "stdout": "verified=com.ruoyi.web.controller.system.SysIndexController\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    },
+    {
+      "case": "spring_number_utils",
+      "arm": "rust_process",
+      "passed": true,
+      "stdout": "number=42\r\nverified=org.springframework.util.NumberUtils\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    },
+    {
+      "case": "spring_number_utils",
+      "arm": "rust_worker",
+      "passed": true,
+      "stdout": "number=42\r\nverified=org.springframework.util.NumberUtils\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    },
+    {
+      "case": "spring_number_utils",
+      "arm": "javac_process",
+      "passed": true,
+      "stdout": "number=42\r\nverified=org.springframework.util.NumberUtils\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    },
+    {
+      "case": "spring_number_utils",
+      "arm": "javac_worker",
+      "passed": true,
+      "stdout": "number=42\r\nverified=org.springframework.util.NumberUtils\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    },
+    {
+      "case": "spring_number_utils",
+      "arm": "rust_baseline_worker",
+      "passed": true,
+      "stdout": "number=42\r\nverified=org.springframework.util.NumberUtils\r\n",
+      "source_origin_checked": true,
+      "class_major_checked": true
+    }
+  ],
+  "immutable_dependencies_verified": true,
+  "rust_class_bytes_identical_in_all_three_arms_every_measured_round": true,
+  "profile_fifth_request_per_case": {
+    "before": {
+      "small": {
+        "catalog_scan_parse": {
+          "ms": 45.894,
+          "details": [
+            "archives=73",
+            "sources=1"
+          ]
+        },
+        "catalog_merge_locations": {
+          "ms": 0.95,
+          "details": [
+            "lazy_classes=4692"
+          ]
+        },
+        "catalog_insert_lazy_bulk": {
+          "ms": 1.632,
+          "details": []
+        },
+        "catalog_register_source_members": {
+          "ms": 0.094,
+          "details": [
+            "source_types=1"
+          ]
+        },
+        "catalog_parse": {
+          "ms": 48.802,
+          "details": []
+        },
+        "lower": {
+          "ms": 0.802,
+          "details": [
+            "cpu_sum=0.7",
+            "top3=[\"0.7ms:SingleFileProbe.java\"]"
+          ]
+        },
+        "register_finalize_constants": {
+          "ms": 0.031,
+          "details": []
+        },
+        "validate_codegen_write": {
+          "ms": 1.469,
+          "details": [
+            "cpu_sum=1.4",
+            "top3=[\"1.4ms:SingleFileProbe.java\"]"
+          ]
+        },
+        "total": {
+          "ms": 51.26,
+          "details": []
+        }
+      },
+      "ruoyi_controller": {
+        "catalog_scan_parse": {
+          "ms": 90.139,
+          "details": [
+            "archives=196",
+            "sources=1"
+          ]
+        },
+        "catalog_merge_locations": {
+          "ms": 18.453,
+          "details": [
+            "lazy_classes=67357"
+          ]
+        },
+        "catalog_insert_lazy_bulk": {
+          "ms": 30.118,
+          "details": []
+        },
+        "catalog_register_source_members": {
+          "ms": 0.474,
+          "details": [
+            "source_types=1"
+          ]
+        },
+        "catalog_parse": {
+          "ms": 139.441,
+          "details": []
+        },
+        "lower": {
+          "ms": 5.61,
+          "details": [
+            "cpu_sum=5.4",
+            "top3=[\"5.4ms:SysIndexController.java\"]"
+          ]
+        },
+        "register_finalize_constants": {
+          "ms": 0.065,
+          "details": []
+        },
+        "validate_codegen_write": {
+          "ms": 4.821,
+          "details": [
+            "cpu_sum=4.7",
+            "top3=[\"4.7ms:SysIndexController.java\"]"
+          ]
+        },
+        "total": {
+          "ms": 150.166,
+          "details": []
+        }
+      },
+      "spring_number_utils": {
+        "catalog_scan_parse": {
+          "ms": 99.568,
+          "details": [
+            "archives=99",
+            "sources=1"
+          ]
+        },
+        "catalog_merge_locations": {
+          "ms": 3.865,
+          "details": [
+            "lazy_classes=19351"
+          ]
+        },
+        "catalog_insert_lazy_bulk": {
+          "ms": 10.835,
+          "details": []
+        },
+        "catalog_register_source_members": {
+          "ms": 0.388,
+          "details": [
+            "source_types=1"
+          ]
+        },
+        "catalog_parse": {
+          "ms": 114.972,
+          "details": []
+        },
+        "lower": {
+          "ms": 4.188,
+          "details": [
+            "cpu_sum=4.0",
+            "top3=[\"4.0ms:NumberUtils.java\"]"
+          ]
+        },
+        "register_finalize_constants": {
+          "ms": 0.088,
+          "details": []
+        },
+        "validate_codegen_write": {
+          "ms": 8.832,
+          "details": [
+            "cpu_sum=8.7",
+            "top3=[\"8.7ms:NumberUtils.java\"]"
+          ]
+        },
+        "total": {
+          "ms": 128.273,
+          "details": []
+        }
+      }
+    },
+    "after": {
+      "small": {
+        "catalog_scan_parse": {
+          "ms": 7.936,
+          "details": [
+            "archives=1",
+            "sources=1"
+          ]
+        },
+        "catalog_merge_locations": {
+          "ms": 0.033,
+          "details": [
+            "lazy_classes=4692"
+          ]
+        },
+        "catalog_insert_lazy_bulk": {
+          "ms": 0.013,
+          "details": [
+            "index_hit=true"
+          ]
+        },
+        "catalog_register_source_members": {
+          "ms": 0.196,
+          "details": [
+            "source_types=1"
+          ]
+        },
+        "catalog_parse": {
+          "ms": 8.484,
+          "details": []
+        },
+        "lower": {
+          "ms": 1.178,
+          "details": [
+            "cpu_sum=0.9",
+            "top3=[\"0.9ms:SingleFileProbe.java\"]"
+          ]
+        },
+        "register_finalize_constants": {
+          "ms": 0.04,
+          "details": []
+        },
+        "validate_codegen_write": {
+          "ms": 2.459,
+          "details": [
+            "cpu_sum=2.3",
+            "top3=[\"2.3ms:SingleFileProbe.java\"]"
+          ]
+        },
+        "total": {
+          "ms": 12.46,
+          "details": []
+        }
+      },
+      "ruoyi_controller": {
+        "catalog_scan_parse": {
+          "ms": 65.237,
+          "details": [
+            "archives=196",
+            "sources=1"
+          ]
+        },
+        "catalog_merge_locations": {
+          "ms": 0.121,
+          "details": [
+            "lazy_classes=67357"
+          ]
+        },
+        "catalog_insert_lazy_bulk": {
+          "ms": 0.01,
+          "details": [
+            "index_hit=true"
+          ]
+        },
+        "catalog_register_source_members": {
+          "ms": 0.461,
+          "details": [
+            "source_types=1"
+          ]
+        },
+        "catalog_parse": {
+          "ms": 66.204,
+          "details": []
+        },
+        "lower": {
+          "ms": 6.1,
+          "details": [
+            "cpu_sum=6.0",
+            "top3=[\"6.0ms:SysIndexController.java\"]"
+          ]
+        },
+        "register_finalize_constants": {
+          "ms": 0.069,
+          "details": []
+        },
+        "validate_codegen_write": {
+          "ms": 3.736,
+          "details": [
+            "cpu_sum=3.6",
+            "top3=[\"3.6ms:SysIndexController.java\"]"
+          ]
+        },
+        "total": {
+          "ms": 76.295,
+          "details": []
+        }
+      },
+      "spring_number_utils": {
+        "catalog_scan_parse": {
+          "ms": 21.197,
+          "details": [
+            "archives=27",
+            "sources=1"
+          ]
+        },
+        "catalog_merge_locations": {
+          "ms": 0.744,
+          "details": [
+            "lazy_classes=19351"
+          ]
+        },
+        "catalog_insert_lazy_bulk": {
+          "ms": 0.047,
+          "details": [
+            "index_hit=true"
+          ]
+        },
+        "catalog_register_source_members": {
+          "ms": 0.502,
+          "details": [
+            "source_types=1"
+          ]
+        },
+        "catalog_parse": {
+          "ms": 22.788,
+          "details": []
+        },
+        "lower": {
+          "ms": 4.601,
+          "details": [
+            "cpu_sum=4.4",
+            "top3=[\"4.4ms:NumberUtils.java\"]"
+          ]
+        },
+        "register_finalize_constants": {
+          "ms": 0.108,
+          "details": []
+        },
+        "validate_codegen_write": {
+          "ms": 7.516,
+          "details": [
+            "cpu_sum=7.4",
+            "top3=[\"7.4ms:NumberUtils.java\"]"
+          ]
+        },
+        "total": {
+          "ms": 35.228,
+          "details": []
+        }
+      }
+    }
+  },
+  "profile_scope": "Independent diagnostic requests, not paired with main medians. Historical release cases scan one ct.sym and omit all 72 host jmods. Index hit detail is printed by the optimized compiler.",
+  "artifacts_sha256": {
+    "single-file/report.json": "7f791b861b7194e62068db775b33d0edc2a5e5f85a6ed43cf38fc8e47210b864",
+    "profile-report.json": "4f2ea14ccbf71ffba6f61550c5f2765f915e27bb58fd333a3ffa24bf9d299b01",
+    "sources.json": "194a0afcc80acfc0e7ace1f9970b8d657b8141320c0de7ddecfa1dd10e2a0743"
+  },
+  "tools_sha256": {
+    "tools/benchmark_single_file_workers.py": "b704bcd636fad07ce9cd568f6c7f79862ea0928644fe91db2c8c0a93495ac333",
+    "tools/benchmark_workers/JavacWorker.java": "542b095245035a9dc52941a17c7fec4449e0fafd3c8352618a180a4e742067cb"
+  },
+  "limitations": [
+    "Only three selected single files with fixed binary dependencies; not a general compiler or end-to-end build ranking.",
+    "Both medians and means and all measured samples are retained. Desktop load varied; Spring includes a 160.8 ms optimized-worker outlier.",
+    "An earlier Rust server is measured concurrently in the experiment sequence, not by comparing historical runs. Resident requests all use the current native Rust client.",
+    "Full archive contents are still read and compared on every cache hit; invalidation has not been weakened to timestamps.",
+    "The previously reported source-dependency constant initialization limitation remains unresolved."
+  ],
+  "known_source_dependency_constant_gap": {
+    "unresolved": true,
+    "outputs": {
+      "javac": "1\n",
+      "rust_process": "initialized\n1\n",
+      "rust_worker": "initialized\n1\n"
+    },
+    "compiler_sha256": "4ec0fd4fa668982c09e7129ee5cdd8e815b78c93fcb33ea54f574a9825f7d485",
+    "fixture": "fixtures/regressions/sourcepath-constant"
+  },
+  "regression_validation": {
+    "mode": "full",
+    "status": "passed",
+    "native_passed": 788,
+    "native_failed": 0,
+    "native_executables": 142,
+    "native_all_executables_completed": true,
+    "tools_passed": 99,
+    "upstream_counts": {
+      "unsupported": 1531,
+      "passed": 1305,
+      "outcome_only": 897
+    },
+    "upstream_issues": [],
+    "all_javac_cases_passed": false,
+    "source_manifest_sha256": "da6b5c23ee33d28aa4cd60f359f07e8b984c0e626899a7130e53e6ee1a68970f",
+    "raw_report_sha256": "a538a48924325dc808399436919f6826ce51dd6938442544407991564bf20b74",
+    "compiler_Rust_sources_match_measured_snapshot": true,
+    "integrity": {
+      "snapshot_unchanged": true,
+      "upstream_inputs_unchanged": true,
+      "driver_unchanged": true,
+      "native_binaries_unchanged": true,
+      "jdk_inputs_unchanged": true
+    }
+  }
+}

@@ -1,0 +1,1360 @@
+{
+  "status": "completed",
+  "project": "spring-projects/spring-petclinic",
+  "revision": "1a87d2987d2cb7bd4247859db286b068cad1c40c",
+  "source_url": "https://github.com/spring-projects/spring-petclinic/tree/1a87d2987d2cb7bd4247859db286b068cad1c40c",
+  "source_and_pom_identical": true,
+  "tracked_files": 134,
+  "main_java_files": 30,
+  "test_java_files": 20,
+  "pom_sha256": "8f59d422925ce3250a60df6831fa238a15bfc8332013f7171886140fcfc92d3b",
+  "compiler_sha256": "5ec47e0240ea35036f096843adae028105cc5358f96789d9222e30a4803d99fc",
+  "jdk_release": "IMPLEMENTOR=\"Azul Systems, Inc.\"\nIMPLEMENTOR_VERSION=\"Zulu21.50+19-CA\"\nJAVA_RUNTIME_VERSION=\"21.0.11+10-LTS\"\nJAVA_VERSION=\"21.0.11\"\nJAVA_VERSION_DATE=\"2026-04-21\"\nLIBC=\"default\"\nMODULES=\"java.base com.azul.tooling java.logging java.management java.security.sasl java.naming jdk.jfr com.azul.crs.client java.compiler java.datatransfer java.xml java.prefs java.desktop java.instrument java.rmi java.management.rmi java.net.http java.scripting java.security.jgss java.transaction.xa java.sql java.sql.rowset java.xml.crypto java.se java.smartcardio jdk.accessibility jdk.internal.jvmstat jdk.attach jdk.charsets jdk.internal.opt jdk.zipfs jdk.compiler jdk.crypto.ec jdk.crypto.cryptoki jdk.crypto.mscapi jdk.dynalink jdk.internal.ed jdk.editpad jdk.hotspot.agent jdk.httpserver jdk.incubator.vector jdk.internal.le jdk.internal.vm.ci jdk.internal.vm.compiler jdk.internal.vm.compiler.management jdk.jartool jdk.javadoc jdk.jcmd jdk.management jdk.management.agent jdk.jconsole jdk.jdeps jdk.jdwp.agent jdk.jdi jdk.jlink jdk.jpackage jdk.jshell jdk.jsobject jdk.jstatd jdk.localedata jdk.management.jfr jdk.naming.dns jdk.naming.rmi jdk.net jdk.nio.mapmode jdk.random jdk.sctp jdk.security.auth jdk.security.jgss jdk.unsupported jdk.unsupported.desktop jdk.xml.dom\"\nOS_ARCH=\"x86_64\"\nOS_NAME=\"Windows\"\nSOURCE=\".:git:ffff125054c5+\"\n",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "protocol": {
+    "rounds": 5,
+    "noop_rounds": 3,
+    "warmup_packages_per_arm": 2,
+    "timed_downloads": false,
+    "timed_test_execution": false,
+    "timed_test_compilation": true,
+    "scope": "Maven startup, original validation/resource/git metadata plugins, compile, JAR and Boot repackage; SBOM plugin skips itself in offline mode.",
+    "baseline": "Original in-process javac; no forced fork or annotation-processing change.",
+    "rust": "fork=true; executable=frozen rust-javac; proc=none; optional worker.",
+    "ordering": "Rotating first arm each round; builds run sequentially."
+  },
+  "samples": [
+    {
+      "arm": "javac",
+      "scenario": "clean_compile",
+      "label": "clean_compile-0",
+      "seconds": 7.180604299999686,
+      "exit_code": 0,
+      "log_sha256": "57171244a4e42694cef5bbaf2134b6daa5d7f0d7b215fa44781e2a85be0138f3",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "clean_compile",
+      "label": "clean_compile-0",
+      "seconds": 6.620462900000348,
+      "exit_code": 0,
+      "log_sha256": "51ee92755d518322491d6bfb216d80e74360bafa5d0c8ff39b04f5ccf075d0c2",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "clean_compile",
+      "label": "clean_compile-0",
+      "seconds": 6.412631400000464,
+      "exit_code": 0,
+      "log_sha256": "87cb7f41fce6bb0752d63e6ed8b85dd15fa26ffb5be33b702ca590180235b813",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "clean_compile",
+      "label": "clean_compile-1",
+      "seconds": 7.026977499999703,
+      "exit_code": 0,
+      "log_sha256": "ea61104f88e0bae5f79a23b4f9f963323c91a9d0668e6648f608eb9d88dcb067",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "clean_compile",
+      "label": "clean_compile-1",
+      "seconds": 6.348871500000314,
+      "exit_code": 0,
+      "log_sha256": "bd508063e05921cf2bab8817757de96e122d8f9a3583a84b8c2063e5934ad320",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "clean_compile",
+      "label": "clean_compile-1",
+      "seconds": 7.464924500000052,
+      "exit_code": 0,
+      "log_sha256": "0dbee60872ea79ff30d5457ac5d2206fcf6fa9504006e57b086839badb7673df",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "clean_compile",
+      "label": "clean_compile-2",
+      "seconds": 6.585145199998806,
+      "exit_code": 0,
+      "log_sha256": "0368d9ba18df0155474d4fd2f85864803f7a54056d4eb4680c227010bd7ac16c",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "clean_compile",
+      "label": "clean_compile-2",
+      "seconds": 7.153375399999277,
+      "exit_code": 0,
+      "log_sha256": "1c2f9ec56aff775d6881e5801afbda025b3e555452ad02c4eb70c9fd3ac220f5",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "clean_compile",
+      "label": "clean_compile-2",
+      "seconds": 6.491998400000739,
+      "exit_code": 0,
+      "log_sha256": "246e128f80d7f9c109910d4138499543f05915bea2c45f424a9c2c0e09a5440a",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "clean_compile",
+      "label": "clean_compile-3",
+      "seconds": 7.988848000000871,
+      "exit_code": 0,
+      "log_sha256": "e73fa6db2c63221da99ab907eeb4d44e6fd9af7369bcd70881990e599e03f055",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "clean_compile",
+      "label": "clean_compile-3",
+      "seconds": 7.1711859999995795,
+      "exit_code": 0,
+      "log_sha256": "bcf61a7614a3bfd75c9bb13ecb62b3f4faddedccdbd8505061f005cf09f973a9",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "clean_compile",
+      "label": "clean_compile-3",
+      "seconds": 7.399392900000748,
+      "exit_code": 0,
+      "log_sha256": "2e4fd9a3ebd3be147ccc1b6337fc7d530fa16d6d32b479bfcf6d040bca84bb12",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "clean_compile",
+      "label": "clean_compile-4",
+      "seconds": 8.735653800000364,
+      "exit_code": 0,
+      "log_sha256": "771274fd5c1c7c58a7c68f3e5ca938cae17dee6745b79666056178f6b9c797d0",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "clean_compile",
+      "label": "clean_compile-4",
+      "seconds": 8.299003000000084,
+      "exit_code": 0,
+      "log_sha256": "613cef443a6762c04f36fcae3b3cb2ff89e513c09f16c12f5f24146d55605fdb",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "clean_compile",
+      "label": "clean_compile-4",
+      "seconds": 10.169482600000265,
+      "exit_code": 0,
+      "log_sha256": "8abcf1d29041d56ab1e8146a9eee5dd8b775e87539fd2bc9e106c3d8545c84f1",
+      "compilations": [
+        "30"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "clean_package",
+      "label": "clean_package-0",
+      "seconds": 11.113630400001057,
+      "exit_code": 0,
+      "log_sha256": "89a25ada3183f727d96317ad8211e533f2fc642b64177832283d0ecc573105a2",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "clean_package",
+      "label": "clean_package-0",
+      "seconds": 11.167272400000002,
+      "exit_code": 0,
+      "log_sha256": "d1bd71fd0f4f0a46aaa3901bf6ad00039920ff5154896741bdb04e239bd8ad0d",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "clean_package",
+      "label": "clean_package-0",
+      "seconds": 7.479350000001432,
+      "exit_code": 0,
+      "log_sha256": "f67657f0d2483f61332c17b45fd258132ee6bfb541e3d4d6fa0925ef9eea23b0",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "clean_package",
+      "label": "clean_package-1",
+      "seconds": 8.26507329999913,
+      "exit_code": 0,
+      "log_sha256": "4efb19141f12b6b895fc77cb56dab7717ea1bd79c6559d47aa9a18d7b5ba8103",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "clean_package",
+      "label": "clean_package-1",
+      "seconds": 7.730066099999021,
+      "exit_code": 0,
+      "log_sha256": "8c851ca4e6e28e4e77ba846415f0864ada0dac25fb33f7eb57e0bfd085d4fcee",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "clean_package",
+      "label": "clean_package-1",
+      "seconds": 9.683219000000463,
+      "exit_code": 0,
+      "log_sha256": "510a3aa42bb949f7673f50cde6fafa8da030ed6f44b260676eefead0fdf24893",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "clean_package",
+      "label": "clean_package-2",
+      "seconds": 7.830620899998394,
+      "exit_code": 0,
+      "log_sha256": "e467c28bc7b86c4c86bad5ea6acc8bb0a5264059d35576a1367587df962e0814",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "clean_package",
+      "label": "clean_package-2",
+      "seconds": 9.730799700000716,
+      "exit_code": 0,
+      "log_sha256": "4ad1226791b3221b528cb4719b9adf65cc03d5ea250053c5e0862a3c2bf966a1",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "clean_package",
+      "label": "clean_package-2",
+      "seconds": 7.983706600000005,
+      "exit_code": 0,
+      "log_sha256": "3a8a069e41d23d17e87fd1312ce9cd4d53a606dcf6719a006a91b9266deff8f2",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "clean_package",
+      "label": "clean_package-3",
+      "seconds": 9.68442099999993,
+      "exit_code": 0,
+      "log_sha256": "b74928ad99d39a7b7118e0dc7b30ca6b96aca3d51abc6f2db39e48b57720cef4",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "clean_package",
+      "label": "clean_package-3",
+      "seconds": 7.863928800001304,
+      "exit_code": 0,
+      "log_sha256": "043f2f740abfef28af11a5da1b28068c91333ca2598f1b3730aab86b78622aad",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "clean_package",
+      "label": "clean_package-3",
+      "seconds": 7.929497099999935,
+      "exit_code": 0,
+      "log_sha256": "397fcd5dd6a1c39e42d550f6c82612e80c6018bb6b2b570d2655c2b72d13d8e1",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "clean_package",
+      "label": "clean_package-4",
+      "seconds": 9.830651500000386,
+      "exit_code": 0,
+      "log_sha256": "93180a0bfd6246e37173fa4d576c1aff0781b3789c74f19413ec75c0b5352ae4",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "clean_package",
+      "label": "clean_package-4",
+      "seconds": 10.366601399999126,
+      "exit_code": 0,
+      "log_sha256": "fdacc1d200c6d96d67b1c99ef2876863562ed8530dd19f58c6f16d2825e392ab",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "clean_package",
+      "label": "clean_package-4",
+      "seconds": 11.560089599999628,
+      "exit_code": 0,
+      "log_sha256": "86a7f9cc17e9399f4d91298a5583ab079840a628e8bd408d5da3acf8730aec2f",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "edit_package",
+      "label": "edit_package-0",
+      "seconds": 12.630968999999823,
+      "exit_code": 0,
+      "log_sha256": "9730088ce1b72e5b6edb15f92f8f72b6f93a9cf747059848c0909040746f4c46",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "edit_package",
+      "label": "edit_package-0",
+      "seconds": 9.419562799999767,
+      "exit_code": 0,
+      "log_sha256": "8737f453d3f48af92e4e092c04a61749f50ea5ea5972f0d1cc4353c81ee80c82",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "edit_package",
+      "label": "edit_package-0",
+      "seconds": 8.684413199998744,
+      "exit_code": 0,
+      "log_sha256": "0fafa422cd4d915ec1c21c8d897220f525b5ebb4d80e25e8a827d5efaa608b4e",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "edit_package",
+      "label": "edit_package-1",
+      "seconds": 11.091779700000188,
+      "exit_code": 0,
+      "log_sha256": "f0d2969991fe507935c43eea5eb35eda37d29e63ee9f20759312cb2551eb93fb",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "edit_package",
+      "label": "edit_package-1",
+      "seconds": 10.626507400000264,
+      "exit_code": 0,
+      "log_sha256": "e495ce2cd1c29385ef9f47d6b8b74fd0210af257f27abc98b3232893aac5d8bf",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "edit_package",
+      "label": "edit_package-1",
+      "seconds": 13.293533500000194,
+      "exit_code": 0,
+      "log_sha256": "62d6915ad0770ab210ee6533eb2886340e0cbfe4f0f92e9423cb4e564025205c",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "edit_package",
+      "label": "edit_package-2",
+      "seconds": 9.274404499999946,
+      "exit_code": 0,
+      "log_sha256": "17f466d3505bb0dd1d5ff484c5e1e0799b888ab591c2a3699168cd4e19c576aa",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "edit_package",
+      "label": "edit_package-2",
+      "seconds": 11.065342399999281,
+      "exit_code": 0,
+      "log_sha256": "4ab11e442567b79131f77e2bc1211a1a24d24d409175eee3de8263fdd9eb9a1b",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "edit_package",
+      "label": "edit_package-2",
+      "seconds": 8.694296600000598,
+      "exit_code": 0,
+      "log_sha256": "915df0cb3f38728980363bde5437ec901a23a4d0ff59f3113d1f8e9723783a34",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "edit_package",
+      "label": "edit_package-3",
+      "seconds": 10.888515300001018,
+      "exit_code": 0,
+      "log_sha256": "4b7f2df93299a71a4c9973bba3e79bd5dd6676e6593689d78c9cacffb69912fc",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "edit_package",
+      "label": "edit_package-3",
+      "seconds": 7.681687799999054,
+      "exit_code": 0,
+      "log_sha256": "d7e36cae89e9cc6c391ba6b43f4f196e7d2f1976e79087f1a9bc1f0450fb42cc",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "edit_package",
+      "label": "edit_package-3",
+      "seconds": 7.544224200000826,
+      "exit_code": 0,
+      "log_sha256": "3c032fdb7b900a796662226cdb7a1ca4ac495290adbfff90611afee2285bcb1d",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "edit_package",
+      "label": "edit_package-4",
+      "seconds": 8.080757100000483,
+      "exit_code": 0,
+      "log_sha256": "539e22c1fb0cc28368f6761002126792d01e542abdfdce3ae299e3aae094462a",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "edit_package",
+      "label": "edit_package-4",
+      "seconds": 7.689187400001174,
+      "exit_code": 0,
+      "log_sha256": "1ce9b6af30d0871a1f3217e28e7332812b21c9e7443c6c7466c254c9bad80b9d",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "edit_package",
+      "label": "edit_package-4",
+      "seconds": 9.584346099998584,
+      "exit_code": 0,
+      "log_sha256": "248a5066d46425e3d2a82735253e7e3be154e0812643591222195e4a14ce1e58",
+      "compilations": [
+        "30",
+        "20"
+      ],
+      "no_compile": false
+    },
+    {
+      "arm": "javac",
+      "scenario": "noop_package",
+      "label": "noop_package-0",
+      "seconds": 7.207877900000312,
+      "exit_code": 0,
+      "log_sha256": "68415d04fc313761dda7b2ca271531ca9d30fe273804473fd99f80b2beee23f2",
+      "compilations": [],
+      "no_compile": true
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "noop_package",
+      "label": "noop_package-0",
+      "seconds": 9.721586800000296,
+      "exit_code": 0,
+      "log_sha256": "0a21b69b720650af8cbf282899d0ec28f6aa6892c931f79531c4f190a8c514d5",
+      "compilations": [],
+      "no_compile": true
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "noop_package",
+      "label": "noop_package-0",
+      "seconds": 9.824509000000035,
+      "exit_code": 0,
+      "log_sha256": "c27549db30a003ff701899f36ac88a07f57392948a80ee706b7beaf097c0e014",
+      "compilations": [],
+      "no_compile": true
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "noop_package",
+      "label": "noop_package-1",
+      "seconds": 10.493211999999403,
+      "exit_code": 0,
+      "log_sha256": "5220cb325b2881e0175a47fc2774f08fe9e1ffade40a68b003960623eec52a61",
+      "compilations": [],
+      "no_compile": true
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "noop_package",
+      "label": "noop_package-1",
+      "seconds": 10.181166000000303,
+      "exit_code": 0,
+      "log_sha256": "a3f858297b38a254de0f46c0df6d76e57e39fccff40a53098a1d042f2c72a2eb",
+      "compilations": [],
+      "no_compile": true
+    },
+    {
+      "arm": "javac",
+      "scenario": "noop_package",
+      "label": "noop_package-1",
+      "seconds": 8.039255600000615,
+      "exit_code": 0,
+      "log_sha256": "52ede9e4e456f0a2974d26ffc8296929008af3b8b408b5f8335c46f05caa5946",
+      "compilations": [],
+      "no_compile": true
+    },
+    {
+      "arm": "rust_worker",
+      "scenario": "noop_package",
+      "label": "noop_package-2",
+      "seconds": 7.749798199998622,
+      "exit_code": 0,
+      "log_sha256": "d9389ba799e92077ebe5c513b33b25f79b4334497c6cd9a7c1389fc03793c155",
+      "compilations": [],
+      "no_compile": true
+    },
+    {
+      "arm": "javac",
+      "scenario": "noop_package",
+      "label": "noop_package-2",
+      "seconds": 7.755887299999813,
+      "exit_code": 0,
+      "log_sha256": "e3e14b7791f0862a9274595c0d9ffd7466331b0b4d53e3dc83cd9ce60f0e873b",
+      "compilations": [],
+      "no_compile": true
+    },
+    {
+      "arm": "rust_process",
+      "scenario": "noop_package",
+      "label": "noop_package-2",
+      "seconds": 7.91580520000025,
+      "exit_code": 0,
+      "log_sha256": "7c4534355623e9fee597a61dafdd756aad4619757d26a58ff75644db8cce59b6",
+      "compilations": [],
+      "no_compile": true
+    }
+  ],
+  "summary": {
+    "clean_compile": {
+      "javac": {
+        "samples_seconds": [
+          7.180604299999686,
+          7.464924500000052,
+          7.153375399999277,
+          7.988848000000871,
+          10.169482600000265
+        ],
+        "median_seconds": 7.464924500000052,
+        "mean_seconds": 7.99144696000003,
+        "min_seconds": 7.153375399999277,
+        "max_seconds": 10.169482600000265
+      },
+      "rust_process": {
+        "samples_seconds": [
+          6.620462900000348,
+          7.026977499999703,
+          6.491998400000739,
+          7.1711859999995795,
+          8.735653800000364
+        ],
+        "median_seconds": 7.026977499999703,
+        "mean_seconds": 7.209255720000146,
+        "min_seconds": 6.491998400000739,
+        "max_seconds": 8.735653800000364,
+        "saved_percent_vs_default_javac": 5.866730467271919,
+        "speedup_vs_default_javac": 1.0623236661851228
+      },
+      "rust_worker": {
+        "samples_seconds": [
+          6.412631400000464,
+          6.348871500000314,
+          6.585145199998806,
+          7.399392900000748,
+          8.299003000000084
+        ],
+        "median_seconds": 6.585145199998806,
+        "mean_seconds": 7.009008800000084,
+        "min_seconds": 6.348871500000314,
+        "max_seconds": 8.299003000000084,
+        "saved_percent_vs_default_javac": 11.785508346417172,
+        "speedup_vs_default_javac": 1.1336005924366566
+      }
+    },
+    "clean_package": {
+      "javac": {
+        "samples_seconds": [
+          11.113630400001057,
+          9.683219000000463,
+          9.730799700000716,
+          9.68442099999993,
+          11.560089599999628
+        ],
+        "median_seconds": 9.730799700000716,
+        "mean_seconds": 10.354431940000358,
+        "min_seconds": 9.683219000000463,
+        "max_seconds": 11.560089599999628
+      },
+      "rust_process": {
+        "samples_seconds": [
+          11.167272400000002,
+          8.26507329999913,
+          7.983706600000005,
+          7.863928800001304,
+          9.830651500000386
+        ],
+        "median_seconds": 8.26507329999913,
+        "mean_seconds": 9.022126520000166,
+        "min_seconds": 7.863928800001304,
+        "max_seconds": 11.167272400000002,
+        "saved_percent_vs_default_javac": 15.062753783756111,
+        "speedup_vs_default_javac": 1.1773397944337336
+      },
+      "rust_worker": {
+        "samples_seconds": [
+          7.479350000001432,
+          7.730066099999021,
+          7.830620899998394,
+          7.929497099999935,
+          10.366601399999126
+        ],
+        "median_seconds": 7.830620899998394,
+        "mean_seconds": 8.267227099999582,
+        "min_seconds": 7.479350000001432,
+        "max_seconds": 10.366601399999126,
+        "saved_percent_vs_default_javac": 19.527468025081053,
+        "speedup_vs_default_javac": 1.2426600424498537
+      }
+    },
+    "edit_package": {
+      "javac": {
+        "samples_seconds": [
+          12.630968999999823,
+          13.293533500000194,
+          11.065342399999281,
+          10.888515300001018,
+          9.584346099998584
+        ],
+        "median_seconds": 11.065342399999281,
+        "mean_seconds": 11.49254125999978,
+        "min_seconds": 9.584346099998584,
+        "max_seconds": 13.293533500000194
+      },
+      "rust_process": {
+        "samples_seconds": [
+          9.419562799999767,
+          11.091779700000188,
+          8.694296600000598,
+          7.681687799999054,
+          8.080757100000483
+        ],
+        "median_seconds": 8.694296600000598,
+        "mean_seconds": 8.993616800000018,
+        "min_seconds": 7.681687799999054,
+        "max_seconds": 11.091779700000188,
+        "saved_percent_vs_default_javac": 21.42767674318724,
+        "speedup_vs_default_javac": 1.2727127804678897
+      },
+      "rust_worker": {
+        "samples_seconds": [
+          8.684413199998744,
+          10.626507400000264,
+          9.274404499999946,
+          7.544224200000826,
+          7.689187400001174
+        ],
+        "median_seconds": 8.684413199998744,
+        "mean_seconds": 8.76374734000019,
+        "min_seconds": 7.544224200000826,
+        "max_seconds": 10.626507400000264,
+        "saved_percent_vs_default_javac": 21.516995262620085,
+        "speedup_vs_default_javac": 1.2741612064245034
+      }
+    },
+    "noop_package": {
+      "javac": {
+        "samples_seconds": [
+          7.207877900000312,
+          8.039255600000615,
+          7.755887299999813
+        ],
+        "median_seconds": 7.755887299999813,
+        "mean_seconds": 7.667673600000247,
+        "min_seconds": 7.207877900000312,
+        "max_seconds": 8.039255600000615
+      },
+      "rust_process": {
+        "samples_seconds": [
+          9.721586800000296,
+          10.493211999999403,
+          7.91580520000025
+        ],
+        "median_seconds": 9.721586800000296,
+        "mean_seconds": 9.376867999999982,
+        "min_seconds": 7.91580520000025,
+        "max_seconds": 10.493211999999403,
+        "saved_percent_vs_default_javac": -25.34461144117617,
+        "speedup_vs_default_javac": 0.7978005504203879
+      },
+      "rust_worker": {
+        "samples_seconds": [
+          9.824509000000035,
+          10.181166000000303,
+          7.749798199998622
+        ],
+        "median_seconds": 9.824509000000035,
+        "mean_seconds": 9.251824399999654,
+        "min_seconds": 7.749798199998622,
+        "max_seconds": 10.181166000000303,
+        "saved_percent_vs_default_javac": -26.67163175514775,
+        "speedup_vs_default_javac": 0.7894427395811623
+      }
+    }
+  },
+  "validation": {
+    "javac": {
+      "tracked_files_restored": true,
+      "main_classes": 30,
+      "test_classes": 28,
+      "boot_jar_classes_match": true,
+      "class_major": 61,
+      "official_tests": {
+        "tests": 83,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 4,
+        "passed": 79,
+        "suites": [
+          {
+            "name": "org.springframework.samples.petclinic.model.ValidatorTests",
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.MySqlIntegrationTests",
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 2
+          },
+          {
+            "name": "org.springframework.samples.petclinic.owner.OwnerControllerTests",
+            "tests": 18,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.owner.OwnerTests",
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.owner.PetControllerTests",
+            "tests": 14,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.owner.PetTypeFormatterTests",
+            "tests": 3,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.owner.PetValidatorTests",
+            "tests": 7,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.owner.VisitControllerTests",
+            "tests": 5,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.PetClinicConcurrencyTests",
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.PetClinicIntegrationTests",
+            "tests": 5,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.PostgresIntegrationTests",
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 2
+          },
+          {
+            "name": "org.springframework.samples.petclinic.service.ClinicServiceTests",
+            "tests": 12,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.system.CrashControllerIntegrationTests",
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.system.CrashControllerTests",
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.system.I18nPropertiesSyncTest",
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.system.WelcomeControllerTests",
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.vet.VetControllerTests",
+            "tests": 3,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.vet.VetTests",
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        ],
+        "log_sha256": "8e2c058dddf26f863d1bc24b24ace00570dfdf4aed58321d5e7b5a9774b23846"
+      },
+      "jar_sha256": "65690a314eacab064469a2c2876ccc6ab81addf0d1aed44d44768f3e428e29dd",
+      "http": [
+        {
+          "path": "/",
+          "status": 200,
+          "expected_text": "Welcome",
+          "response_bytes": 2751
+        },
+        {
+          "path": "/owners?lastName=",
+          "status": 200,
+          "expected_text": "Owners",
+          "response_bytes": 4792
+        },
+        {
+          "path": "/owners/1",
+          "status": 200,
+          "expected_text": "Owner Information",
+          "response_bytes": 4373
+        },
+        {
+          "path": "/vets.html",
+          "status": 200,
+          "expected_text": "Veterinarians",
+          "response_bytes": 4083
+        }
+      ],
+      "jvm_verify_all": true
+    },
+    "rust_process": {
+      "tracked_files_restored": true,
+      "main_classes": 30,
+      "test_classes": 28,
+      "boot_jar_classes_match": true,
+      "class_major": 61,
+      "official_tests": {
+        "tests": 83,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 4,
+        "passed": 79,
+        "suites": [
+          {
+            "name": "org.springframework.samples.petclinic.model.ValidatorTests",
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.MySqlIntegrationTests",
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 2
+          },
+          {
+            "name": "org.springframework.samples.petclinic.owner.OwnerControllerTests",
+            "tests": 18,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.owner.OwnerTests",
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.owner.PetControllerTests",
+            "tests": 14,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.owner.PetTypeFormatterTests",
+            "tests": 3,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.owner.PetValidatorTests",
+            "tests": 7,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.owner.VisitControllerTests",
+            "tests": 5,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.PetClinicConcurrencyTests",
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.PetClinicIntegrationTests",
+            "tests": 5,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.PostgresIntegrationTests",
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 2
+          },
+          {
+            "name": "org.springframework.samples.petclinic.service.ClinicServiceTests",
+            "tests": 12,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.system.CrashControllerIntegrationTests",
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.system.CrashControllerTests",
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.system.I18nPropertiesSyncTest",
+            "tests": 2,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.system.WelcomeControllerTests",
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.vet.VetControllerTests",
+            "tests": 3,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "org.springframework.samples.petclinic.vet.VetTests",
+            "tests": 1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        ],
+        "log_sha256": "7cf9d22cc27897eda872eec15e9f209f2493f64cf8139546c788ebeb16f24052"
+      },
+      "jar_sha256": "5de9e6d917b662feb59bb096ed9b2012907a8d498aff304b4a2a3adf51cc43ec",
+      "http": [
+        {
+          "path": "/",
+          "status": 200,
+          "expected_text": "Welcome",
+          "response_bytes": 2751
+        },
+        {
+          "path": "/owners?lastName=",
+          "status": 200,
+          "expected_text": "Owners",
+          "response_bytes": 4792
+        },
+        {
+          "path": "/owners/1",
+          "status": 200,
+          "expected_text": "Owner Information",
+          "response_bytes": 4373
+        },
+        {
+          "path": "/vets.html",
+          "status": 200,
+          "expected_text": "Veterinarians",
+          "response_bytes": 4083
+        }
+      ],
+      "jvm_verify_all": true
+    },
+    "rust_worker": {
+      "tracked_files_restored": true,
+      "main_classes": 30,
+      "test_classes": 28,
+      "boot_jar_classes_match": true,
+      "class_major": 61,
+      "jar_sha256": "5de9e6d917b662feb59bb096ed9b2012907a8d498aff304b4a2a3adf51cc43ec",
+      "http": [
+        {
+          "path": "/",
+          "status": 200,
+          "expected_text": "Welcome",
+          "response_bytes": 2751
+        },
+        {
+          "path": "/owners?lastName=",
+          "status": 200,
+          "expected_text": "Owners",
+          "response_bytes": 4792
+        },
+        {
+          "path": "/owners/1",
+          "status": 200,
+          "expected_text": "Owner Information",
+          "response_bytes": 4373
+        },
+        {
+          "path": "/vets.html",
+          "status": 200,
+          "expected_text": "Veterinarians",
+          "response_bytes": 4083
+        }
+      ],
+      "jvm_verify_all": true
+    }
+  },
+  "commands": {
+    "javac": [
+      "mvn",
+      "-o",
+      "-B",
+      "-ntp",
+      "-DskipTests",
+      "<scenario goals>"
+    ],
+    "rust_process": [
+      "mvn",
+      "-o",
+      "-B",
+      "-ntp",
+      "-DskipTests",
+      "-Dmaven.compiler.fork=true",
+      "-Dmaven.compiler.executable=<rust-javac>",
+      "-Dmaven.compiler.proc=none",
+      "<scenario goals>"
+    ],
+    "rust_worker": [
+      "mvn",
+      "-o",
+      "-B",
+      "-ntp",
+      "-DskipTests",
+      "-Dmaven.compiler.fork=true",
+      "-Dmaven.compiler.executable=<rust-javac>",
+      "-Dmaven.compiler.proc=none",
+      "<scenario goals>"
+    ]
+  },
+  "worker_startup_in_measured_builds": false,
+  "compiler_unchanged": true,
+  "validation_retry": {
+    "previous_failure": "Offline test validation initially lacked surefire-junit-platform 3.6.1. Dependencies were fetched outside measurement; preserved samples were then validated successfully.",
+    "previous_report_sha256": "ee53f3ea0e0f25ee07e0f0cd6a60b0597b40fcacc34341ae1c4d7d330c890d60",
+    "measured_samples_reused_without_retiming": true
+  },
+  "worker_and_process_class_bytes_identical": true,
+  "date": "2026-12-11",
+  "machine": {
+    "cpu": "Intel Core i5-13600K",
+    "physical_cores": 14,
+    "logical_processors": 20,
+    "ram_gib_nominal": 24,
+    "os": "Windows 11 Pro"
+  },
+  "tools": {
+    "maven": "3.9.12",
+    "maven_compiler_plugin": "3.16.0",
+    "plexus_compiler": "2.17.0",
+    "spring_boot": "4.2.0",
+    "target_release": 17,
+    "python": "3.13.2"
+  },
+  "successful_measured_builds": 54,
+  "input_manifest_sha256": "54e8076e54502d48cf73fbb19157606d3a537e1cb173b98aca2adc59e3c252ff",
+  "profile_verification": {
+    "rust": {
+      "exit_code": 0,
+      "forked": true,
+      "log_sha256": "8c9ba27011773b97849a942d642ae0d372ea2e237fc01d43dcc1e2bd8772c42d"
+    },
+    "default": {
+      "exit_code": 0,
+      "forked": false,
+      "log_sha256": "a83fb792b000ae9f4a978151cb82fc593b44f2f236485570390e4737a8847152"
+    },
+    "changed_tracked_files": [
+      "pom.xml"
+    ]
+  },
+  "cli_validation": {
+    "focused_tests_passed": 10,
+    "focused_tests_failed": 0,
+    "full_native_suite_rerun": false,
+    "regression": "Maven Compiler Plugin 3.16 / Plexus 2.17 could not parse the original -version output; a javac compatibility prefix with Rust identity fixes detection.",
+    "original_failure_log_sha256": "cb5453502778c0694fbd945fb1044ac969a285b23379547807f374ed17ced19d"
+  },
+  "limits": [
+    "These results measure a small 30-main-source, 20-test-source official sample; they are not a universal Spring Boot/Maven/Gradle speedup.",
+    "Default javac uses the original in-process API; Rust forks the native CLI and explicitly disables annotation processing. This sample needs no processors.",
+    "The worker is started and warmed before timing; its startup and lifetime management add setup cost.",
+    "No-edit builds skip both Java compilers. Their measured slowdown is retained and does not establish compiler throughput.",
+    "Desktop background applications were not disabled. Every formal sample is retained.",
+    "Test runner dependencies were fetched after timing to resolve an initial offline validation failure; all original timing samples remain unchanged.",
+    "The original CycloneDX task skips itself in offline mode. No dependency downloads or test execution are timed.",
+    "Gradle and IDE builds were not measured in this experiment."
+  ],
+  "measured_binary_snapshot_time_local": "2026-12-11T12:15:12+08:00",
+  "later_workspace_binary_sha256": "7fe531292a42ce833d358a24519a7501f80931c8acd6a9fdba8880a5d3b74b16",
+  "later_workspace_binary_is_measured": false,
+  "known_background_activity": "The shared workspace compiler was rebuilt during this session (12:20). All timing, artifact validation and demo builds used the unchanged frozen 12:15 binary. The later workspace build is not measured. Desktop/background work was not isolated.",
+  "videos": {
+    "terminal-replay.mp4": {
+      "sha256": "4c40755f479c422f4a526a0e9ac244a62253efc2e38402bd9d2444fde310d857",
+      "bytes": 425764
+    },
+    "results-animation.mp4": {
+      "sha256": "d096e1f0425e1de23bd1d6708ac9e8c851ee0c647c10abcac85801ea5bf06da8",
+      "bytes": 522637
+    }
+  },
+  "demo_sample": {
+    "javac": {
+      "seconds": 11.81550580000112,
+      "exit_code": 0
+    },
+    "rust_process": {
+      "seconds": 10.443895399999747,
+      "exit_code": 0
+    }
+  },
+  "noop_followup": "NOOP_DIAGNOSIS.zh-CN.md",
+  "noop_interpretation": "The original Rust no-edit row denotes Rust configuration; no Rust process runs. A missing-compiler canary succeeds, and the plugin returns before backend invocation. Same-directory crossover measurements show variable non-compiler overhead; the original 25.3% is not established as a stable Rust-specific penalty.",
+  "compile_share_followup": "COMPILE_SHARE.zh-CN.md"
+}
