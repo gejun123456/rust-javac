@@ -142,10 +142,13 @@ pub(crate) fn validate_type_decl(
         validator.validate_field(field, index)?;
         definite::field(field, catalog, type_decl.name)?;
     }
-    for method in &type_decl.methods {
-        validator.validate_method(method)?;
-        definite::method(method, catalog, type_decl.name)?;
-    }
+    crate::compiler::parallel::try_chunks(&type_decl.methods, 48, |methods| -> ValidateResult<()> {
+        for method in methods {
+            validator.validate_method(method)?;
+            definite::method(method, catalog, type_decl.name)?;
+        }
+        Ok(())
+    })?;
     for init in &type_decl.initializers {
         let mut scope = MethodScope::default();
         scope.declared_type_variables = init.body.declared_type_variables.clone();

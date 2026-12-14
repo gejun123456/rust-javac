@@ -23,6 +23,26 @@ pub(crate) struct JavaSource {
     pub source: String,
     pub parse: Parse,
     pub is_primary: bool,
+    pub requires_java15: bool,
+}
+
+// Check normalized literal tokens so Unicode escapes obey the same eligibility
+// rules as parsing. This also covers annotation values and unused declarations.
+fn requires_java15_literal(parse: &Parse) -> bool {
+    JavaSyntaxNode::new_root(parse.green_node.clone())
+        .descendants_with_tokens()
+        .filter_map(|element| element.into_token())
+        .any(|token| {
+            if token.kind() == JavaSyntaxKind::TextBlockLiteral { return true; }
+            if !matches!(token.kind(), JavaSyntaxKind::StringLiteral | JavaSyntaxKind::CharLiteral) {
+                return false;
+            }
+            let mut characters = token.text().chars();
+            while let Some(character) = characters.next() {
+                if character == '\\' && characters.next() == Some('s') { return true; }
+            }
+            false
+        })
 }
 
 impl JavaSource {
@@ -31,6 +51,7 @@ impl JavaSource {
         Self {
             label,
             source,
+            requires_java15: is_primary && source_version < 15 && requires_java15_literal(&parse),
             parse,
             is_primary,
         }
@@ -93,6 +114,34 @@ pub(super) fn register_members(
     register_members_refs(catalog, errors, &refs);
 }
 
+// Each phase reads the catalog established by the previous phase. Collect
+// independently, then publish in source order, even when a large file finishes last.
+fn map_sources<T: Sync, U: Send>(sources: &[T], work: impl Fn(&T) -> U + Sync) -> Vec<U> {
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let workers = std::thread::available_parallelism().map(usize::from).unwrap_or(4)
+        .min(16).min(sources.len() / 8);
+    if workers < 2 {
+        return sources.iter().map(work).collect();
+    }
+    let slots: Vec<_> = (0..sources.len()).map(|_| Mutex::new(None)).collect();
+    let next = AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        let run = || loop {
+            let idx = next.fetch_add(1, Ordering::Relaxed);
+            let Some(source) = sources.get(idx) else { break; };
+            let result = work(source);
+            *slots[idx].lock().unwrap() = Some(result);
+        };
+        for _ in 1..workers {
+            scope.spawn(run);
+        }
+        run();
+    });
+    slots.into_iter().map(|slot| slot.into_inner().unwrap().unwrap()).collect()
+}
+
 pub(super) fn register_members_refs(
     catalog: &mut ClassCatalog,
     errors: &mut Vec<String>,
@@ -103,16 +152,11 @@ pub(super) fn register_members_refs(
     // A superclass may expose a member type used by an earlier input's own
     // extends/implements clause. Complete that dependency graph before using
     // it to resolve field and method signatures, regardless of input order.
-    let parsed_headers: Vec<(&JavaSource, Option<String>, SourceImports)> = sources
-        .iter()
-        .filter(|source| source.parse.errors.is_empty())
-        .map(|source| {
-            let root = JavaSyntaxNode::new_root(source.parse.green_node.clone());
-            let package = package_name_from_root(&root);
-            let imports = SourceImports::from_root(&root);
-            (*source, package, imports)
-        })
-        .collect();
+    let valid: Vec<_> = sources.iter().copied().filter(|source| source.parse.errors.is_empty()).collect();
+    let parsed_headers = map_sources(&valid, |&source| {
+        let root = JavaSyntaxNode::new_root(source.parse.green_node.clone());
+        (source, package_name_from_root(&root), SourceImports::from_root(&root))
+    });
     // Stage 1a: Register all source type headers (names, flags, interfaces,
     // inner classes, type parameter names) in one write lock so parent and
     // member signature resolution can see enclosing scopes and flags across
@@ -137,8 +181,8 @@ pub(super) fn register_members_refs(
     // generic class bounds, generic parent types, fields, and methods.
     let max_passes = parsed_headers.len().max(1) + 1;
     for _ in 0..max_passes {
-        let mut new_parents = Vec::new();
-        for (source, package, imports) in &parsed_headers {
+        let parents = map_sources(&parsed_headers, |(source, package, imports)| {
+            let mut new_parents = Vec::new();
             let root = JavaSyntaxNode::new_root(source.parse.green_node.clone());
             collect_parent_nodes(
                 catalog,
@@ -148,16 +192,17 @@ pub(super) fn register_members_refs(
                 None,
                 &mut new_parents,
             );
-        }
-        if !catalog.insert_parents_bulk(new_parents) {
+            new_parents
+        });
+        if !catalog.insert_parents_bulk(parents.into_iter().flatten().collect()) {
             break;
         }
     }
 
     // Stage 1c: Resolve class type parameter bounds, enclosing instances, and
     // generic parent types in outer-before-inner order, then apply in one lock.
-    let mut sig_batch = crate::call_resolver::SourceTypeSigBatch::default();
-    for (source, package, imports) in &parsed_headers {
+    let signatures = map_sources(&parsed_headers, |(source, package, imports)| {
+        let mut sig_batch = crate::call_resolver::SourceTypeSigBatch::default();
         let root = JavaSyntaxNode::new_root(source.parse.green_node.clone());
         if let Some(unit) = AstCompilationUnit::cast(root) {
             for decl in unit.type_decls() {
@@ -173,6 +218,13 @@ pub(super) fn register_members_refs(
                 );
             }
         }
+        sig_batch
+    });
+    let mut sig_batch = crate::call_resolver::SourceTypeSigBatch::default();
+    for batch in signatures {
+        sig_batch.enclosing_instances.extend(batch.enclosing_instances);
+        sig_batch.class_type_parameters.extend(batch.class_type_parameters);
+        sig_batch.parent_types.extend(batch.parent_types);
     }
     catalog.apply_source_type_sig_batch(sig_batch);
 
@@ -185,74 +237,23 @@ pub(super) fn register_members_refs(
         eprintln!("TRACE registering {} source files in parallel", parsed_headers.len());
     }
     // Stage 2: Resolve fields, methods, constructors, and record components in parallel.
-    let worker_count = std::thread::available_parallelism()
-        .map(usize::from)
-        .unwrap_or(4)
-        .min(16)
-        .max(1)
-        .min(parsed_headers.len().max(1));
-    let batches = if worker_count <= 1 || parsed_headers.len() < 8 {
-        parsed_headers
-            .iter()
-            .map(|(source, package, imports)| {
-                let root = JavaSyntaxNode::new_root(source.parse.green_node.clone());
-                let mut batch = crate::call_resolver::SourceMemberBatch::default();
-                if let Some(unit) = AstCompilationUnit::cast(root) {
-                    for decl in unit.type_decls() {
-                        collect_source_type_batch(
-                            &mut batch,
-                            &lookup_catalog,
-                            decl.syntax(),
-                            package.as_deref(),
-                            imports,
-                            None,
-                        );
-                    }
-                }
-                batch
-            })
-            .collect::<Vec<_>>()
-    } else {
-        use std::sync::atomic::{AtomicUsize, Ordering};
-        use std::sync::Mutex;
-        let slots: Vec<Mutex<Option<crate::call_resolver::SourceMemberBatch>>> =
-            (0..parsed_headers.len()).map(|_| Mutex::new(None)).collect();
-        let next_idx = AtomicUsize::new(0);
-        std::thread::scope(|scope| {
-            for _ in 0..worker_count {
-                let next_idx = &next_idx;
-                let parsed_headers = &parsed_headers;
-                let slots = &slots;
-                let lookup_catalog = &lookup_catalog;
-                scope.spawn(move || loop {
-                    let idx = next_idx.fetch_add(1, Ordering::Relaxed);
-                    if idx >= parsed_headers.len() {
-                        break;
-                    }
-                    let (source, ref package, ref imports) = parsed_headers[idx];
-                    let root = JavaSyntaxNode::new_root(source.parse.green_node.clone());
-                    let mut batch = crate::call_resolver::SourceMemberBatch::default();
-                    if let Some(unit) = AstCompilationUnit::cast(root) {
-                        for decl in unit.type_decls() {
-                            collect_source_type_batch(
-                                &mut batch,
-                                lookup_catalog,
-                                decl.syntax(),
-                                package.as_deref(),
-                                imports,
-                                None,
-                            );
-                        }
-                    }
-                    *slots[idx].lock().unwrap() = Some(batch);
-                });
+    let batches = map_sources(&parsed_headers, |(source, package, imports)| {
+        let root = JavaSyntaxNode::new_root(source.parse.green_node.clone());
+        let mut batch = crate::call_resolver::SourceMemberBatch::default();
+        if let Some(unit) = AstCompilationUnit::cast(root) {
+            for decl in unit.type_decls() {
+                collect_source_type_batch(
+                    &mut batch,
+                    &lookup_catalog,
+                    decl.syntax(),
+                    package.as_deref(),
+                    imports,
+                    None,
+                );
             }
-        });
-        slots
-            .into_iter()
-            .map(|slot| slot.into_inner().unwrap().unwrap())
-            .collect::<Vec<_>>()
-    };
+        }
+        batch
+    });
     catalog.apply_source_member_batches(batches);
 }
 

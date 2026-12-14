@@ -1,3 +1,4 @@
+mod archive_reader;
 #[path = "classpath/classfile_meta.rs"]
 mod classfile_meta;
 #[path = "classpath/source.rs"]
@@ -5,6 +6,7 @@ mod source;
 #[path = "classpath/cache.rs"]
 pub(crate) mod cache;
 
+use self::archive_reader::ArchiveReader;
 pub(crate) use self::source::JavaSource;
 pub(crate) use self::classfile_meta::{BadMemberClass, BadMemberKind};
 pub(crate) use self::source::register_scoped_type;
@@ -13,7 +15,7 @@ use crate::call_resolver::BinaryNameIndex;
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::fs;
-use std::io::{BufReader, Cursor, Read, Seek, SeekFrom};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Weak};
@@ -50,23 +52,6 @@ enum ClassLocation {
     LooseClassFile(PathBuf),
 }
 
-enum ArchiveReader {
-    File(BufReader<fs::File>),
-    Snapshot(Cursor<Arc<[u8]>>),
-}
-
-impl Read for ArchiveReader {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        match self { Self::File(r) => r.read(buf), Self::Snapshot(r) => r.read(buf) }
-    }
-}
-
-impl Seek for ArchiveReader {
-    fn seek(&mut self, pos: SeekFrom) -> std::io::Result<u64> {
-        match self { Self::File(r) => r.seek(pos), Self::Snapshot(r) => r.seek(pos) }
-    }
-}
-
 struct ArchiveSlot {
     reader: Mutex<ZipArchive<ArchiveReader>>,
     platform: bool,
@@ -101,6 +86,7 @@ impl std::fmt::Debug for ClassLocation {
 struct LazyClasspathProvider {
     archives: Vec<Arc<ArchiveSlot>>,
     locations: Arc<HashMap<String, ClassLocation>>,
+    profile: bool,
 }
 
 // Cache only immutable names/locations. Archive handles are rebuilt from this
@@ -165,7 +151,11 @@ impl ClassMetadataProvider for LazyClasspathProvider {
                 meta
             }
             ClassLocation::LooseClassFile(path) => {
+                let start = self.profile.then(std::time::Instant::now);
                 let mut meta = classfile_meta::parse_class_metadata(&fs::read(path).map_err(|error| error.to_string())?)?;
+                if let Some(start) = start {
+                    eprintln!("PROFILE\tloose_metadata\t{:.3}\tclass={internal_name}", start.elapsed().as_secs_f64() * 1000.0);
+                }
                 meta.preview_feature = false;
                 meta.preview_members.clear();
                 meta
@@ -412,11 +402,15 @@ pub(crate) fn build_class_catalog(
         }
     }
 
+    let scan_start = std::time::Instant::now();
     for entry in classpath_entries(classpath) {
         if trace {
             eprintln!("TRACE scanning {}", entry.display());
         }
         collect_classpath_entry(&entry, &mut ordered_items, &mut errors);
+    }
+    if profile {
+        eprintln!("PROFILE\tclasspath_enumerate\t{:.3}\titems={}", scan_start.elapsed().as_secs_f64() * 1000.0, ordered_items.len());
     }
     ordered_items.extend(deferred_jmods);
 
@@ -504,10 +498,14 @@ pub(crate) fn build_class_catalog(
                     }
                     let idx = archive_order[pos];
                     let (ref path, kind) = archive_specs[idx];
+                    let start = profile.then(std::time::Instant::now);
                     let res = match cache {
                         Some(cache) => cache.scan(path, kind, java_version),
                         None => scan_archive_index(path, kind, java_version),
                     };
+                    if let Some(start) = start {
+                        eprintln!("PROFILE\tarchive_scan\t{:.3}\t{}", start.elapsed().as_secs_f64() * 1000.0, path.display());
+                    }
                     *archive_slots[idx].lock().unwrap() = Some(res);
                 }
                 loop {
@@ -517,7 +515,10 @@ pub(crate) fn build_class_catalog(
                     }
                     let path = &source_files[idx];
                     let res = match fs::read_to_string(path) {
-                        Ok(src) => Ok(JavaSource::parse_new(path.clone(), src, true, java_version)),
+                        Ok(src) => Ok(match cache {
+                            Some(cache) => cache.primary(path.clone(), src, java_version),
+                            None => JavaSource::parse_new(path.clone(), src, true, java_version),
+                        }),
                         Err(err) => Err(format!("failed to read {path}: {err}")),
                     };
                     *primary_slots[idx].lock().unwrap() = Some(res);
@@ -755,6 +756,7 @@ pub(crate) fn build_class_catalog(
     catalog.set_metadata_provider(Arc::new(LazyClasspathProvider {
         archives,
         locations,
+        profile,
     }));
 
     for name in &source_type_names {
@@ -793,7 +795,7 @@ pub(crate) fn build_class_catalog(
 fn scan_archive_index(path: &Path, kind: ArchiveKind, source_version: u32) -> Result<ScannedArchive, String> {
     let file = fs::File::open(path)
         .map_err(|error| format!("failed to open jar {}: {}", path.display(), error))?;
-    scan_archive_reader(path, kind, source_version, ArchiveReader::File(BufReader::with_capacity(64 * 1024, file)), false)
+    scan_archive_reader(path, kind, source_version, ArchiveReader::file(file), false)
 }
 
 fn scan_archive_reader(path: &Path, kind: ArchiveKind, source_version: u32, reader: ArchiveReader, cached: bool) -> Result<ScannedArchive, String> {

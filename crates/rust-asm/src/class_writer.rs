@@ -2008,8 +2008,20 @@ impl ClassFileWriter {
         write_u2(&mut out, class_node.major_version);
 
         let mut class_attributes = class_node.attributes.clone();
-        let mut methods = class_node.methods.clone();
-        resolve_invokedynamic_methods(&mut methods, &mut cp, &mut class_attributes);
+        // MethodVisitor resolves bootstrap references on commit. Only a
+        // symbolic invokedynamic from a tree client needs a mutable copy.
+        let mut resolved;
+        let methods = if class_node.methods.iter().any(|method| {
+            method.instructions.insns().iter().any(|insn| {
+                matches!(insn, Insn::InvokeDynamic(node) if node.method_index == 0)
+            })
+        }) {
+            resolved = class_node.methods.clone();
+            resolve_invokedynamic_methods(&mut resolved, &mut cp, &mut class_attributes);
+            &resolved
+        } else {
+            &class_node.methods
+        };
         if let Some(source_file) = &class_node.source_file {
             class_attributes.retain(|attr| !matches!(attr, AttributeInfo::SourceFile { .. }));
             let source_index = ensure_utf8(&mut cp, source_file);
@@ -2027,12 +2039,13 @@ impl ClassFileWriter {
             cp = builder.into_pool();
         }
 
+        let mut cp = OutputPool::new(cp, methods.len());
         let mut attribute_names = Vec::new();
         collect_attribute_names(&class_attributes, &mut attribute_names);
         for field in &class_node.fields {
             collect_attribute_names(&field.attributes, &mut attribute_names);
         }
-        for method in &methods {
+        for method in methods {
             collect_attribute_names(&method.attributes, &mut attribute_names);
             if method.has_code {
                 attribute_names.push("Code".to_string());
@@ -2040,11 +2053,11 @@ impl ClassFileWriter {
             }
         }
         for name in attribute_names {
-            ensure_utf8(&mut cp, &name);
+            cp.utf8(&name);
         }
-        for method in &methods {
-            ensure_utf8(&mut cp, &method.name);
-            ensure_utf8(&mut cp, &method.descriptor);
+        for method in methods {
+            cp.utf8(&method.name);
+            cp.utf8(&method.descriptor);
         }
 
         let mut precomputed_stack_maps: Vec<Option<Vec<StackMapFrame>>> =
@@ -2053,18 +2066,18 @@ impl ClassFileWriter {
         let compute_frames = self.options & COMPUTE_FRAMES != 0;
         let compute_maxs_flag = self.options & COMPUTE_MAXS != 0;
         if compute_frames {
-            ensure_utf8(&mut cp, "StackMapTable");
-            for method in &methods {
+            cp.utf8("StackMapTable");
+            for method in methods {
                 if method.has_code {
                     let code = method_code_attribute(method, true)?;
                     let maxs = if compute_maxs_flag {
-                        Some(compute_maxs(method, class_node, &code, &cp)?)
+                        Some(compute_maxs(method, class_node, &code, &cp.entries)?)
                     } else {
                         None
                     };
                     let max_locals = maxs.map(|item| item.1).unwrap_or(code.max_locals);
                     let stack_map =
-                        compute_stack_map_table(method, class_node, &code, &mut cp, max_locals)?;
+                        compute_stack_map_table(method, class_node, &code, &mut cp.entries, max_locals)?;
                     precomputed_stack_maps.push(Some(stack_map));
                     precomputed_maxs.push(maxs);
                 } else {
@@ -2073,10 +2086,10 @@ impl ClassFileWriter {
                 }
             }
         } else if compute_maxs_flag {
-            for method in &methods {
+            for method in methods {
                 if method.has_code {
                     let code = method_code_attribute(method, false)?;
-                    precomputed_maxs.push(Some(compute_maxs(method, class_node, &code, &cp)?));
+                    precomputed_maxs.push(Some(compute_maxs(method, class_node, &code, &cp.entries)?));
                 } else {
                     precomputed_maxs.push(None);
                 }
@@ -2088,18 +2101,18 @@ impl ClassFileWriter {
         }
 
         let super_class = match class_node.super_name.as_deref() {
-            Some(name) => ensure_class(&mut cp, name),
+            Some(name) => ensure_class(&mut cp.entries, name),
             None => {
                 // JVMS 4.1 requires a zero super_class for module descriptors.
                 if class_node.name == "java/lang/Object" || class_node.access_flags & constants::ACC_MODULE != 0 {
                     0
                 } else {
-                    ensure_class(&mut cp, "java/lang/Object")
+                    ensure_class(&mut cp.entries, "java/lang/Object")
                 }
             }
         };
 
-        write_constant_pool(&mut out, &cp)?;
+        write_constant_pool(&mut out, &cp.entries)?;
         write_u2(&mut out, class_node.access_flags);
         write_u2(&mut out, class_node.this_class);
         write_u2(&mut out, super_class);
@@ -2139,13 +2152,47 @@ impl ClassFileWriter {
     }
 }
 
+// Keep CP insertion order and the first index for duplicate UTF-8 entries.
+// A linear scan is cheaper for small classes. Large classes would otherwise
+// scan the entire pool repeatedly for each method and nested Code attribute.
+struct OutputPool {
+    entries: Vec<CpInfo>,
+    names: Option<HashMap<String, u16>>,
+}
+
+impl OutputPool {
+    fn new(entries: Vec<CpInfo>, methods: usize) -> Self {
+        let names = (methods >= 32 && entries.len() >= 256).then(|| {
+            let mut names = HashMap::with_capacity(entries.len());
+            for (i, entry) in entries.iter().enumerate() {
+                if let CpInfo::Utf8(value) = entry {
+                    names.entry(value.clone()).or_insert(i as u16);
+                }
+            }
+            names
+        });
+        Self { entries, names }
+    }
+
+    fn utf8(&mut self, value: &str) -> u16 {
+        if let Some(index) = self.names.as_ref().and_then(|names| names.get(value)) {
+            return *index;
+        }
+        let index = ensure_utf8(&mut self.entries, value);
+        if let Some(names) = &mut self.names {
+            names.insert(value.to_owned(), index);
+        }
+        index
+    }
+}
+
 fn write_field(
     out: &mut Vec<u8>,
     field: &FieldNode,
-    cp: &mut Vec<CpInfo>,
+    cp: &mut OutputPool,
 ) -> Result<(), ClassWriteError> {
-    let name_index = ensure_utf8(cp, &field.name);
-    let descriptor_index = ensure_utf8(cp, &field.descriptor);
+    let name_index = cp.utf8(&field.name);
+    let descriptor_index = cp.utf8(&field.descriptor);
     write_u2(out, field.access_flags);
     write_u2(out, name_index);
     write_u2(out, descriptor_index);
@@ -2160,13 +2207,13 @@ fn write_method(
     out: &mut Vec<u8>,
     method: &MethodNode,
     class_node: &ClassNode,
-    cp: &mut Vec<CpInfo>,
+    cp: &mut OutputPool,
     options: u32,
     precomputed_stack_map: Option<&Vec<StackMapFrame>>,
     precomputed_maxs: Option<(u16, u16)>,
 ) -> Result<(), ClassWriteError> {
-    let name_index = ensure_utf8(cp, &method.name);
-    let descriptor_index = ensure_utf8(cp, &method.descriptor);
+    let name_index = cp.utf8(&method.name);
+    let descriptor_index = cp.utf8(&method.descriptor);
     write_u2(out, method.access_flags);
     write_u2(out, name_index);
     write_u2(out, descriptor_index);
@@ -2532,7 +2579,7 @@ fn cp_package_name_raw(cp: &[CpInfo], index: u16) -> Result<&str, String> {
 fn write_attribute(
     out: &mut Vec<u8>,
     attr: &AttributeInfo,
-    cp: &mut Vec<CpInfo>,
+    cp: &mut OutputPool,
     method_ctx: Option<(&MethodNode, &ClassNode)>,
     options: u32,
     precomputed_stack_map: Option<&Vec<StackMapFrame>>,
@@ -2540,7 +2587,7 @@ fn write_attribute(
 ) -> Result<(), ClassWriteError> {
     match attr {
         AttributeInfo::Code(code) => {
-            let name_index = ensure_utf8(cp, "Code");
+            let name_index = cp.utf8("Code");
             let mut info = Vec::new();
             let mut code_attributes = code.attributes.clone();
             let (max_stack, max_locals) =
@@ -2553,7 +2600,7 @@ fn write_attribute(
                     let (method, class_node) = method_ctx.ok_or_else(|| {
                         ClassWriteError::FrameComputation("missing method".to_string())
                     })?;
-                    compute_stack_map_table(method, class_node, code, cp, max_locals)?
+                    compute_stack_map_table(method, class_node, code, &mut cp.entries, max_locals)?
                 };
                 code_attributes.push(AttributeInfo::StackMapTable { entries: stack_map });
             }
@@ -2575,7 +2622,7 @@ fn write_attribute(
         AttributeInfo::ConstantValue {
             constantvalue_index,
         } => {
-            let name_index = ensure_utf8(cp, "ConstantValue");
+            let name_index = cp.utf8("ConstantValue");
             let mut info = Vec::new();
             write_u2(&mut info, *constantvalue_index);
             write_attribute_with_info(out, name_index, &info);
@@ -2583,7 +2630,7 @@ fn write_attribute(
         AttributeInfo::Exceptions {
             exception_index_table,
         } => {
-            let name_index = ensure_utf8(cp, "Exceptions");
+            let name_index = cp.utf8("Exceptions");
             let mut info = Vec::new();
             write_u2(&mut info, exception_index_table.len() as u16);
             for index in exception_index_table {
@@ -2592,13 +2639,13 @@ fn write_attribute(
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::SourceFile { sourcefile_index } => {
-            let name_index = ensure_utf8(cp, "SourceFile");
+            let name_index = cp.utf8("SourceFile");
             let mut info = Vec::new();
             write_u2(&mut info, *sourcefile_index);
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::LineNumberTable { entries } => {
-            let name_index = ensure_utf8(cp, "LineNumberTable");
+            let name_index = cp.utf8("LineNumberTable");
             let mut info = Vec::new();
             write_u2(&mut info, entries.len() as u16);
             for entry in entries {
@@ -2607,7 +2654,7 @@ fn write_attribute(
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::LocalVariableTable { entries } => {
-            let name_index = ensure_utf8(cp, "LocalVariableTable");
+            let name_index = cp.utf8("LocalVariableTable");
             let mut info = Vec::new();
             write_u2(&mut info, entries.len() as u16);
             for entry in entries {
@@ -2616,13 +2663,13 @@ fn write_attribute(
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::Signature { signature_index } => {
-            let name_index = ensure_utf8(cp, "Signature");
+            let name_index = cp.utf8("Signature");
             let mut info = Vec::new();
             write_u2(&mut info, *signature_index);
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::StackMapTable { entries } => {
-            let name_index = ensure_utf8(cp, "StackMapTable");
+            let name_index = cp.utf8("StackMapTable");
             let mut info = Vec::new();
             write_u2(&mut info, entries.len() as u16);
             for entry in entries {
@@ -2631,15 +2678,15 @@ fn write_attribute(
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::Deprecated => {
-            let name_index = ensure_utf8(cp, "Deprecated");
+            let name_index = cp.utf8("Deprecated");
             write_attribute_with_info(out, name_index, &[]);
         }
         AttributeInfo::Synthetic => {
-            let name_index = ensure_utf8(cp, "Synthetic");
+            let name_index = cp.utf8("Synthetic");
             write_attribute_with_info(out, name_index, &[]);
         }
         AttributeInfo::InnerClasses { classes } => {
-            let name_index = ensure_utf8(cp, "InnerClasses");
+            let name_index = cp.utf8("InnerClasses");
             let mut info = Vec::new();
             write_u2(&mut info, classes.len() as u16);
             for class in classes {
@@ -2651,14 +2698,14 @@ fn write_attribute(
             class_index,
             method_index,
         } => {
-            let name_index = ensure_utf8(cp, "EnclosingMethod");
+            let name_index = cp.utf8("EnclosingMethod");
             let mut info = Vec::new();
             write_u2(&mut info, *class_index);
             write_u2(&mut info, *method_index);
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::Module(module) => {
-            let name_index = ensure_utf8(cp, "Module");
+            let name_index = cp.utf8("Module");
             let mut info = Vec::new();
             write_u2(&mut info, module.module_name_index);
             write_u2(&mut info, module.module_flags);
@@ -2704,7 +2751,7 @@ fn write_attribute(
         AttributeInfo::ModulePackages {
             package_index_table,
         } => {
-            let name_index = ensure_utf8(cp, "ModulePackages");
+            let name_index = cp.utf8("ModulePackages");
             let mut info = Vec::new();
             write_u2(&mut info, package_index_table.len() as u16);
             for package in package_index_table {
@@ -2713,13 +2760,13 @@ fn write_attribute(
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::ModuleMainClass { main_class_index } => {
-            let name_index = ensure_utf8(cp, "ModuleMainClass");
+            let name_index = cp.utf8("ModuleMainClass");
             let mut info = Vec::new();
             write_u2(&mut info, *main_class_index);
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::BootstrapMethods { methods } => {
-            let name_index = ensure_utf8(cp, "BootstrapMethods");
+            let name_index = cp.utf8("BootstrapMethods");
             let mut info = Vec::new();
             write_u2(&mut info, methods.len() as u16);
             for method in methods {
@@ -2728,7 +2775,7 @@ fn write_attribute(
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::MethodParameters { parameters } => {
-            let name_index = ensure_utf8(cp, "MethodParameters");
+            let name_index = cp.utf8("MethodParameters");
             let mut info = Vec::new();
             write_u1(&mut info, parameters.len() as u8);
             for parameter in parameters {
@@ -2737,43 +2784,43 @@ fn write_attribute(
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::RuntimeVisibleAnnotations { annotations } => {
-            let name_index = ensure_utf8(cp, "RuntimeVisibleAnnotations");
+            let name_index = cp.utf8("RuntimeVisibleAnnotations");
             let mut info = Vec::new();
             write_runtime_annotations(&mut info, annotations);
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::RuntimeInvisibleAnnotations { annotations } => {
-            let name_index = ensure_utf8(cp, "RuntimeInvisibleAnnotations");
+            let name_index = cp.utf8("RuntimeInvisibleAnnotations");
             let mut info = Vec::new();
             write_runtime_annotations(&mut info, annotations);
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::RuntimeVisibleParameterAnnotations { parameters } => {
-            let name_index = ensure_utf8(cp, "RuntimeVisibleParameterAnnotations");
+            let name_index = cp.utf8("RuntimeVisibleParameterAnnotations");
             let mut info = Vec::new();
             write_runtime_parameter_annotations(&mut info, parameters);
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::RuntimeInvisibleParameterAnnotations { parameters } => {
-            let name_index = ensure_utf8(cp, "RuntimeInvisibleParameterAnnotations");
+            let name_index = cp.utf8("RuntimeInvisibleParameterAnnotations");
             let mut info = Vec::new();
             write_runtime_parameter_annotations(&mut info, parameters);
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::RuntimeVisibleTypeAnnotations { annotations } => {
-            let name_index = ensure_utf8(cp, "RuntimeVisibleTypeAnnotations");
+            let name_index = cp.utf8("RuntimeVisibleTypeAnnotations");
             let mut info = Vec::new();
             write_runtime_type_annotations(&mut info, annotations);
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::RuntimeInvisibleTypeAnnotations { annotations } => {
-            let name_index = ensure_utf8(cp, "RuntimeInvisibleTypeAnnotations");
+            let name_index = cp.utf8("RuntimeInvisibleTypeAnnotations");
             let mut info = Vec::new();
             write_runtime_type_annotations(&mut info, annotations);
             write_attribute_with_info(out, name_index, &info);
         }
         AttributeInfo::Unknown { name, info } => {
-            let name_index = ensure_utf8(cp, name);
+            let name_index = cp.utf8(name);
             write_attribute_with_info(out, name_index, info);
         }
     }

@@ -1,0 +1,725 @@
+{
+  "schema": 1,
+  "date": "2026-12-14",
+  "scenario": "AI Agent 5-file simultaneous edit cycle on Apache Commons Lang (267 sources + Readback5, --release 8, -proc:none)",
+  "edited_files": [
+    "builder/EqualsBuilder.java (40 KB)",
+    "math/Fraction.java (40 KB)",
+    "builder/HashCodeBuilder.java (35 KB)",
+    "time/StopWatch.java (30 KB)",
+    "tuple/MutablePair.java (5.6 KB)"
+  ],
+  "machine": "Windows 11 x64, Intel Core i5-13600K (14C/20T), 24 GiB RAM",
+  "jdk": "Azul Zulu 21.0.11",
+  "gradle": "8.14.3 (dedicated warm daemons, offline, no build cache)",
+  "maven": "3.9.12 (offline)",
+  "compiler_sha256": "26511c50fe2939481690d4943aa4965899a8f7f2c4d099474ba8bffe22166e5f",
+  "rounds": 5,
+  "steps": [
+    "edit5",
+    "error5",
+    "repair5",
+    "noop"
+  ],
+  "medians_seconds": {
+    "maven-javac": {
+      "edit5": 4.8734,
+      "error5": 4.9202,
+      "repair5": 4.9202,
+      "noop": 1.4714,
+      "cycle": 16.1249
+    },
+    "maven-rust": {
+      "edit5": 2.0443,
+      "error5": 2.0728,
+      "repair5": 2.0541,
+      "noop": 1.4341,
+      "cycle": 7.5741
+    },
+    "gradle-javac": {
+      "edit5": 0.9376,
+      "error5": 0.9765,
+      "repair5": 0.8926,
+      "noop": 0.7031,
+      "cycle": 3.5647
+    },
+    "gradle-retry-rust": {
+      "edit5": 0.884,
+      "error5": 0.8797,
+      "repair5": 0.8455,
+      "noop": 0.696,
+      "cycle": 3.2809
+    }
+  },
+  "pure_5file_compiler_only": {
+    "files": [
+      "HashCodeBuilder.java",
+      "EqualsBuilder.java",
+      "Fraction.java",
+      "StopWatch.java",
+      "MutablePair.java"
+    ],
+    "warm_javac_inprocess_ms": {
+      "samples": [
+        139.879,
+        135.255,
+        154.803,
+        123.579,
+        115.854,
+        104.557,
+        116.196
+      ],
+      "median": 123.58
+    },
+    "cold_javac_cli_ms": {
+      "samples": [
+        730.94,
+        733.58,
+        734.83,
+        748.63,
+        728.02
+      ],
+      "median": 733.58
+    },
+    "rust_worker_cli_ms": {
+      "samples": [
+        61.77,
+        61.2,
+        61.88,
+        65.09,
+        60.39,
+        61.79,
+        66.58
+      ],
+      "median": 61.79
+    },
+    "cold_rust_cli_ms": {
+      "samples": [
+        75.01,
+        71.47,
+        70.61,
+        71.05,
+        70.62
+      ],
+      "median": 71.05
+    },
+    "speedup_rust_worker_vs_warm_javac": 2.0,
+    "speedup_cold_rust_vs_cold_javac": 10.32
+  },
+  "samples": [
+    {
+      "arm": "maven-javac",
+      "step": "initial",
+      "round": 0,
+      "seconds": 5.3719,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "initial",
+      "round": 0,
+      "seconds": 5.373,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "initial",
+      "round": 0,
+      "seconds": 13.2881,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "initial",
+      "round": 0,
+      "seconds": 10.0364,
+      "exit_code": 0,
+      "sources": 268
+    },
+    {
+      "arm": "maven-rust",
+      "step": "edit5",
+      "round": 1,
+      "seconds": 5.6327,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "error5",
+      "round": 1,
+      "seconds": 5.6294,
+      "exit_code": 1
+    },
+    {
+      "arm": "maven-rust",
+      "step": "repair5",
+      "round": 1,
+      "seconds": 5.6353,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "noop",
+      "round": 1,
+      "seconds": 1.5558,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "edit5",
+      "round": 1,
+      "seconds": 1.3727,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "error5",
+      "round": 1,
+      "seconds": 1.3646,
+      "exit_code": 1
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "repair5",
+      "round": 1,
+      "seconds": 6.8234,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "noop",
+      "round": 1,
+      "seconds": 0.7849,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "edit5",
+      "round": 1,
+      "seconds": 1.0859,
+      "exit_code": 0,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "error5",
+      "round": 1,
+      "seconds": 1.1907,
+      "exit_code": 1,
+      "rollback_preserved_classes": 431,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "repair5",
+      "round": 1,
+      "seconds": 1.0038,
+      "exit_code": 0,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "noop",
+      "round": 1,
+      "seconds": 0.8031,
+      "exit_code": 0,
+      "sources": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "edit5",
+      "round": 1,
+      "seconds": 5.4885,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "error5",
+      "round": 1,
+      "seconds": 5.1374,
+      "exit_code": 1
+    },
+    {
+      "arm": "maven-javac",
+      "step": "repair5",
+      "round": 1,
+      "seconds": 5.2152,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "noop",
+      "round": 1,
+      "seconds": 1.5106,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "edit5",
+      "round": 2,
+      "seconds": 0.9701,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "error5",
+      "round": 2,
+      "seconds": 0.9765,
+      "exit_code": 1
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "repair5",
+      "round": 2,
+      "seconds": 0.9267,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "noop",
+      "round": 2,
+      "seconds": 0.6914,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "edit5",
+      "round": 2,
+      "seconds": 0.8519,
+      "exit_code": 0,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "error5",
+      "round": 2,
+      "seconds": 0.8828,
+      "exit_code": 1,
+      "rollback_preserved_classes": 431,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "repair5",
+      "round": 2,
+      "seconds": 0.831,
+      "exit_code": 0,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "noop",
+      "round": 2,
+      "seconds": 0.7152,
+      "exit_code": 0,
+      "sources": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "edit5",
+      "round": 2,
+      "seconds": 4.6916,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "error5",
+      "round": 2,
+      "seconds": 4.899,
+      "exit_code": 1
+    },
+    {
+      "arm": "maven-javac",
+      "step": "repair5",
+      "round": 2,
+      "seconds": 4.8378,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "noop",
+      "round": 2,
+      "seconds": 1.4299,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "edit5",
+      "round": 2,
+      "seconds": 2.0449,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "error5",
+      "round": 2,
+      "seconds": 2.09,
+      "exit_code": 1
+    },
+    {
+      "arm": "maven-rust",
+      "step": "repair5",
+      "round": 2,
+      "seconds": 2.0541,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "noop",
+      "round": 2,
+      "seconds": 1.4341,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "edit5",
+      "round": 3,
+      "seconds": 1.03,
+      "exit_code": 0,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "error5",
+      "round": 3,
+      "seconds": 0.8797,
+      "exit_code": 1,
+      "rollback_preserved_classes": 431,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "repair5",
+      "round": 3,
+      "seconds": 0.854,
+      "exit_code": 0,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "noop",
+      "round": 3,
+      "seconds": 0.696,
+      "exit_code": 0,
+      "sources": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "edit5",
+      "round": 3,
+      "seconds": 4.8031,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "error5",
+      "round": 3,
+      "seconds": 4.821,
+      "exit_code": 1
+    },
+    {
+      "arm": "maven-javac",
+      "step": "repair5",
+      "round": 3,
+      "seconds": 5.0056,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "noop",
+      "round": 3,
+      "seconds": 1.4714,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "edit5",
+      "round": 3,
+      "seconds": 2.0443,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "error5",
+      "round": 3,
+      "seconds": 2.0728,
+      "exit_code": 1
+    },
+    {
+      "arm": "maven-rust",
+      "step": "repair5",
+      "round": 3,
+      "seconds": 2.0478,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "noop",
+      "round": 3,
+      "seconds": 1.4054,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "edit5",
+      "round": 3,
+      "seconds": 0.9376,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "error5",
+      "round": 3,
+      "seconds": 1.1135,
+      "exit_code": 1
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "repair5",
+      "round": 3,
+      "seconds": 0.8926,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "noop",
+      "round": 3,
+      "seconds": 0.6852,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "edit5",
+      "round": 4,
+      "seconds": 4.8957,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "error5",
+      "round": 4,
+      "seconds": 4.9675,
+      "exit_code": 1
+    },
+    {
+      "arm": "maven-javac",
+      "step": "repair5",
+      "round": 4,
+      "seconds": 4.8938,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "noop",
+      "round": 4,
+      "seconds": 1.5423,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "edit5",
+      "round": 4,
+      "seconds": 2.024,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "error5",
+      "round": 4,
+      "seconds": 2.0536,
+      "exit_code": 1
+    },
+    {
+      "arm": "maven-rust",
+      "step": "repair5",
+      "round": 4,
+      "seconds": 2.039,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "noop",
+      "round": 4,
+      "seconds": 1.4575,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "edit5",
+      "round": 4,
+      "seconds": 0.8871,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "error5",
+      "round": 4,
+      "seconds": 0.943,
+      "exit_code": 1
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "repair5",
+      "round": 4,
+      "seconds": 0.8567,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "noop",
+      "round": 4,
+      "seconds": 0.7031,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "edit5",
+      "round": 4,
+      "seconds": 0.8691,
+      "exit_code": 0,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "error5",
+      "round": 4,
+      "seconds": 0.8616,
+      "exit_code": 1,
+      "rollback_preserved_classes": 431,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "repair5",
+      "round": 4,
+      "seconds": 0.8455,
+      "exit_code": 0,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "noop",
+      "round": 4,
+      "seconds": 0.6762,
+      "exit_code": 0,
+      "sources": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "edit5",
+      "round": 5,
+      "seconds": 2.0184,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "error5",
+      "round": 5,
+      "seconds": 2.0262,
+      "exit_code": 1
+    },
+    {
+      "arm": "maven-rust",
+      "step": "repair5",
+      "round": 5,
+      "seconds": 2.0811,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-rust",
+      "step": "noop",
+      "round": 5,
+      "seconds": 1.42,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "edit5",
+      "round": 5,
+      "seconds": 0.8571,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "error5",
+      "round": 5,
+      "seconds": 0.8898,
+      "exit_code": 1
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "repair5",
+      "round": 5,
+      "seconds": 0.8177,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-javac",
+      "step": "noop",
+      "round": 5,
+      "seconds": 0.7031,
+      "exit_code": 0
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "edit5",
+      "round": 5,
+      "seconds": 0.884,
+      "exit_code": 0,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "error5",
+      "round": 5,
+      "seconds": 0.8558,
+      "exit_code": 1,
+      "rollback_preserved_classes": 431,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "repair5",
+      "round": 5,
+      "seconds": 0.8272,
+      "exit_code": 0,
+      "sources": 7
+    },
+    {
+      "arm": "gradle-retry-rust",
+      "step": "noop",
+      "round": 5,
+      "seconds": 0.6861,
+      "exit_code": 0,
+      "sources": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "edit5",
+      "round": 5,
+      "seconds": 4.8734,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "error5",
+      "round": 5,
+      "seconds": 4.9202,
+      "exit_code": 1
+    },
+    {
+      "arm": "maven-javac",
+      "step": "repair5",
+      "round": 5,
+      "seconds": 4.9202,
+      "exit_code": 0
+    },
+    {
+      "arm": "maven-javac",
+      "step": "noop",
+      "round": 5,
+      "seconds": 1.4111,
+      "exit_code": 0
+    }
+  ]
+}

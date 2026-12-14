@@ -1,73 +1,141 @@
 {
-  "schema": 1,
-  "review_date": "2026-12-09",
+  "schema": 2,
+  "review_date": "2026-12-14",
   "status": "verified_for_documented_experimental_release_scope",
-  "scope": "All local native tests, tooling contracts, complete pinned upstream inventory and the previously measured OSS workloads, using one immutable compiler source snapshot. This is not a complete Java SE/JCK or security certification.",
-  "source_manifest_sha256": "1569fbd95ec05d3eda7996e30b15de49a3b3038ff3970eeaea162bb788ac0a9a",
+  "scope": "Windows x86_64. Full offline gate on an immutable snapshot, supplemental workspace doctests, release-driver mandatory cases and paired OSS tests on the frozen CLI. No JCK certification.",
+  "source_manifest_sha256": "e4e08237c52bce4360758a59773f4ac45f0a1d2128ffc5f656c58bfc02d50c65",
   "source_manifest": {
-    "id": "legacy-verified-gate/sources.json",
-    "sha256": "1569fbd95ec05d3eda7996e30b15de49a3b3038ff3970eeaea162bb788ac0a9a",
+    "id": "gate/sources.json",
+    "sha256": "e4e08237c52bce4360758a59773f4ac45f0a1d2128ffc5f656c58bfc02d50c65",
     "published": false
   },
   "binaries": {
     "rust-javac.exe": {
-      "path": "<audit>\\legacy-verified-release\\rust-javac.exe",
-      "sha256": "64a75fdc751fcdeca4d3b2daf7fdeaf75ddbacb95e12a0d1fb5036af21a97b20",
-      "size_bytes": 8172544
+      "path": "target/release/rust-javac.exe",
+      "sha256": "3b311a8daada1bb7ed7a70d8c4d9930d21b6c2292f42550d90f00cccf6ec8ec7",
+      "size_bytes": 8398336
     },
     "javac-comparison-driver.exe": {
-      "path": "<audit>\\legacy-verified-release\\javac-comparison-driver.exe",
-      "sha256": "f468f687a2d578347ed2fcb1420cf218ca691036e0f55295710e58f7e03127b9",
-      "size_bytes": 8165376
+      "path": "target/release/javac-comparison-driver.exe",
+      "sha256": "9a5645598c2785e6a0577e0c3eb3aaf53b25056d7883a9ee1ed16751e4cd97bf",
+      "size_bytes": 8267264
     }
   },
   "build": {
+    "command": "cargo build --release --locked --bin rust-javac --bin javac-comparison-driver",
+    "rustc": "1.99.1",
     "release_exit_code": 0,
+    "warnings": {
+      "rusty-javac": 0,
+      "rust-javac": 0,
+      "javac-comparison-driver": 0,
+      "rust-asm": 13
+    },
     "evidence": {
-      "id": "legacy-verified-release/report.json",
-      "sha256": "74615cb2104adbc3ca2b084b23a7c26ef753246eb704642a0530f6f04e64f28f",
+      "id": "build.log",
+      "sha256": "3c9250d9e001a6f4aaf3026675da5e88f899e95e56066d2ae5e67553b3022e12",
       "published": false
     }
   },
-  "msrv": {
-    "version": "1.88.0",
-    "all_workspace_targets_checked": true,
-    "exit_code": 0,
-    "evidence": {
-      "id": "legacy-verified-msrv/report.json",
-      "sha256": "df6ce57fffed7b7c8b828de0e0dc1ebe1070c2ac19293bcf13cd5de2d9972f58",
-      "published": false
+  "source_check": {
+    "roots": [
+      "crates/rusty-javac/src",
+      "crates/rust-asm/src",
+      "src/bin"
+    ],
+    "files": 137,
+    "external_javac_invocations": 0,
+    "detail": "The CLI locates the JDK using a filesystem check. The only Command::new is a java verification call in a rust-asm unit test."
+  },
+  "jdk_inputs": [
+    {
+      "version": "Zulu 21.0.11",
+      "release_sha256": "f5eb361c3f41621fe753e2b90aeaaeab4bdf36e6642d231d8639862f94b77e85",
+      "java_sha256": "95bc57ed45d4fa1a8d91cb5e94855348c3d1b48702d4b2d7a92eada36437c92c",
+      "javac_sha256": "a9185cdc061b57f1660fe906cc72eca8bceb2392e64759f758e440db2bde52c7"
+    },
+    {
+      "version": "Corretto 1.8.0_372",
+      "release_sha256": "569debe273511d71a50c35f52c802792a215dab4e31a699d2eafb9e1cb9f39d7",
+      "java_sha256": "d36344df0bc997ad87d01765fe6e83b789c5bdda0a6f154b332121d9e5c4ba0f",
+      "javac_sha256": "fe91531e77294f9b49a279f8c14d96ed083f39b1954a9293ef498ca045bdbadf"
     }
+  ],
+  "gate": {
+    "command": "python tools/check_regressions.py --offline --full --jobs 6 --build-dir <audit>/build --output <audit>/gate",
+    "status": "passed",
+    "driver_profile": "debug",
+    "driver_sha256": "26f9c8301acf2cd6ebad207cc3df95d476d5a14450c2c7bd837880cf13c647b2",
+    "full_native_suite": true,
+    "missing_native_regressions": []
   },
   "native": {
-    "passed": 775,
+    "passed": 866,
     "failed": 0,
-    "executables": 141,
     "ignored": 0,
-    "filtered": 0
+    "filtered": 0,
+    "executables": 156,
+    "gate_tests": {
+      "passed": 864,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "additional_doctests": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "doctest_command": "cargo test --locked --offline --workspace --doc --target-dir <audit>/doc-build -j 3",
+    "doctest_evidence": {
+      "id": "doctests.log",
+      "sha256": "245f85cef306e4a94ac39de2c267f5e9059caccebe707afb0e6b2772ffe83dfb",
+      "published": false
+    }
   },
   "tooling": {
-    "passed": 99,
+    "passed": 104,
     "failed": 0,
+    "errors": 0,
+    "skipped": 0,
     "evidence": {
-      "id": "legacy-verified-gate/tools.stderr",
-      "sha256": "814194a7e7de1806f91c5adf962d5aa60b2cf9c051071401a78cdf0aca9cbef2",
+      "id": "gate/tools.stderr",
+      "sha256": "be958ce626cba3524f1aca2e22e37b493d762659c27d028f5901a831cdecf797",
       "published": false
     }
   },
   "upstream": {
+    "tag": "jdk-21-ga",
+    "commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
     "inventory": 3733,
     "counts": {
       "unsupported": 1531,
       "passed": 1305,
-      "outcome_only": 897
+      "outcome_only": 897,
+      "failed": 0,
+      "timeout": 0
     },
     "all_javac_cases_passed": false,
     "no_executed_case_failures": true,
     "regressions_against_recorded_baseline": [],
+    "baseline_sha256": "a3ae2b9c622cd19090989b470400667eb1720aa46de6b95db49d3e01681392b7",
+    "upstream_manifest_sha256": "d106b1c3e53fb01587ecd3c05a5cb9045f39740756683634459f2f236ff309f0",
     "evidence": {
-      "id": "legacy-verified-gate/upstream/report.json",
-      "sha256": "0614a9b9cf993ecfe54c6fb0a03634f9f59af6367fe5592f4820dfaf83c86872",
+      "id": "gate/upstream/report.json",
+      "sha256": "86f3a6ef3f62645eb44e82bce93b5d0c6bcd08908332437449762821d5ef49d4",
+      "published": false
+    }
+  },
+  "release_driver_recheck": {
+    "scope": "Mandatory subset only, already included in the full inventory",
+    "counts": {
+      "passed": 50
+    },
+    "driver_sha256": "9a5645598c2785e6a0577e0c3eb3aaf53b25056d7883a9ee1ed16751e4cd97bf",
+    "evidence": {
+      "id": "release-required/report.json",
+      "sha256": "722cfc78c637f727e3de5e18784dab12fb3f7f6aee18f80a5498de9a06984fce",
       "published": false
     }
   },
@@ -79,232 +147,160 @@
     "jdk_inputs_unchanged": true
   },
   "full_gate_evidence": {
-    "id": "legacy-verified-gate/report.json",
-    "sha256": "84cbe0bd62a3fd9f860b747014b2aa40f66c65b1aebc8c448f4b06acb27b490f",
+    "id": "gate/report.json",
+    "sha256": "84119aa571041324e9af300308bc5979ffea1f65a2499587d9a92a6f676c4e90",
     "published": false
   },
   "oss": {
-    "scope": "14 repositories, 16 main module workloads, 17 target combinations including RuoYi 8/21. Official JUnit Platform suites plus Gson JUnit4 and explicit RuoYi/Petclinic/Boot smoke checks; not every module/build task of those repositories.",
-    "rust_only_failures": 0,
-    "gson_junit4_run_per_variant": 4541,
-    "gson_junit4_failures": 0,
-    "matched_baseline_failures_are_not_passes": true,
+    "scope": "14 repositories, 16 module workloads, 17 release configurations. The two RuoYi targets each group six modules. Prebuilt dependencies and project-specific upstream test selections, with fresh main classes and fresh JVM executions for each compiler. Selection tags are exclusions. Gson test classes and its obfuscated fixture were rebuilt. No cached test outcomes.",
     "evidence": "results/oss-release-current.json",
-    "additional_evidence": "results/real-projects-current.json",
-    "junit_platform_terminal_counts_by_compiler": {
+    "evidence_sha256": "3d2751b5f6879bcc17cff582af2b9b08623bf25336c54e285f841f1ad0cf3555",
+    "configurations": 17,
+    "class_files": {
+      "javac": 9826,
+      "rust": 9844
+    },
+    "missing_required_classes": 0,
+    "jdk8_target_configurations": 9,
+    "rust_only_failures": 0,
+    "strict_full_scope_parity": true,
+    "parity_scope": "Final paired runs with restored test fixtures. Includes matched failures, skips and aborts. Class inventories have synthetic differences. Earlier mismatches are separate.",
+    "matched_baseline_failures_are_not_passes": true,
+    "terminal_test_counts_14_suites": {
       "javac": {
         "SUCCESSFUL": 366875,
-        "ABORTED": 586,
         "SKIPPED": 153,
+        "ABORTED": 586,
         "FAILED": 49
       },
       "rust": {
         "SUCCESSFUL": 366875,
-        "ABORTED": 586,
         "SKIPPED": 153,
+        "ABORTED": 586,
         "FAILED": 49
       }
     },
-    "strict_full_scope_parity": true
-  },
-  "fix_scope": "Historical API/source-level isolation and explicit CLI option rejection; effectively-final resources and unsafe timestamp-cache removal; reviewed classfile metadata/optimization cases; selected member identity, receiver coercion and protected lexical bridges. Broad owner rewriting for arbitrary visible external receivers was withdrawn. Legacy contextual identifiers and Java8 underscore support are now repaired with source-version and anonymous-reparse regression coverage.",
-  "regression_guards": {
-    "field_symbolic_owners": 3,
-    "generic_receiver_owners": 2,
-    "runtime_value_followup": 44,
-    "originals": [
-      "generics/6227936/T6227936.java#1",
-      "generics/6531090/T6531090b.java#1",
-      "protectedAccess/ProtectedMemberAccess1.java#1",
-      "expression/_super/NonDirectSuper/NonDirectSuper.java#1"
-    ]
-  },
-  "adaptation": {
-    "baseline_unsupported": 1542,
-    "current_unsupported": 1531,
-    "newly_adapted": 11,
-    "new_strict_passes": 10,
-    "new_outcome_only": 1,
-    "triage_report": "results/openjdk-adaptation-triage.json",
-    "original_sources_and_goldens_unchanged": true
-  },
-  "known_limits": [
-    "Annotation processing, JSR 199/269, compiler plugins and full JPMS are unsupported.",
-    "Java 22-25 language features and preview are unsupported.",
-    "Source/target must both be supplied and match; mixed and standalone levels are rejected.",
-    "UTF-8 input only; partial/no debug selections and unsupported semantic flags are rejected as documented.",
-    "Timestamp-only incremental shortcut is disabled.",
-    "897 upstream cases compare outcomes without full diagnostic equivalence; 1531 remain unadapted.",
-    "49 official JUnit baseline failures remain failures; matching top-level failure messages does not prove every nested cause or failed assertion."
-  ],
-  "platform_validation": {
-    "locally_executed": "Windows x86_64",
-    "unix_ci": "Linux/macOS build, library tests and CLI smoke configured; not executed locally in this audit."
-  },
-  "performance": {
-    "archived_benchmark": "benchmarks/v0.1.0-windows-i5-13600k.json",
-    "current_fix_recheck": {
-      "8": {
-        "samples_seconds": {
-          "before": [
-            0.5210348000109661,
-            0.5762397999933455,
-            0.5555738999973983,
-            0.5021411000052467,
-            0.5337169999838807,
-            0.5264920000045095,
-            0.5583860999904573
-          ],
-          "after": [
-            0.5537178000085987,
-            0.49631449999287724,
-            0.5064395999943372,
-            0.5058425000170246,
-            0.5130859000200871,
-            0.514643900009105,
-            0.5391214000119362
-          ]
-        },
-        "median_seconds": {
-          "before": 0.5337169999838807,
-          "after": 0.5130859000200871
-        },
-        "change_percent": -3.8655504629638293
+    "including_skipped_container_children": {
+      "javac": {
+        "SUCCESSFUL": 366875,
+        "SKIPPED": 278,
+        "ABORTED": 586,
+        "FAILED": 49
       },
-      "21": {
-        "samples_seconds": {
-          "before": [
-            0.6030085999809671,
-            0.5375921000086237,
-            0.5388012999901548,
-            0.5575565999897663,
-            0.5919729999732226,
-            0.7056307999882847,
-            0.5459484999882989
-          ],
-          "after": [
-            0.5513071000168566,
-            0.5439094000030309,
-            0.5499854999943636,
-            0.5495205000042915,
-            0.584253400011221,
-            0.5514033000217751,
-            0.5828395999851637
-          ]
-        },
-        "median_seconds": {
-          "before": 0.5575565999897663,
-          "after": 0.5513071000168566
-        },
-        "change_percent": -1.1208727460179646
+      "rust": {
+        "SUCCESSFUL": 366875,
+        "SKIPPED": 278,
+        "ABORTED": 586,
+        "FAILED": 49
       }
     },
+    "gson_full_jdk21": {
+      "javac": {
+        "exit": 0,
+        "classes": 117,
+        "run": 4541,
+        "passed": 4539,
+        "failed": 0,
+        "skipped": 18,
+        "aborted": 2,
+        "stdout_sha256": "3f278f9b3aa35878dda5217589e53bb3f907720a1ccf60cb194a2f516509f2b6"
+      },
+      "rust": {
+        "exit": 0,
+        "classes": 117,
+        "run": 4541,
+        "passed": 4539,
+        "failed": 0,
+        "skipped": 18,
+        "aborted": 2,
+        "stdout_sha256": "5afcf402e26ea9e5cd25dc4cd98cd4ca0ca28d58a5c6daa193597cf9ca189b6e"
+      }
+    },
+    "gson_subset_jdk8": {
+      "javac": {
+        "exit": 0,
+        "classes": 67,
+        "run": 372,
+        "passed": 371,
+        "failed": 0,
+        "skipped": 13,
+        "aborted": 1,
+        "stdout_sha256": "9e1df67b1012d6bbe306487043d3c0f4c8eb4a20c9aa1f332af56f2a7d2e6ab7"
+      },
+      "rust": {
+        "exit": 0,
+        "classes": 67,
+        "run": 372,
+        "passed": 371,
+        "failed": 0,
+        "skipped": 13,
+        "aborted": 1,
+        "stdout_sha256": "8a012243fee1b945931f16544a44726173b30db5ff331697e143fdc895af8d55"
+      }
+    },
+    "spring_boot_core_recheck": {
+      "SUCCESSFUL": 3654,
+      "SKIPPED": 11,
+      "ABORTED": 0,
+      "FAILED": 0
+    },
+    "ruoyi_matching_stdout_lines_by_release": {
+      "8": 203,
+      "21": 203
+    },
+    "petclinic_http_checks": {
+      "javac": 7,
+      "rust": 7
+    },
+    "discovered_without_individual_status": {
+      "javac": 8,
+      "rust": 8
+    }
+  },
+  "performance": {
+    "source": "benchmarks/wave2-compiler-2026-12-14-windows.json",
+    "agent": "benchmarks/agent-5file-edit-2026-12-14-windows.json",
+    "benchmark_cli_sha256": "26511c50fe2939481690d4943aa4965899a8f7f2c4d099474ba8bffe22166e5f",
+    "scope": "Archived timings. The audited build has a different executable digest."
+  },
+  "known_limits": [
+    "Incomplete javac diagnostic equivalence and unadapted cases remain.",
+    "Baseline test failures, skipped and aborted tests are separate. Fresh repeat runs cover timing and fixture corrections. See the OSS report.",
+    "Annotation processing, full JPMS, preview and Java 22–25 are unsupported. Multi-release JAR and source-path constant handling have known limits.",
+    "Tested locally on Windows only. Raw logs and manifests referenced by hash remain local."
+  ],
+  "msrv": {
+    "version": "1.88.0",
+    "all_workspace_targets_checked": true,
+    "exit_code": 0,
+    "command": "cargo check --locked --offline --workspace --all-targets",
+    "warnings": {
+      "rust-asm": 13,
+      "rusty-javac": 1
+    },
+    "detail": "Rust 1.88 reports the pre-existing unused args binding at crates/rusty-javac/src/call_resolver/catalog.rs:7736. Counts exclude duplicate test-build warnings.",
     "evidence": {
-      "id": "legacy-performance/report.json",
-      "sha256": "32711f40e9f31d35e49c1cdaff3c264189c6ae0746aead86ae48e0628927c914",
+      "id": "msrv.log",
+      "sha256": "541d7b7ecb9289a8621d66b0fa17c6a4345a8b40c0411bb782f32679c55e5e42",
       "published": false
     }
   },
-  "comparison": "results/compiler-comparison.json",
-  "security": "For security-sensitive production releases retain javac while evaluating this experimental compiler. JVM verification and these tests provide bounded compatibility evidence, not a security audit or proof of source-semantic equivalence.",
-  "superseded_candidates": [
-    {
-      "candidate": "RC2",
-      "status": "superseded_partial",
-      "evidence": {
-        "path": "<prior-audit>\\final-rc2-gate\\report.json",
-        "sha256": "611d23de8927079db414a0f6d9efe5518de297f17d14d1217801b55368bbdc83"
-      }
-    },
-    {
-      "candidate": "RC3",
-      "status": "failed",
-      "evidence": {
-        "path": "<prior-audit>\\final-rc3-gate\\report.json",
-        "sha256": "fbafaadf717d912115d298ff62bb1c44b41fc2338fc1d8344a5254385d5a406a"
-      }
-    },
-    {
-      "candidate": "RC4",
-      "status": "superseded_partial",
-      "evidence": {
-        "path": "<prior-audit>\\final-rc4-gate\\report.json",
-        "sha256": "867b34822aa01b73dd0a6cf4bbe439a11b1b3ae154fc48ba2a99afe64a38fd2b"
-      }
-    },
-    {
-      "candidate_sha256": "6cd58bb985e1a1155520a2b3c409e0d6618b518f526255fcb528b89b246846b0",
-      "reason": "Original record Java16 diagnostic assertion and anonymous legacy-identifier reparse omission; preliminary observations preserved.",
-      "evidence": {
-        "id": "legacy-final-gate/report.json",
-        "sha256": "35d745a86dfba2163c581442b36ae389a4f968cdff720db65d406df0e8758dd4",
-        "published": false
-      }
-    },
-    {
-      "candidate_sha256": "7a7ec64eb82c4e6d71f4f53665d4a2a96f843c489b9244856e56ca22421e9419",
-      "reason": "Original sealed Java17 diagnostic assertion; correct rejection but lost version-specific message, subsequently repaired.",
-      "evidence": {
-        "id": "legacy-complete-gate/report.json",
-        "sha256": "16a8b29e2c28695156c3321d8be084cb903c6c323b8747f372b8561419a1789b",
-        "published": false
-      }
-    }
-  ],
-  "publication": {
-    "local_paths_redacted": true,
-    "raw_archive_id": "publication-private-results/final/2dcf490d1826-release-readiness.json",
-    "raw_archive_sha256": "2dcf490d182635aacb05011f9bc919391b66664a0b11bc4a7e2a15541352ac00",
-    "raw_archive_published": false,
-    "note": "Angle-bracket path labels identify private artifacts, not downloadable repository files. Raw evidence hashes refer to the private originals."
-  },
-  "followup_audit": {
-    "historical_discovery_reports": [
-      "results/source-version-audit.json",
-      "results/source-version-expanded-audit.json"
+  "quick_start": {
+    "source": "examples/Hello.java",
+    "verified_targets": [
+      8,
+      11,
+      17,
+      21
     ],
-    "current_status": "All reported source-version regressions repaired.",
-    "remaining_failing_regressions": 0,
-    "source_version_followup_passed": 17,
-    "source_version_regressions_passed": 13,
-    "current_resolution": "results/version-check-fixes.json"
-  },
-  "current_followup": "results/version-check-fixes.json",
-  "current_candidate_sha256": "64a75fdc751fcdeca4d3b2daf7fdeaf75ddbacb95e12a0d1fb5036af21a97b20",
-  "current_known_red_tests": [],
-  "historical_full_gate_note": "The original 755-test baseline and superseded candidates are archived; current validation records the repaired complete native suite.",
-  "current_source_manifest_sha256": "1569fbd95ec05d3eda7996e30b15de49a3b3038ff3970eeaea162bb788ac0a9a",
-  "current_validation": {
-    "native": {
-      "passed": 775,
-      "failed": 0,
-      "executables": 141,
-      "ignored": 0,
-      "filtered": 0
-    },
-    "tooling": {
-      "passed": 99,
-      "failed": 0,
-      "evidence": {
-        "id": "legacy-verified-gate/tools.stderr",
-        "sha256": "814194a7e7de1806f91c5adf962d5aa60b2cf9c051071401a78cdf0aca9cbef2",
-        "published": false
-      }
-    },
-    "upstream": {
-      "unsupported": 1531,
-      "passed": 1305,
-      "outcome_only": 897
-    },
-    "full_gate_status": "passed",
-    "strict_official_test_parity": true
-  },
-  "legacy_context_focused_tests": {
-    "passed": 46,
-    "failed": 0,
+    "compilers": [
+      "javac",
+      "rust-javac"
+    ],
+    "expected_stdout": "hello rust-javac",
     "evidence": {
-      "id": "legacy-sealed-review/report-final.json",
-      "sha256": "a1dcd47b6ca57eda60dc063bbe48998a36c1d9c41a19295ab56a5a48d4beb324",
+      "id": "quick-start/report.json",
+      "sha256": "342ca4e07b9ba16b93b86798ba8125c579c5b8e5132282dbe8b8041e931c3454",
       "published": false
     }
   }

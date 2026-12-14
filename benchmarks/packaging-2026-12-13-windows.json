@@ -1,0 +1,187 @@
+{
+  "date": "2026-12-13",
+  "machine": "Windows 11 x64, i5-13600K, 24 GiB RAM",
+  "jdk": "Azul Zulu 21.0.11",
+  "gradle": "8.14.3",
+  "maven": "3.9.12",
+  "rust_javac_sha256": "98f9b044c7b2f8a4778c4e68bb6b2451b11c09c34f45debbfec3598664c25dbc",
+  "timing": "Wall time including build-tool startup, project configuration and compiler invocation. Default javac vs resident Rust with a CLI client. Offline, no unit tests. Each arm uses its own checkout and outputs.",
+  "runner": "benchmarks/build-tools/measure.py",
+  "runner_sha256": "3e5a942d834203cf5f1b0dd58e5a0302e7d77803f1da7bf217e67c2d5a651d41",
+  "init_scripts_sha256": {"benchmarks/build-tools/spring-framework.init.gradle": "3072d62697076b66fdfc8df64e0819fb180f09366c1a0463f1dfeb7d038704d4", "benchmarks/large-projects/spring.init.gradle": "85fa2eb9d3fb85e874bbd8fbdc968df7736da539df218a007d96a13fe65dbbd6"},
+  "method": "Maven package and Gradle JAR, five measured rounds for clean and edit, three for no-op. The six-module case runs clean only. Warmup rows have measured=false. JAR probe class hashes and edits checked outside timing. Spring Core source counts refer to the Rust main Java task only.",
+  "projects": {
+    "ruoyi": {
+      "samples": [
+        {"arm": "rust", "scenario": "clean", "measured": false, "seconds": 6.804888899998332, "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c", "maven_java_sources_per_invocation": [106, 50, 48, 18, 13, 36]},
+        {"arm": "javac", "scenario": "clean", "measured": false, "seconds": 8.245031700003892, "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba", "maven_java_sources_per_invocation": [106, 50, 48, 18, 13, 36]},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 8.773946799999976, "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba", "maven_java_sources_per_invocation": [106, 50, 48, 18, 13, 36]},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 6.065489799999341, "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c", "maven_java_sources_per_invocation": [106, 50, 48, 18, 13, 36]},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 6.268365199997788, "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c", "maven_java_sources_per_invocation": [106, 50, 48, 18, 13, 36]},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 8.900246999997762, "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba", "maven_java_sources_per_invocation": [106, 50, 48, 18, 13, 36]},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 8.79825109999365, "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba", "maven_java_sources_per_invocation": [106, 50, 48, 18, 13, 36]},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 6.174211999998079, "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c", "maven_java_sources_per_invocation": [106, 50, 48, 18, 13, 36]},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 6.198074100000667, "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c", "maven_java_sources_per_invocation": [106, 50, 48, 18, 13, 36]},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 8.848974000000453, "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba", "maven_java_sources_per_invocation": [106, 50, 48, 18, 13, 36]},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 9.013064400001895, "class_sha256": "14a69c4d698047fdc2fe4b29d56539eb5bc33e657a486df7c7d51a86e6aad0ba", "maven_java_sources_per_invocation": [106, 50, 48, 18, 13, 36]},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 6.858631199997035, "class_sha256": "117455575fce55668a6628821181390a161312c3e773a1e467316256e1cdab6c", "maven_java_sources_per_invocation": [106, 50, 48, 18, 13, 36]},
+        {"arm": "javac", "scenario": "edit", "measured": true, "seconds": 6.434997199998179, "class_sha256": "4cb76e69a1da0bf50d8a7ee91705884bac1267dc7eb04a58da7ecc13db5a32a2", "maven_java_sources_per_invocation": [18, 36]},
+        {"arm": "rust", "scenario": "edit", "measured": true, "seconds": 4.714172300002247, "class_sha256": "3253148ca803cafd79d880e3f5eab64a0b353e9be31a0e86f50d9f5ecc2cc9d3", "maven_java_sources_per_invocation": [18, 36]},
+        {"arm": "rust", "scenario": "edit", "measured": true, "seconds": 4.960097499999392, "class_sha256": "878c42f744d950c52187c99cffe24cad4593b8800a0f98650e19042f55508499", "maven_java_sources_per_invocation": [18, 36]},
+        {"arm": "javac", "scenario": "edit", "measured": true, "seconds": 6.274136500003806, "class_sha256": "68e50a6303939fd2ad823ec5782d2ccac9f54be763d758f50a26e0bfe7ed2bf4", "maven_java_sources_per_invocation": [18, 36]},
+        {"arm": "javac", "scenario": "edit", "measured": true, "seconds": 6.250568299998122, "class_sha256": "e60dfe32508a9f99eca5bb3fb71a63b0d40eb07a9a9ac811408a1b470547a388", "maven_java_sources_per_invocation": [18, 36]},
+        {"arm": "rust", "scenario": "edit", "measured": true, "seconds": 4.788974000002781, "class_sha256": "8082c69846a7a1cff19a102b0da27657e2a6c2a060b49fee2b5ecc094934482f", "maven_java_sources_per_invocation": [18, 36]},
+        {"arm": "rust", "scenario": "edit", "measured": true, "seconds": 4.876940400004969, "class_sha256": "7f51c4e3b99bef33333f98b25b57cb0190f2d289ab4d768fce3c5fbf240048e2", "maven_java_sources_per_invocation": [18, 36]},
+        {"arm": "javac", "scenario": "edit", "measured": true, "seconds": 6.291783699998632, "class_sha256": "333d78ba452427f096a507ccc942728470fcb8e15a29a633a6fbdd9a3ba54768", "maven_java_sources_per_invocation": [18, 36]},
+        {"arm": "javac", "scenario": "edit", "measured": true, "seconds": 6.200466899994353, "class_sha256": "ca7cbe76e82de29f29e953e191cd88bf2079cfa2a996e3987fb2d8f689f30a58", "maven_java_sources_per_invocation": [18, 36]},
+        {"arm": "rust", "scenario": "edit", "measured": true, "seconds": 4.986154300000635, "class_sha256": "a8d592c0ef2d31220adb8611b1be324fcc46152a06ab299f0e0e3ede4253b3c1", "maven_java_sources_per_invocation": [18, 36]},
+        {"arm": "javac", "scenario": "noop", "measured": true, "seconds": 4.527533000000403, "class_sha256": "ca7cbe76e82de29f29e953e191cd88bf2079cfa2a996e3987fb2d8f689f30a58", "maven_java_sources_per_invocation": [18]},
+        {"arm": "rust", "scenario": "noop", "measured": true, "seconds": 4.02423319999798, "class_sha256": "a8d592c0ef2d31220adb8611b1be324fcc46152a06ab299f0e0e3ede4253b3c1", "maven_java_sources_per_invocation": [18]},
+        {"arm": "rust", "scenario": "noop", "measured": true, "seconds": 4.064131900006032, "class_sha256": "a8d592c0ef2d31220adb8611b1be324fcc46152a06ab299f0e0e3ede4253b3c1", "maven_java_sources_per_invocation": [18]},
+        {"arm": "javac", "scenario": "noop", "measured": true, "seconds": 4.413869700001669, "class_sha256": "ca7cbe76e82de29f29e953e191cd88bf2079cfa2a996e3987fb2d8f689f30a58", "maven_java_sources_per_invocation": [18]},
+        {"arm": "javac", "scenario": "noop", "measured": true, "seconds": 4.458816700003808, "class_sha256": "ca7cbe76e82de29f29e953e191cd88bf2079cfa2a996e3987fb2d8f689f30a58", "maven_java_sources_per_invocation": [18]},
+        {"arm": "rust", "scenario": "noop", "measured": true, "seconds": 3.8222611999954097, "class_sha256": "a8d592c0ef2d31220adb8611b1be324fcc46152a06ab299f0e0e3ede4253b3c1", "maven_java_sources_per_invocation": [18]}
+      ],
+      "median_seconds": {
+        "clean": {"javac": 8.848974000000453, "rust": 6.198074100000667, "reduction_percent": 29.95714418416926},
+        "edit": {"javac": 6.274136500003806, "rust": 4.876940400004969, "reduction_percent": 22.269137753027678},
+        "noop": {"javac": 4.458816700003808, "rust": 4.02423319999798, "reduction_percent": 9.746610575076065}
+      },
+      "project": "ruoyi",
+      "revision": "e405becf9ad082f66db63433d04988d6e27fe636",
+      "java": "21.0.11",
+      "compiler_sha256": "98f9b044c7b2f8a4778c4e68bb6b2451b11c09c34f45debbfec3598664c25dbc"
+    },
+    "spring-core": {
+      "samples": [
+        {"arm": "rust", "scenario": "clean", "measured": false, "seconds": 7.4368531000000075, "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2", "spring_core_rust_sources": 728},
+        {"arm": "javac", "scenario": "clean", "measured": false, "seconds": 7.09387340000103, "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 5.631097799996496, "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 4.139558900002157, "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2", "spring_core_rust_sources": 728},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 4.090535700001055, "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2", "spring_core_rust_sources": 728},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 5.476356200000737, "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 5.741422600003716, "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 4.522841699996206, "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2", "spring_core_rust_sources": 728},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 4.350100499999826, "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2", "spring_core_rust_sources": 728},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 5.730111999997462, "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 5.470872300000337, "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 4.002719999996771, "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2", "spring_core_rust_sources": 728},
+        {"arm": "javac", "scenario": "edit", "measured": true, "seconds": 2.8438558999987436, "class_sha256": "185668a6907548e3b1c7f87b08214ade4b4df3278aafcc0387051fb6db40fd24"},
+        {
+          "arm": "rust",
+          "scenario": "edit",
+          "measured": true,
+          "seconds": 2.5893161999993026,
+          "class_sha256": "b7be452a27331aa0338fa323374f2239f176d9a631c731c572ebe10fc4ea87a4",
+          "spring_core_rust_sources": 4,
+          "source_names": [
+            "CharacterToNumberFactory.java",
+            "NumberToNumberConverterFactory.java",
+            "NumberUtils.java",
+            "StringToNumberConverterFactory.java"
+          ]
+        },
+        {
+          "arm": "rust",
+          "scenario": "edit",
+          "measured": true,
+          "seconds": 2.5700103000053787,
+          "class_sha256": "09566c362a066cc6e38f1e03119340f00fd9375fe9bf4122f318b704e853d24a",
+          "spring_core_rust_sources": 4,
+          "source_names": [
+            "CharacterToNumberFactory.java",
+            "NumberToNumberConverterFactory.java",
+            "NumberUtils.java",
+            "StringToNumberConverterFactory.java"
+          ]
+        },
+        {"arm": "javac", "scenario": "edit", "measured": true, "seconds": 2.6684634999983246, "class_sha256": "ad241a4ee347d16482741fdf61a8f1f333b8ea2b00c9d6e1a313d99120ea15ba"},
+        {"arm": "javac", "scenario": "edit", "measured": true, "seconds": 2.746132599997509, "class_sha256": "4f919db7bad4cdeb1c560b80f5ef73c888f5506dcf2dc5259e0a9172f9b352e1"},
+        {
+          "arm": "rust",
+          "scenario": "edit",
+          "measured": true,
+          "seconds": 2.5871225999944727,
+          "class_sha256": "784178369e523ecd4979cbf9cdd73e88d62c69666776b4c14669b117b00ac82d",
+          "spring_core_rust_sources": 4,
+          "source_names": [
+            "CharacterToNumberFactory.java",
+            "NumberToNumberConverterFactory.java",
+            "NumberUtils.java",
+            "StringToNumberConverterFactory.java"
+          ]
+        },
+        {
+          "arm": "rust",
+          "scenario": "edit",
+          "measured": true,
+          "seconds": 2.5691617999982554,
+          "class_sha256": "7f665db1aaff2acff0a98a6f19e7e6dde4db332597e9f6c763a2b786d5526ef0",
+          "spring_core_rust_sources": 4,
+          "source_names": [
+            "CharacterToNumberFactory.java",
+            "NumberToNumberConverterFactory.java",
+            "NumberUtils.java",
+            "StringToNumberConverterFactory.java"
+          ]
+        },
+        {"arm": "javac", "scenario": "edit", "measured": true, "seconds": 2.6931054999949993, "class_sha256": "25f00db7404abebeee13fb58a858151e27efb84839756326d2835a3b1c5949da"},
+        {"arm": "javac", "scenario": "edit", "measured": true, "seconds": 2.7564029000059236, "class_sha256": "bd956114b944381c4208a051741b614af2c335e850d389f27a0900273faa00f2"},
+        {
+          "arm": "rust",
+          "scenario": "edit",
+          "measured": true,
+          "seconds": 2.670031800000288,
+          "class_sha256": "897d13c709b31b8210ec2ee36933619e8ba8e7113c14c29e844eba9e938d1a52",
+          "spring_core_rust_sources": 4,
+          "source_names": [
+            "CharacterToNumberFactory.java",
+            "NumberToNumberConverterFactory.java",
+            "NumberUtils.java",
+            "StringToNumberConverterFactory.java"
+          ]
+        },
+        {"arm": "javac", "scenario": "noop", "measured": true, "seconds": 1.7165578999993159, "class_sha256": "bd956114b944381c4208a051741b614af2c335e850d389f27a0900273faa00f2"},
+        {"arm": "rust", "scenario": "noop", "measured": true, "seconds": 1.8061393999960274, "class_sha256": "897d13c709b31b8210ec2ee36933619e8ba8e7113c14c29e844eba9e938d1a52", "spring_core_rust_sources": 0},
+        {"arm": "rust", "scenario": "noop", "measured": true, "seconds": 1.7286724000005051, "class_sha256": "897d13c709b31b8210ec2ee36933619e8ba8e7113c14c29e844eba9e938d1a52", "spring_core_rust_sources": 0},
+        {"arm": "javac", "scenario": "noop", "measured": true, "seconds": 1.9418375000022934, "class_sha256": "bd956114b944381c4208a051741b614af2c335e850d389f27a0900273faa00f2"},
+        {"arm": "javac", "scenario": "noop", "measured": true, "seconds": 1.7425596000030055, "class_sha256": "bd956114b944381c4208a051741b614af2c335e850d389f27a0900273faa00f2"},
+        {"arm": "rust", "scenario": "noop", "measured": true, "seconds": 1.7800816999952076, "class_sha256": "897d13c709b31b8210ec2ee36933619e8ba8e7113c14c29e844eba9e938d1a52", "spring_core_rust_sources": 0}
+      ],
+      "median_seconds": {
+        "clean": {"javac": 5.631097799996496, "rust": 4.139558900002157, "reduction_percent": 26.48753321235634},
+        "edit": {"javac": 2.746132599997509, "rust": 2.5871225999944727, "reduction_percent": 5.790324910136546},
+        "noop": {"javac": 1.7425596000030055, "rust": 1.7800816999952076, "reduction_percent": -2.153274986527709}
+      },
+      "project": "spring-core",
+      "revision": "6214eae8bd02c2ed7ab382bb8d16a9cc6de49522",
+      "java": "21.0.11",
+      "compiler_sha256": "98f9b044c7b2f8a4778c4e68bb6b2451b11c09c34f45debbfec3598664c25dbc"
+    },
+    "spring-six": {
+      "samples": [
+        {"arm": "javac", "scenario": "clean", "measured": false, "seconds": 13.423391000003903, "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"},
+        {"arm": "rust", "scenario": "clean", "measured": false, "seconds": 10.47708579999744, "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2", "spring_core_rust_sources": 728},
+        {"arm": "rust", "scenario": "clean", "measured": false, "seconds": 7.56712300000072, "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2", "spring_core_rust_sources": 728},
+        {"arm": "javac", "scenario": "clean", "measured": false, "seconds": 10.943432100000791, "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 10.8403296999968, "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 7.60230109999975, "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2", "spring_core_rust_sources": 728},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 7.688776599999983, "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2", "spring_core_rust_sources": 728},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 10.607719100000395, "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 10.852722900002846, "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 7.57086100000015, "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2", "spring_core_rust_sources": 728},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 7.530928299995139, "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2", "spring_core_rust_sources": 728},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 10.95433989999583, "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"},
+        {"arm": "javac", "scenario": "clean", "measured": true, "seconds": 10.775990100002673, "class_sha256": "681465f4a0438c4af98b118c5c07d34b78b74b98d92a764274366f85ee78a0e7"},
+        {"arm": "rust", "scenario": "clean", "measured": true, "seconds": 7.363108099998499, "class_sha256": "a0901c6be5aca8946c6d1e291c56155236c2554477bdc753e8d00a2ed7581aa2", "spring_core_rust_sources": 728}
+      ],
+      "median_seconds": {
+        "clean": {"javac": 10.8403296999968, "rust": 7.57086100000015, "reduction_percent": 30.160233041598506}
+      },
+      "project": "spring-six",
+      "revision": "6214eae8bd02c2ed7ab382bb8d16a9cc6de49522",
+      "java": "21.0.11",
+      "compiler_sha256": "98f9b044c7b2f8a4778c4e68bb6b2451b11c09c34f45debbfec3598664c25dbc"
+    }
+  }
+}

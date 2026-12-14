@@ -1,0 +1,146 @@
+{
+  "date": "2026-12-13",
+  "platform": "Windows x64, Azul JDK 21.0.11",
+  "cli_sha256": "4660b05c1ff3d69b0a8cba235ed02c7ae49bf79bc3c27a2c0897457045db3921",
+  "driver_sha256": "98fc5125447c2f4c5e4e429edd8405a0f7b571419cafe5aa7fbb835a9dfac46d",
+  "previous_cli_sha256": "737f91f23ea2148cf620faa1adffec6fc415cafa49d32c431153ebf4c3d02960",
+  "commons_collections_4_4": {
+    "sources": 326,
+    "source_jar_sha256": "93b4ff13ee810830a247dfa83bf5b73c401a591af4c11f3efb9b9da581e70452",
+    "javac_jdk": 21,
+    "release": 8,
+    "flags": [
+      "-proc:none",
+      "-implicit:none",
+      "-encoding UTF-8"
+    ],
+    "verified_classes": {
+      "javac": 521,
+      "rust_javac": 520
+    },
+    "javac_only_synthetic_classes": [
+      "org.apache.commons.collections4.multimap.AbstractMultiValuedMap$1"
+    ],
+    "junit": {
+      "test_jar_sha256": "1822f4af92bd1e21f8220736ab4cce4c06e10a5817ed73a94b6ae5703a5ccd38",
+      "test_classes": 171,
+      "selection": "Published tests JAR, top-level *Test excluding Abstract* and BulkTest, as configured for version 4.4. Extract data/ and properties/ under src/test/resources.",
+      "runner": "JUnitCore 4.12 with -ea -Xverify:all on each compiler output, without the published implementation JAR",
+      "dependencies": [
+        "commons-lang3-3.9.jar",
+        "easymock-4.0.2.jar",
+        "hamcrest-core-1.3.jar",
+        "junit-4.12.jar",
+        "objenesis-3.0.1.jar"
+      ],
+      "results": {
+        "jdk8": {
+          "tests_per_compiler": 24946,
+          "failures_per_compiler": 0,
+          "multi_value_map_test": 36
+        },
+        "jdk21": {
+          "tests_per_compiler": 73123,
+          "failures_per_compiler": 0,
+          "multi_value_map_test": 36
+        }
+      }
+    }
+  },
+  "inference_checks": {
+    "reproducer": "fixtures/regressions/commons-collections-multivalue/Multi.java",
+    "release_targets": [
+      8,
+      11,
+      17,
+      21
+    ],
+    "java8_ad_hoc_compile_comparisons": 115,
+    "accepted": 51,
+    "rejected": 64,
+    "mismatches": 0
+  },
+  "assertj": {
+    "revision": "e84071667f5f8f13084af9dfa54cee5fd9db18db",
+    "precompiled_tests": true,
+    "pom_exclusion": "org.assertj.core.internal.objects.Objects_assertHasOnlyFields_Test.*",
+    "terminal_test_events_per_compiler": {
+      "SUCCESSFUL": 17323,
+      "SKIPPED": 25
+    },
+    "test_id_or_status_differences": 0,
+    "junit_platform_found": 17421,
+    "junit_platform_tests_skipped_including_children_of_skipped_containers": 98
+  },
+  "other_projects": {
+    "compile_and_smoke_passed": [
+      "spring-core",
+      "spring-context",
+      "spring-beans",
+      "assertj-core",
+      "guava",
+      "jackson-databind",
+      "spring-boot-core",
+      "mybatis-3",
+      "netty-common",
+      "commons-lang",
+      "commons-text",
+      "commons-csv",
+      "commons-io",
+      "gson",
+      "petclinic",
+      "ruoyi-java8",
+      "ruoyi-java21"
+    ],
+    "class_files_with_byte_differences": 367,
+    "differences_after_normalizing_verified_stack_maps_and_order": 0,
+    "comparison": "tools/compare_classfile_code.py against the previous Rust build, after JVM verification",
+    "extra_source_jars_verified_by_both": [
+      "json 20220320",
+      "commons-codec 1.16.1",
+      "asm 9.9",
+      "commons-exec 1.3",
+      "httpcore 4.4.16",
+      "snakeyaml 1.30"
+    ],
+    "rejected_by_both_on_jdk21": [
+      "hamcrest 2.2"
+    ],
+    "ruoyi_maven": {
+      "modules": 6,
+      "unit_tests_skipped": true,
+      "passed": true,
+      "packaged_class_counts": {
+        "javac": 301,
+        "rust": 301
+      },
+      "external_dependency_jars": 124,
+      "fat_jar_contains_current_reactor_jars": true,
+      "packaged_class_bytes_match_compiler_outputs": true,
+      "actual_jvm_versions": [
+        8,
+        21
+      ],
+      "source_origin_checks": true,
+      "runtime_smoke_outputs_match": true
+    }
+  },
+  "regressions": {
+    "native_passed": 856,
+    "tooling_passed": 104,
+    "mandatory_openjdk_passed": 50
+  },
+  "openjdk": {
+    "tag": "jdk-21-ga",
+    "suite": "test/langtools/tools/javac",
+    "commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
+    "inventory": 3733,
+    "executed": 2202,
+    "counts": {
+      "unsupported": 1531,
+      "passed": 1305,
+      "outcome_only": 897
+    },
+    "status_changes": 0
+  }
+}

@@ -328,6 +328,81 @@ fn worker_invalidates_archives_even_with_identical_size_and_timestamp() {
 }
 
 #[test]
+fn worker_revalidates_late_jar_bytes_after_in_place_overwrite() {
+    let w = Worker::new("in-place");
+    fs::write(w.root.join("App.java"), "public class App { public static void main(String[] a) { System.out.println(Lib.VALUE); } }").unwrap();
+    // Put the changed class beyond the first comparison window and fix all
+    // ZIP timestamps so the archive prefixes are genuinely identical.
+    fs::write(w.root.join("padding"), vec![0; 1_048_576]).unwrap();
+    let archive = |value| {
+        library(&w, value);
+        assert_ok(
+            Command::new(tool("jar"))
+                .current_dir(&w.root)
+                .args([
+                    "--create",
+                    "--no-compress",
+                    "--date=2022-01-01T00:00:00Z",
+                    "--file",
+                    "lib.jar",
+                    "padding",
+                    "-C",
+                    "lib",
+                    "Lib.class",
+                ])
+                .output()
+                .unwrap(),
+        );
+        fs::read(w.root.join("lib.jar")).unwrap()
+    };
+    let first = archive(1);
+    let second = archive(2);
+    assert_eq!(first.len(), second.len());
+    assert_eq!(first[..1_048_576], second[..1_048_576]);
+    let path = w.root.join("lib.jar");
+    let modified = fs::metadata(&path).unwrap().modified().unwrap();
+    for (bytes, expected) in [(&second, "2"), (&first, "1"), (&second, "2")] {
+        let mut file = File::options().write(true).open(&path).unwrap();
+        file.write_all(bytes).unwrap();
+        file.set_times(FileTimes::new().set_modified(modified))
+            .unwrap();
+        drop(file);
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), modified);
+        assert_ok(w.compile(&[
+            "--release",
+            "17",
+            "-cp",
+            "lib.jar",
+            "-d",
+            "classes",
+            "App.java",
+        ]));
+        assert_eq!(w.run("classes", "App"), expected);
+    }
+}
+
+#[test]
+fn worker_keeps_cached_syntax_independent_of_paths_and_release() {
+    let w = Worker::new("syntax");
+    let text = r#"public class App { String s = "\u005cs"; }"#;
+    for file in ["App.java", "Other.java"] {
+        fs::write(w.root.join(file), text).unwrap();
+    }
+    let compile =
+        |release: &str, file: &str| w.compile(&["--release", release, "-d", "classes", file]);
+    assert_ok(compile("17", "App.java"));
+    let wrong_name = compile("17", "Other.java");
+    assert_eq!(wrong_name.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&wrong_name.stderr).contains("Other.java"));
+    for _ in 0..2 {
+        let old_release = compile("8", "App.java");
+        assert_eq!(old_release.status.code(), Some(1));
+        assert!(String::from_utf8_lossy(&old_release.stderr).contains("Java 15"));
+    }
+    assert_ok(compile("17", "App.java"));
+}
+
+#[test]
 fn worker_rechecks_classpath_order_and_source_overrides() {
     let w = Worker::new("index-priority");
     fs::write(w.root.join("App.java"), "public class App { public static void main(String[] a) { System.out.println(Lib.VALUE); } }").unwrap();
@@ -610,6 +685,93 @@ fn worker_resolves_argfiles_classpaths_and_sources_in_each_clients_directory() {
             (value * 11).to_string()
         );
     }
+}
+
+#[test]
+fn large_method_batches_keep_anonymous_and_local_class_numbers_and_method_order() {
+    let w = Worker::new("method-order");
+    let mut body = String::new();
+    for i in 0..200 {
+        if i == 65 || i == 135 {
+            body.push_str(&format!(
+                "static String names{i}() {{
+                    class Local {{}}
+                    return new Object() {{}}.getClass().getName() + new Local().getClass().getName();
+                }}\n"
+            ));
+        }
+        body.push_str(&format!("static int m{i}(int x) {{ return x + {i}; }}\n"));
+    }
+    body.push_str("public static void main(String[] a) { System.out.print(names65() + names135() + m199(1)); }");
+    let mut baseline = None;
+    for (out, padding) in [("small", 0), ("large", 50_000), ("repeat", 50_000)] {
+        // Cross the parallel threshold without changing any source line numbers.
+        // A public child of a package-private class also emits synthetic
+        // visibility bridges. Their order affects constant pool indices.
+        let parent = "class Parent { public void z() {} public void a() {} public void c() {}
+            public void b() {} public void e() {} public void d() {} }";
+        let source = format!("{parent}\npublic class App extends Parent {{ /*{}*/\n{body}\n}}", " ".repeat(padding));
+        fs::write(w.root.join("App.java"), source).unwrap();
+        assert_ok(w.compile(&["--release", "8", "-g", "-d", out, "App.java"]));
+        assert_eq!(w.run(out, "App"), "App$1App$1LocalApp$2App$2Local200");
+        let files = fs::read_dir(w.root.join(out)).unwrap().map(|entry| {
+            let entry = entry.unwrap();
+            (entry.file_name(), fs::read(entry.path()).unwrap())
+        }).collect::<std::collections::BTreeMap<_, _>>();
+        assert_eq!(files.len(), 6);
+        assert!(baseline.get_or_insert_with(|| files.clone()) == &files);
+    }
+}
+
+#[test]
+fn idle_connection_allows_cli_clients_and_reauthenticates_each_frame() {
+    fn send(stream: &mut TcpStream, token: &str, op: u32, root: &Path) -> u32 {
+        fn string(dst: &mut Vec<u8>, value: &str) {
+            dst.extend((value.len() as u32).to_be_bytes());
+            dst.extend(value.as_bytes());
+        }
+        let mut frame = Vec::new();
+        string(&mut frame, "rust-javac-worker-v1");
+        string(&mut frame, token);
+        frame.extend(op.to_be_bytes());
+        if op == 1 {
+            let home = fs::canonicalize(std::env::var_os("JAVA_HOME").unwrap()).unwrap();
+            string(&mut frame, home.to_str().unwrap());
+            string(&mut frame, root.to_str().unwrap());
+            frame.extend(17u32.to_be_bytes());
+            frame.extend(0u32.to_be_bytes());
+            string(&mut frame, "out");
+            frame.extend(0u32.to_be_bytes());
+            frame.extend(1u32.to_be_bytes());
+            string(&mut frame, "App.java");
+            frame.extend([0; 16]); // packages, incremental, locals, parameter names
+        }
+        stream.write_all(&(frame.len() as u32).to_be_bytes()).unwrap();
+        stream.write_all(&frame).unwrap();
+        let mut len = [0; 4];
+        stream.read_exact(&mut len).unwrap();
+        let mut response = vec![0; u32::from_be_bytes(len) as usize];
+        stream.read_exact(&mut response).unwrap();
+        u32::from_be_bytes(response[..4].try_into().unwrap())
+    }
+
+    let w = Worker::new("persistent");
+    let (address, token) = w.endpoint.split_once('/').unwrap();
+    let mut stream = TcpStream::connect(address).unwrap();
+    stream.set_read_timeout(Some(std::time::Duration::from_secs(30))).unwrap();
+    let source = w.root.join("App.java");
+    fs::write(&source, "public class App { int i = missing; }").unwrap();
+    assert_eq!(send(&mut stream, token, 1, &w.root), 1);
+    fs::write(&source, "public class App {}").unwrap();
+    assert_ok(w.compile(&["--release", "17", "-d", "other", "App.java"]));
+    assert_eq!(send(&mut stream, token, 2, &w.root), 0);
+    assert_eq!(send(&mut stream, token, 1, &w.root), 0);
+    assert!(w.root.join("out/App.class").is_file());
+    assert_eq!(send(&mut stream, "wrong", 1, &w.root), 2);
+    assert_eq!(stream.read(&mut [0]).unwrap(), 0);
+    let mut idle = TcpStream::connect(address).unwrap();
+    assert_eq!(send(&mut idle, token, 2, &w.root), 0);
+    assert_ok(w.compile(&["--worker-stop"]));
 }
 
 #[test]

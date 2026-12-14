@@ -25,7 +25,7 @@
     "protectedAccess/ProtectedMemberAccess1.java#1"
   ],
   "native_minimum_tests": {
-    "large_project_syntax": 19,
+    "large_project_syntax": 23,
     "module_descriptor": 8,
     "labeled_block_codegen": 1,
     "exception_frame_locals": 1,
@@ -63,7 +63,7 @@
     "anonymous_pre_super_parameters": 2,
     "recursive_capture_arguments": 2,
     "enum_callback_arguments": 3,
-    "rusty_javac": 11,
+    "rusty_javac": 13,
     "rust_asm": 25,
     "parse_tests": 3,
     "nested_lambda_shape": 1,

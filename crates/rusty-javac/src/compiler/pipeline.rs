@@ -6,9 +6,10 @@ pub fn compile(config: CompilerConfig) -> Result<(), Vec<String>> {
     compiler.compile()
 }
 
-/// A reusable compiler with a bounded cache of immutable archive snapshots and
-/// binary metadata. Every request still compiles its sources in full, builds a
-/// fresh catalog, rereads directory dependencies, and compares archive contents.
+/// A reusable compiler with bounded caches for immutable syntax trees, archive
+/// snapshots and binary metadata. Every request rereads its sources, reuses
+/// syntax only for identical text and language level, builds a fresh catalog,
+/// rereads directory dependencies, and compares archive contents.
 /// This is process reuse, not incremental compilation. Keep JAVA_HOME fixed for
 /// a session and serialize any process-wide environment or directory changes.
 #[derive(Default)]

@@ -168,6 +168,15 @@ fn is_cacheable_concrete_ty(ty: &Ty) -> bool {
         | Ty::Null => true,
         Ty::Array(inner) => is_cacheable_concrete_ty(inner),
         Ty::Applied(_, args) => !args.is_empty() && args.iter().all(is_cacheable_concrete_ty),
+        // A functional shape is part of the full resolution key. Reuse
+        // repeated applicability queries only when its witnesses are closed.
+        Ty::Functional(shape) => shape.param_types.iter().chain(&shape.result_types)
+            .flat_map(|types| types.iter()).all(is_cacheable_concrete_ty),
+        Ty::MethodReference(_, _, _, _, candidates) => candidates.iter()
+            .flat_map(|methods| methods.iter()).all(|method| {
+                is_cacheable_concrete_ty(&method.return_ty)
+                    && method.params.iter().all(is_cacheable_concrete_ty)
+            }),
         _ => false,
     }
 }
@@ -176,7 +185,9 @@ fn is_cacheable_concrete_ty(ty: &Ty) -> bool {
 struct CatalogThreadCache {
     catalog_ptr: usize,
     epoch: u64,
-    loaded: UstrSet,
+    loaded: HashSet<&'static str>,
+    class_info: HashMap<String, (u16, Option<InnerClassMetadata>)>,
+    supertypes: HashMap<Ty, HashMap<String, Option<Ty>>>,
     lookup_order: UstrMap<Arc<[Ustr]>>,
     is_interface: UstrMap<bool>,
     class_type_params: UstrMap<Arc<[crate::ty::TypeParam]>>,
@@ -197,6 +208,8 @@ impl CatalogThreadCache {
             self.catalog_ptr = ptr;
             self.epoch = epoch;
             self.loaded.clear();
+            self.class_info.clear();
+            self.supertypes.clear();
             self.lookup_order.clear();
             self.is_interface.clear();
             self.class_type_params.clear();
@@ -324,9 +337,10 @@ struct CatalogState {
     permitted_subclasses: HashMap<String, Vec<String>>,
     record_components: HashMap<String, Vec<RecordComponentMetadata>>,
     classes: HashMap<String, Ustr>,
+    member_names: HashSet<&'static str>,
     packages: HashSet<String>,
     simple_names: HashMap<String, SimpleName>,
-    fields: HashMap<(String, String), FieldRef>,
+    fields: HashMap<String, HashMap<String, FieldRef>>,
     constants: HashMap<(String, String), ConstantValue>,
     annotation_retention: HashMap<String, String>,
     annotation_targets: HashMap<String, Vec<String>>,
@@ -358,6 +372,7 @@ enum SimpleName {
 #[derive(Debug, Default)]
 pub(crate) struct BinaryNameIndex {
     classes: HashMap<String, Ustr>,
+    member_names: HashSet<&'static str>,
     packages: HashSet<String>,
     simple_names: HashMap<String, SimpleName>,
 }
@@ -365,6 +380,33 @@ pub(crate) struct BinaryNameIndex {
 #[cfg(test)]
 mod binary_index_tests {
     use super::*;
+
+    #[test]
+    fn member_name_filter_preserves_dollars_and_late_source_entries() {
+        let names = Arc::new(BinaryNameIndex::new(vec!["p/Outer$A$B".into()]));
+        let mut catalog = ClassCatalog::from_binary_index(names);
+        assert_eq!(catalog.member_type("p/Outer", "A$B").as_deref(), Some("p/Outer$A$B"));
+        assert_eq!(catalog.member_type("p/Outer$A", "B").as_deref(), Some("p/Outer$A$B"));
+        assert_eq!(catalog.member_type("p/Outer", "Later"), None);
+        catalog.insert_internal_class("p/Outer$Later");
+        assert_eq!(catalog.member_type("p/Outer", "Later").as_deref(), Some("p/Outer$Later"));
+    }
+
+    #[test]
+    fn catalog_writes_invalidate_class_and_supertype_hits_and_misses() {
+        use crate::classfile::ACC_PUBLIC;
+        let catalog = ClassCatalog::default();
+        let child = Ty::class("Child");
+        let parent = Ty::class("Parent");
+        assert_eq!(catalog.class_access_flags("Child"), 0);
+        assert_eq!(catalog.resolve_supertype_application_from(&child, "Parent"), None);
+        catalog.set_class_access_flags("Child", ACC_PUBLIC);
+        catalog.replace_parent_types("Child", vec![parent.clone()]);
+        assert_eq!(catalog.class_access_flags("Child"), ACC_PUBLIC);
+        assert_eq!(catalog.resolve_supertype_application_from(&child, "Parent"), Some(parent));
+        catalog.replace_parent_types("Child", Vec::new());
+        assert_eq!(catalog.resolve_supertype_application_from(&child, "Parent"), None);
+    }
 
     #[test]
     fn shared_names_keep_source_ambiguity_and_flags_request_local() {
@@ -400,7 +442,8 @@ impl BinaryNameIndex {
         state.classes.reserve(names.len());
         state.simple_names.reserve(names.len());
         for name in names { state.insert_internal_class(&name); }
-        Self { classes: state.classes, packages: state.packages, simple_names: state.simple_names }
+        Self { classes: state.classes, member_names: state.member_names,
+            packages: state.packages, simple_names: state.simple_names }
     }
 }
 
@@ -478,6 +521,11 @@ impl CatalogState {
             return;
         }
         let interned = Ustr::from(&internal_name);
+        // An identifier can itself contain '$'. Include every suffix so a
+        // negative lookup never hides a legal name such as Outer$A$B.
+        for (offset, _) in interned.as_str().match_indices('$') {
+            self.member_names.insert(&interned.as_str()[offset + 1..]);
+        }
         if let Some((package, simple_name)) = internal_name.rsplit_once('/') {
             if !self.has_package(package) {
                 self.packages.insert(package.to_string());
@@ -539,8 +587,8 @@ impl CatalogState {
         let ty = crate::ty::generic::with_variable_scope(&ty, &self.class_variable_scope(owner));
         let owner_s = owner.to_string();
         let name_s = name.to_string();
-        self.fields.insert(
-            (owner_s.clone(), name_s.clone()),
+        self.fields.entry(owner_s.clone()).or_default().insert(
+            name_s.clone(),
             FieldRef {
                 owner: owner_s,
                 name: name_s,
@@ -1277,15 +1325,13 @@ impl ClassCatalog {
 
     fn ensure_loaded(&self, internal_name: &str) {
         let (ptr, epoch) = self.cache_key();
-        if let Some(u) = Ustr::from_existing(internal_name) {
-            let already = CATALOG_CACHE.with(|c| {
-                let mut c = c.borrow_mut();
-                c.sync(ptr, epoch);
-                c.loaded.contains(&u)
-            });
-            if already {
-                return;
-            }
+        // Hit the thread-local set before taking the shared interner lock.
+        if CATALOG_CACHE.with(|c| {
+            let mut c = c.borrow_mut();
+            c.sync(ptr, epoch);
+            c.loaded.contains(internal_name)
+        }) {
+            return;
         }
         {
             let state = self.inner.state.read().unwrap();
@@ -1297,7 +1343,7 @@ impl ClassCatalog {
                 CATALOG_CACHE.with(|c| {
                     let mut c = c.borrow_mut();
                     c.sync(ptr2, epoch2);
-                    c.loaded.insert(u);
+                    c.loaded.insert(u.as_str());
                 });
                 return;
             }
@@ -1349,9 +1395,7 @@ impl ClassCatalog {
         let mut state = self.inner.state.write().unwrap();
         state.preview_members.retain(|(declaring, _, _)| declaring != owner);
         state.methods.remove(owner);
-        state
-            .fields
-            .retain(|(field_owner, _), _| field_owner != owner);
+        state.fields.remove(owner);
     }
 
     pub(crate) fn replace_declared_members<'a>(
@@ -1363,9 +1407,7 @@ impl ClassCatalog {
         let mut state = self.inner.state.write().unwrap();
         state.preview_members.retain(|(declaring, _, _)| declaring != owner);
         state.methods.remove(owner);
-        state
-            .fields
-            .retain(|(field_owner, _), _| field_owner != owner);
+        state.fields.remove(owner);
         for (name, descriptor, ty, access_flags) in fields {
             state.insert_field(owner, name, &descriptor, ty, access_flags);
         }
@@ -1384,15 +1426,25 @@ impl ClassCatalog {
     }
 
     pub fn class_access_flags(&self, owner: &str) -> u16 {
+        self.class_info(owner, |flags, _| flags)
+    }
+
+    fn class_info<T>(&self, owner: &str, select: impl Fn(u16, &Option<InnerClassMetadata>) -> T) -> T {
         self.ensure_loaded(owner);
-        self.inner
-            .state
-            .read()
-            .unwrap()
-            .class_flags
-            .get(owner)
-            .copied()
-            .unwrap_or(0)
+        let (ptr, epoch) = self.cache_key();
+        CATALOG_CACHE.with(|cache| {
+            let mut cache = cache.borrow_mut();
+            cache.sync(ptr, epoch);
+            if let Some((flags, inner)) = cache.class_info.get(owner) {
+                return select(*flags, inner);
+            }
+            let state = self.inner.state.read().unwrap();
+            let flags = state.class_flags.get(owner).copied().unwrap_or(0);
+            let inner = state.inner_classes.get(owner).cloned();
+            let value = select(flags, &inner);
+            cache.class_info.insert(owner.to_owned(), (flags, inner));
+            value
+        })
     }
 
     pub(crate) fn declared_methods_arc(&self, owner: &str) -> Arc<[MethodRef]> {
@@ -1414,10 +1466,15 @@ impl ClassCatalog {
             .methods
             .get(owner)
             .map(|methods| {
+                // Both inherited and visibility bridges visit this list in
+                // order. Hash-map iteration varies even between two serial
+                // builds. Keep each overload group in declaration order.
+                let mut groups: Vec<_> = methods.iter().collect();
+                groups.sort_unstable_by(|a, b| a.0.cmp(b.0));
                 Arc::from(
-                    methods
-                        .values()
-                        .flat_map(|overloads| overloads.iter().cloned())
+                    groups
+                        .into_iter()
+                        .flat_map(|(_, overloads)| overloads.iter().cloned())
                         .collect::<Vec<_>>(),
                 )
             })
@@ -1467,8 +1524,8 @@ impl ClassCatalog {
 
     pub(crate) fn enum_constant_names(&self, owner: &str) -> Vec<String> {
         self.ensure_loaded(owner);
-        self.inner.state.read().unwrap().fields.values()
-            .filter(|field| field.owner == owner && field.access_flags & crate::classfile::ACC_ENUM != 0)
+        self.inner.state.read().unwrap().fields.get(owner).into_iter().flat_map(|fields| fields.values())
+            .filter(|field| field.access_flags & crate::classfile::ACC_ENUM != 0)
             .map(|field| field.name.clone()).collect()
     }
 
@@ -3318,6 +3375,19 @@ impl ClassCatalog {
     }
 
     pub(crate) fn type_bindings_for_member(&self, receiver: &Ty, member_owner: &str) -> HashMap<crate::ty::TypeVariableId, Ty> {
+        // Direct receivers need no hierarchy walk. Raw types bind no variables,
+        // while nested and inherited receivers still need the outer scopes below.
+        match receiver {
+            Ty::Class(owner) if owner.as_str() == member_owner => {
+                self.ensure_loaded(member_owner);
+                return HashMap::new();
+            }
+            Ty::Applied(owner, arguments) if owner.as_str() == member_owner => {
+                return self.class_type_parameters_arc(member_owner).iter()
+                    .map(|parameter| parameter.id).zip(arguments.iter().cloned()).collect();
+            }
+            _ => {}
+        }
         let mut queue = VecDeque::from([(receiver.clone(), HashMap::<crate::ty::TypeVariableId, Ty>::new())]);
         let mut seen = HashSet::new();
         let mut seen_vars = HashSet::new();
@@ -3529,13 +3599,13 @@ impl ClassCatalog {
             .map(|recv| self.type_bindings_for_member(recv, &method.owner))
             .unwrap_or_default();
 
-        for name in self.method_type_param_names(&method) {
-            receiver_bindings.remove(&name);
+        let method_variables = self.method_type_param_names(&method);
+        for name in &method_variables {
+            receiver_bindings.remove(name);
         }
         let mut bindings = receiver_bindings.clone();
         let mut fixed = receiver_bindings.keys().copied().collect::<HashSet<_>>();
         if receiver.is_some() && method.name != "<init>" {
-            let method_variables = self.method_type_param_names(&method);
             for parameter in self.class_type_parameters(&method.owner) {
                 if !method_variables.contains(&parameter.id) {
                     fixed.insert(parameter.id);
@@ -3562,7 +3632,14 @@ impl ClassCatalog {
         for ty in receiver_bindings.values() {
             fixed_variables(ty, &mut fixed);
         }
-        let mut inferred = HashMap::new();
+        // A constructor variable can have a bound such as C extends F<V>
+        // where V belongs to the constructed class. Substitute its fixed
+        // value when reducing wildcard constraints on C as well.
+        let mut inferred = if method.name == "<init>" && !method_variables.is_empty() {
+            receiver_bindings.clone()
+        } else {
+            HashMap::new()
+        };
         for (expected, actual) in method.argument_types(self, args).iter().zip(args) {
             let expected = crate::ty::generic::substitute(expected, &receiver_bindings);
             if let Ty::TypeVar(name, _) = &expected
@@ -3597,7 +3674,7 @@ impl ClassCatalog {
         let receiver_type = receiver.cloned().unwrap_or_else(|| Ty::class(&method.owner));
         let parameters = self.function_type_parameters(&receiver_type, &method);
         self.incorporate_invocation_bounds(&parameters, &method, args, &receiver_bindings, &mut bindings);
-        let bindings = resolve_inference_bindings(&bindings, &self.method_type_param_names(&method));
+        let bindings = resolve_inference_bindings(&bindings, &method_variables);
         method.return_ty = crate::ty::generic::substitute(&method.return_ty, &bindings);
         if let Ty::TypeVar(id, bounds) = &method.return_ty
             && bounds.is_empty()
@@ -3872,6 +3949,21 @@ impl ClassCatalog {
                 other => other,
             };
             if let Ty::TypeVar(name, declared_bounds) = bound.as_ref() {
+                // For ? super C against capture(? super U), U constrains C
+                // from above. Keep the caller's variable or raw class when
+                // combining that constraint with a parameterized bound.
+                let actual = if let Ty::TypeVar(_, bounds) = actual
+                    && actual.is_capture()
+                    && declared_bounds.iter().any(|b| matches!(b, Ty::Applied(..)))
+                {
+                    bounds.iter().find_map(|b| match b {
+                        Ty::WildcardSuper(lower) if matches!(lower.as_ref(), Ty::TypeVar(..) | Ty::Class(_)) =>
+                            Some(lower.as_ref()),
+                        _ => None,
+                    }).unwrap_or(actual)
+                } else {
+                    actual
+                };
                 let value = boxing_type(actual).unwrap_or_else(|| actual.clone());
                 let inference = HashSet::from([*name]);
                 let subtype = |actual: &Ty, expected: &Ty| {
@@ -4011,10 +4103,17 @@ impl ClassCatalog {
                             continue;
                         }
                         if self.simple_inference_bounds_match(expected, actual) {
-                            if let Ty::TypeVar(name, _) = expected
+                            // A previous ? super constraint may have selected
+                            // the declared bound (or its erasure). An invariant
+                            // argument supplies a more precise equality.
+                            if let Ty::TypeVar(name, bounds) = expected
                                 && let Some(previous) = bindings.get(name)
-                                && self.is_rigid_reference_assignable(previous, actual)
-                                && self.generic_arguments_assignable(previous, actual, false)
+                                && ((self.is_rigid_reference_assignable(previous, actual)
+                                    && self.generic_arguments_assignable(previous, actual, false))
+                                    || (bounds.iter().any(|b| b == previous
+                                            || matches!((b, previous), (Ty::Applied(owner, _), Ty::Class(raw)) if owner == raw))
+                                        && self.is_rigid_reference_assignable(actual, previous)
+                                        && self.generic_arguments_assignable(actual, previous, false)))
                             {
                                 bindings.insert(*name, actual.clone());
                             } else {
@@ -4480,6 +4579,29 @@ impl ClassCatalog {
 
     pub(crate) fn resolve_supertype_application_from(&self, start: &Ty, target_owner: &str) -> Option<Ty> {
         if start.internal_name() == target_owner { return Some(start.clone()); }
+        // Substitution depends on the entire applied type, including the
+        // enclosing instance and capture IDs. Erased owners alone are unsafe.
+        let (ptr, epoch) = self.cache_key();
+        if let Some(hit) = CATALOG_CACHE.with(|cache| {
+            let mut cache = cache.borrow_mut();
+            cache.sync(ptr, epoch);
+            cache.supertypes.get(start)?.get(target_owner).cloned()
+        }) {
+            return hit;
+        }
+        let result = self.walk_supertype_application(start, target_owner);
+        if self.cache_key() == (ptr, epoch) {
+            CATALOG_CACHE.with(|cache| {
+                let mut cache = cache.borrow_mut();
+                cache.sync(ptr, epoch);
+                cache.supertypes.entry(start.clone()).or_default()
+                    .insert(target_owner.to_owned(), result.clone());
+            });
+        }
+        result
+    }
+
+    fn walk_supertype_application(&self, start: &Ty, target_owner: &str) -> Option<Ty> {
         let mut seen = HashSet::new();
         let mut queue = VecDeque::from([start.clone()]);
         while let Some(site) = queue.pop_front() {
@@ -5003,14 +5125,7 @@ impl ClassCatalog {
     }
 
     pub fn inner_class(&self, owner: &str) -> Option<InnerClassMetadata> {
-        self.ensure_loaded(owner);
-        self.inner
-            .state
-            .read()
-            .unwrap()
-            .inner_classes
-            .get(owner)
-            .cloned()
+        self.class_info(owner, |_, inner| inner.clone())
     }
 
     pub fn insert_class_metadata(&self, metadata: LoadedClassMetadata) {
@@ -5227,7 +5342,8 @@ impl ClassCatalog {
             .read()
             .unwrap()
             .fields
-            .get(&(owner.to_owned(), name.to_owned()))
+            .get(owner)?
+            .get(name)
             .cloned()
     }
 
@@ -6195,6 +6311,14 @@ impl ClassCatalog {
             return self.member_type(owner, first)
                 .map(|owner| self.member_type_candidates(&owner, rest)).unwrap_or_default();
         }
+        // Most lexical lookups are imports or type variables. Avoid walking
+        // every path through the inheritance graph for impossible member names.
+        {
+            let state = self.inner.state.read().unwrap();
+            if !state.member_names.contains(simple) && !state.binary_names.member_names.contains(simple) {
+                return Vec::new();
+            }
+        }
         fn inherited(catalog: &ClassCatalog, owner: &str, simple: &str, path: &mut HashSet<String>) -> Vec<String> {
             if !path.insert(owner.to_owned()) { return Vec::new(); }
             let declared = format!("{owner}${simple}");
@@ -6850,6 +6974,11 @@ fn select_best_method_candidate(
     catalog: &ClassCatalog,
     candidates: Vec<MethodCandidate>,
 ) -> Option<MethodCandidate> {
+    // Arity, visibility and applicability have already been checked. There
+    // is no ambiguity or specificity comparison with fewer than two matches.
+    if candidates.len() < 2 {
+        return candidates.into_iter().next();
+    }
     let mut best: Option<MethodCandidate> = None;
     for candidate in &candidates {
         match &best {

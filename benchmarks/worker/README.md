@@ -1,5 +1,7 @@
 # Persistent Rust compiler
 
+The [Wave 2 results](../wave2-2026-12-14-windows.md) cover full builds, individual files, direct requests and the byte-for-byte comparison of sequential and parallel output.
+
 The [Windows allocator/frame followup (2026-12-11)](ALLOCATOR_FRAMES.zh-CN.md) measures **13.7–19.1%** lower Rust time on three complete modules, with same-round javac comparisons, single-file results and a 61-request memory check. Windows CLI builds default to the optional `fast-allocator` feature; building with `--no-default-features` selects the system allocator. The library leaves allocator selection to its embedding application. Earlier reports below retain their original binary snapshots.
 
 `rust-javac --worker` starts an optional local compiler process. Its first stdout line has the form `RUST_JAVAC_WORKER=127.0.0.1:<port>/<token>`. Set that environment variable in build clients, then use the same compiler executable and javac arguments as usual. Keep the worker running in its own terminal. Unset the variable to return to a fresh compiler process per invocation.
@@ -29,13 +31,21 @@ Start the worker with the same `JAVA_HOME` as the clients. Maven/Gradle must alr
 
 The worker accepts one compilation at a time, while each compilation retains its normal internal parallelism. Options, argfiles, source paths and `CLASSPATH` are resolved by each client. Its working directory accompanies the request. Clients report compiler diagnostics and exit codes normally; an unavailable worker produces an explicit error rather than silently changing execution mode. A different JDK requires a separate worker. Restart the worker when changing compiler binaries. Profiling/trace environment variables belong on the worker process.
 
+The v1 protocol accepts consecutive framed requests on a socket. Each frame carries the same authentication fields as a fresh connection. Up to 16 idle connections can wait while other clients compile or stop the worker. The Gradle adapter checks a cached connection with operation 2 before submitting another compile. A closed or reset socket during the check triggers a fresh connection. A lost compile reply fails the build because resubmitting could write outputs twice. CLI clients still open a new connection per request.
+
+To compare two release binaries with a prepared OSS inventory, use a new output directory and run the following command from the repository root. Each project gets one warmup and six measured compiles in alternating order for each mode. Cold runs start a new process with the OS file cache warm. Worker runs include CLI startup and RPC. Both modes use empty output directories and record `RUSTY_JAVAC_PROFILE=1` timings in milliseconds.
+
+```powershell
+python -B benchmarks/worker/measure_full_compiles.py --inventory ../inputs.json --before ../baseline.exe --after target/release/rust-javac.exe --output ../full-compiles --rounds 6
+```
+
 The endpoint uses an OS-generated random token and binds only IPv4 loopback. Keep the endpoint private. Requests are limited to 16 MiB. A worker exits after 10 idle minutes or 256 completed requests to limit the lifetime of process-wide interned symbols; restart it and update clients when it exits. `--worker-stop` closes it explicitly. This opt-in interface is experimental.
 
 ## Reused state and invalidation
 
 - JDK/JAR archive indices, source entries and raw binary metadata are reused within a session. Cached metadata is cloned before a compilation changes its catalog.
 - Ordered classpaths also have shared immutable class/package-name and location indices: at most 8 indices and 524,288 location records in total, with LRU eviction. Per-compilation declarations and resolution state stay separate. Index keys keep weak archive identities and readonly name/entry-number mappings, without retaining archive bytes. An exactly matching mapping can reuse the name index after repacking; metadata still comes from this request's validated archive. Historical releases skip host jmods when ct.sym must supply the platform API.
-- Every compilation creates a fresh symbol catalog and compiles all explicitly requested sources. Loose class files, directory contents and source files are read again. This mode does not implement incremental compilation or reuse generated class outputs.
+- Every compilation creates a fresh symbol catalog and compiles all explicitly requested sources. Loose class files, directory contents and source files are read again. A session can reuse immutable syntax trees for identical primary source text at the same language level. It clears this cache when adding an entry would exceed 2,048 entries or 8 MiB of source text. Tree storage uses additional memory. Generated class outputs are never cached.
 - Each request also uses a fresh compilation thread so thread-local resolution/lowering memos cannot survive into another request. Internal compiler workers still run in parallel.
 - Archive cache hits require byte-for-byte comparison with the current file, so a same-size replacement with a restored modification time invalidates the entry. Missing/unreadable/invalid files cannot reuse stale contents. Archive selection, historical release signatures and source-archive parsing retain their release-specific keys.
 - The archive snapshot cache uses LRU eviction, at most 256 entries and 256 MiB of compressed archive data. Parsed metadata, symbol tables, temporary read buffers, allocator retention and interned symbols use additional memory; 256 MiB is **not** a process RSS limit. No persistent disk cache is created.
@@ -50,7 +60,7 @@ Use the same optimized executable for both Rust modes. Measure client process st
 
 The [cache followup report](CACHE_FOLLOWUP.zh-CN.md) compares the previous and current persistent backends using the same current CLI client. RuoYi single-file time falls from **146.4 to 135.9 ms**; small/Spring changes are around **1%**. Maven clean/edit medians improve by **1.8% / 5.4%**, Spring clean by **4.8%**, while Spring edit is **4.9% slower** in this run. RSS snapshots rise from **379–556 MiB** to **490–692 MiB**. [All measurements and limits](../worker-cache-followup-2026-12-10-windows.json) are retained; this is not a universal speedup.
 
-Independent diagnostics find a **31.9 ms** median for a version-only client invocation and **10.0 vs 45.1 ms** for a small compilation through direct worker RPC versus CLI. Direct Maven/Gradle RPC integration is a future direction; the shipped build integration still launches the client. ThinLTO/codegen-units=1 did not consistently improve those earlier diagnostics. The 2026-12-11 followup measures the new source snapshot and adopts that build configuration; its independent pilot showed only a small 0.8–1.6% benefit.
+Independent diagnostics found a **31.9 ms** median for a version-only client invocation and **10.0 vs 45.1 ms** for a small compilation through direct worker RPC versus CLI. The optional [Gradle 8.14.3 adapter](../build-tools/README.md#using-the-adapter) now sends supported requests directly from the daemon. Maven and the standard executable configuration still launch the client. ThinLTO/codegen-units=1 did not consistently improve those earlier diagnostics. The 2026-12-11 followup measures the new source snapshot and adopts that build configuration. Its independent pilot showed only a small 0.8–1.6% benefit.
 
 The current gate passes **789 native tests**, **99 tooling tests**, and **49 mandatory upstream cases**, with all five integrity checks passing. The earlier full upstream sweep below belongs to its recorded earlier binary.
 

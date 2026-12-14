@@ -7,6 +7,7 @@ mod diagnostic;
 pub mod driver;
 mod incremental;
 mod module_descriptor;
+pub(crate) mod parallel;
 pub mod pipeline;
 
 pub use config::CompilerConfig;

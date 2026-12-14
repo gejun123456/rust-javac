@@ -1,6 +1,6 @@
 # Commons Collections 4.4 generic factory
 
-This is a known compatibility gap in the Java 8 target. Run from the repository root with JDK 21 and a release build.
+This regression reduces the overloaded factories and nested constructor in Commons Collections 4.4's `MultiValueMap`. Run from the repository root with JDK 21 and a release build.
 
 ```sh
 src=fixtures/regressions/commons-collections-multivalue/Multi.java
@@ -10,4 +10,6 @@ java -Xverify:all -cp target/multi-jdk Multi
 java -Xverify:all -cp target/multi-rust Multi
 ```
 
-The expected output is `true`. javac accepts the unchecked call. rust-javac rejects this example because it infers `Class<Collection<V>>` where the nested `Maker<>` receives `Class<C>`. A complete fix must also select the correct overload in the original module and keep rejecting incompatible map values and collection element types.
+Both compilers should print `true`. The unchecked call must select the `Class<C>` overload. The nested `Maker<>` must retain the caller's `C` even though its upper bound is `Collection<V>`.
+
+`cargo test --test large_project_syntax commons_collections_generic_factory` compares the original example with javac for releases 8, 11, 17 and 21. The Java 8 variants also check explicit and implicit type arguments, incompatible map values, conflicting class tokens and incorrect collection element types.

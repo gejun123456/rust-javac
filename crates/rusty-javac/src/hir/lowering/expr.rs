@@ -2397,12 +2397,20 @@ impl BodyBuilder {
                 {
                     let reference = self.specialize_explicit_type_args(expr_id, *target, reference);
                     for (index, arg) in args.iter().enumerate() {
+                        // Only expressions handled by push_lambda_target can
+                        // consume the contextual formal. Ordinary arguments
+                        // have already participated in overload selection.
+                        let expression = &self.body.exprs[self.unwrap_parens(*arg)];
+                        if !matches!(expression, Expr::Lambda { .. } | Expr::MethodRef { .. }
+                            | Expr::NewObject { .. } | Expr::MethodCall { .. } | Expr::Switch { .. }
+                            | Expr::Ternary { .. } | Expr::Cast { .. }) {
+                            continue;
+                        }
                         // A method reference gets its target from the other
                         // arguments. Its previous provisional target must not
                         // constrain itself during the next inference round.
-                        let mut contextual = arg_types.clone();
-                        if let Expr::Lambda { reference, params, body, .. } = &self.body.exprs[self.unwrap_parens(*arg)] {
-                            contextual[index] = if reference.is_some() {
+                        let replacement = if let Expr::Lambda { reference, params, body, .. } = expression {
+                            Some(if reference.is_some() {
                                 reference.as_ref().and_then(|reference| self.reference_signature(reference, params.len()))
                                     .filter(|(_, result)| *result != Ty::Void)
                                     .map(|(_, result)| Ty::Functional(Box::new(crate::ty::types::FunctionalShape {
@@ -2422,13 +2430,17 @@ impl BodyBuilder {
                                     shape.param_types = params.iter().map(|param| param.ty.clone()).collect::<Option<Vec<_>>>().map(Vec::into_boxed_slice);
                                 }
                                 Ty::Functional(Box::new(shape))
-                            };
-                        }
-                        let contextual = if deferred_inputs || explicit.is_some() { reference.clone() } else {
+                            })
+                        } else { None };
+                        let contextual = if let Some(replacement) = replacement
+                            && !deferred_inputs && explicit.is_none() && replacement != arg_types[index]
+                        {
+                            let mut contextual = arg_types.clone();
+                            contextual[index] = replacement;
                             self.resolve_call_ref(*target, *method, &contextual)
                                 .filter(|candidate| candidate.owner == reference.owner && candidate.descriptor == reference.descriptor)
                                 .unwrap_or_else(|| reference.clone())
-                        };
+                        } else { reference.clone() };
                         let contextual = self.with_contextual_parameter_bounds(contextual, *target);
                         let formals = contextual.argument_types(&self.type_resolver.catalog, &arg_types);
                         let mut ty = formals[index].clone();
@@ -3012,6 +3024,36 @@ impl BodyBuilder {
         }
     }
 
+    // A nested new Maker<>(arg) can supply a proper argument to the
+    // enclosing constructor when e.g. Class<T> fixes T by equality. A
+    // plain T parameter supplies only a lower bound: leave that diamond
+    // open so the enclosing target can still widen its type.
+    fn refine_invariant_diamond_argument(&mut self, argument: ExprId) {
+        let argument = self.unwrap_parens(argument);
+        if !self.diamond_creations.contains(&argument) { return; }
+        let Expr::NewObject { class, args, anonymous: None } = &self.body.exprs[argument] else { return; };
+        let Ty::Class(owner) = class.member_type() else { return; };
+        let catalog = &self.type_resolver.catalog;
+        let parameters = catalog.class_type_parameters(owner);
+        if parameters.is_empty() || args.is_empty() { return; }
+        let actual = args.iter().map(|arg| self.invocation_arg_ty(*arg)).collect::<Vec<_>>();
+        let site = Ty::Applied(*owner, vec![]);
+        let Some(ctor) = catalog.resolve_constructor_for_type(&site, &actual) else { return; };
+        let fixed = parameters.iter().all(|parameter| {
+            ctor.params.iter().zip(&actual).any(|(formal, actual)| {
+                let (Ty::Applied(f, formals), Ty::Applied(a, values)) = (formal, actual) else { return false; };
+                f == a && formals.iter().zip(values).any(|(formal, value)| {
+                    matches!(formal, Ty::TypeVar(id, _) if *id == parameter.id)
+                        && !matches!(value, Ty::Wildcard(_) | Ty::WildcardSuper(_))
+                        && !value.is_capture()
+                })
+            })
+        });
+        if fixed {
+            self.refine_diamond_site(argument);
+        }
+    }
+
     fn has_joint_constructor(&self) -> bool {
         self.diamond_creations.iter().any(|expression| {
             let Expr::NewObject { class, args, anonymous: None } = &self.body.exprs[*expression] else { return false; };
@@ -3060,6 +3102,11 @@ impl BodyBuilder {
                 _ => true,
             }
         }
+        if has_own_ctor_params {
+            for argument in &args {
+                self.refine_invariant_diamond_argument(*argument);
+            }
+        }
         let arguments = args.iter().map(|argument| self.invocation_arg_ty(*argument)).collect::<Vec<_>>();
         let mut poly = Vec::new();
         for (index, argument) in args.iter().enumerate() {
@@ -3093,6 +3140,20 @@ impl BodyBuilder {
                 Ty::Wildcard(Some(ty)) | Ty::WildcardSuper(ty) => supported_input(catalog, ty),
                 _ => true,
             }
+        }
+        // When a nested diamond still needs a target, the exact outer
+        // application already fixes its class variables. Make those visible
+        // to argument validation even if joint inference must defer.
+        if has_own_ctor_params
+            && let Some(Ty::Applied(owner, values)) = target
+            && *owner == class.internal_name()
+            && !values.iter().any(|ty| matches!(ty, Ty::Wildcard(_) | Ty::WildcardSuper(_)))
+            && args.iter().zip(&arguments).any(|(arg, ty)| {
+                matches!(ty, Ty::Class(_)) && self.diamond_creations.contains(&self.unwrap_parens(*arg))
+            })
+            && let Expr::NewObject { class, .. } = &mut self.body.exprs[expression]
+        {
+            *class = Ty::Applied(*owner, values.clone());
         }
         if arguments.iter().zip(&poly).any(|(ty, call)| call.is_none() && !supported_input(&self.type_resolver.catalog, ty))
             || poly.iter().flatten().any(|call| call.arguments.iter().any(|ty| !supported_input(&self.type_resolver.catalog, ty))) { return false; }

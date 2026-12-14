@@ -1,0 +1,581 @@
+{
+  "date": "2026-12-13",
+  "platform": "Windows x64, Intel Core i5-13600K, Zulu JDK 21.0.11+10",
+  "scope": "CLI compilation only. Tests, dependency resolution and build tools are outside the timers.",
+  "change": "Preserve buffered file reads on redundant ZIP seeks when reading ct.sym and the classpath. Both Rust executables use the same ZIP parser.",
+  "binary_sha256": {
+    "before": "4660b05c1ff3d69b0a8cba235ed02c7ae49bf79bc3c27a2c0897457045db3921",
+    "p0": "98f9b044c7b2f8a4778c4e68bb6b2451b11c09c34f45debbfec3598664c25dbc",
+    "javac": "a9185cdc061b57f1660fe906cc72eca8bceb2392e64759f758e440db2bde52c7"
+  },
+  "fresh_process_method": {
+    "processes": "New compiler process and empty output directory for each invocation. Filesystem cache warmed. One unmeasured invocation per compiler, then six timed rounds covering every permutation of the three compilers.",
+    "inputs": "One shared @file per workload. --release as shown, -proc:none -implicit:none -encoding UTF-8 -g:source,lines and optional -parameters. Project classpaths with an empty source path. The two project single-file cases include precompiled javac classes.",
+    "statistic": "Wall-clock median in ms per case. Module summary uses unweighted medians of the 17 per-case differences, reductions and ratios. Speedup is javac time divided by p0 time.",
+    "source_fingerprint": "SHA-256 of concatenated sorted lowercase SHA-256 hex digests of the Java source files."
+  },
+  "module_summary": {
+    "measured": 17,
+    "lower_time_than_before": 17,
+    "median_ms_saved": 121.411,
+    "median_time_reduction_percent": 21.98,
+    "min_time_reduction_percent": 6.17,
+    "max_time_reduction_percent": 58.77,
+    "median_javac_over_p0": 8.461,
+    "min_javac_over_p0": 4.23,
+    "max_javac_over_p0": 12.206
+  },
+  "modules": {
+    "commons-csv": {
+      "release": 8,
+      "sources": 13,
+      "class_files": {"javac": 20, "p0": 20, "before": 20},
+      "samples_ms": {
+        "before": [212.26, 210.619, 220.112, 225.565, 214.615, 220.263],
+        "p0": [96.725, 94.765, 96.718, 94.906, 96.172, 100.775],
+        "javac": [891.79, 912.039, 902.405, 902.998, 913.091, 946.048]
+      },
+      "median_ms": {"before": 217.363, "p0": 96.445, "javac": 907.519},
+      "elapsed_reduction_percent": 55.63,
+      "speedup_vs_javac": 9.41,
+      "source_revision": "ed5e96b6b1149defa248a53cab44ece2a9a908a1",
+      "parameters": false,
+      "javac_classes_verified": 20,
+      "rust_classes_verified": 20,
+      "rust_classes_changed_bytes": 0,
+      "source_fingerprint": "4a76e69350a7a8db1d9575433d819c9db01b1b48be95ef99d1edda3125943f9d"
+    },
+    "ruoyi-java8": {
+      "release": 8,
+      "sources": 271,
+      "class_files": {"javac": 301, "p0": 301, "before": 301},
+      "samples_ms": {
+        "before": [392.652, 391.993, 433.159, 411.353, 395.236, 417.011],
+        "p0": [261.892, 275.536, 302.425, 263.065, 263.777, 258.959],
+        "javac": [3114.324, 3116.075, 3100.199, 3060.482, 2981.126, 3252.44]
+      },
+      "median_ms": {"before": 403.294, "p0": 263.421, "javac": 3107.262},
+      "elapsed_reduction_percent": 34.68,
+      "speedup_vs_javac": 11.796,
+      "parameters": false,
+      "javac_classes_verified": 301,
+      "rust_classes_verified": 301,
+      "rust_classes_changed_bytes": 0,
+      "source_fingerprint": "029f5942c9db8630d5587a3fcc91a147a4980f634a2d0f59607c96f9a6aabdad"
+    },
+    "spring-boot-core": {
+      "release": 17,
+      "sources": 819,
+      "class_files": {"javac": 1129, "p0": 1129, "before": 1129},
+      "samples_ms": {
+        "before": [1010.944, 1064.934, 994.62, 1012.11, 1018.586, 1081.606],
+        "p0": [886.146, 864.612, 865.312, 916.644, 884.059, 872.775],
+        "javac": [6547.711, 7039.675, 6716.093, 6973.556, 6963.023, 7193.967]
+      },
+      "median_ms": {"before": 1015.348, "p0": 878.417, "javac": 6968.289},
+      "elapsed_reduction_percent": 13.49,
+      "speedup_vs_javac": 7.933,
+      "source_revision": "17f22c3ccedb419e9a58276c84336a2d0fc70727",
+      "parameters": true,
+      "javac_classes_verified": 1129,
+      "rust_classes_verified": 1129,
+      "rust_classes_changed_bytes": 0,
+      "source_fingerprint": "58ab9e1b40e28636aece1da5bf55e64d7ef1e2237ee922aa8498e99212d8f015"
+    },
+    "guava": {
+      "release": 21,
+      "sources": 610,
+      "class_files": {"javac": 1916, "p0": 1916, "before": 1916},
+      "samples_ms": {
+        "before": [1857.886, 1796.553, 1849.4, 1823.974, 1823.55, 1871.054],
+        "p0": [1758.766, 1718.728, 1634.0, 1652.209, 1727.964, 1860.628],
+        "javac": [7985.515, 7272.103, 7266.967, 7107.386, 7667.268, 7307.035]
+      },
+      "median_ms": {"before": 1836.687, "p0": 1723.346, "javac": 7289.569},
+      "elapsed_reduction_percent": 6.17,
+      "speedup_vs_javac": 4.23,
+      "source_revision": "309d377f8178f54af3e2cf893c3c4d2014e537c5",
+      "parameters": true,
+      "javac_classes_verified": 1901,
+      "rust_classes_verified": 1901,
+      "rust_classes_changed_bytes": 46,
+      "source_fingerprint": "e83b2bba1bb58d68df42345ace54a6404dc9440b4c8313c5e6c31d7618cf7655"
+    },
+    "jackson-databind": {
+      "release": 8,
+      "sources": 481,
+      "class_files": {"javac": 786, "p0": 787, "before": 787},
+      "samples_ms": {
+        "before": [898.906, 894.976, 900.532, 865.832, 904.415, 922.183],
+        "p0": [812.807, 784.085, 744.009, 804.815, 763.456, 772.53],
+        "javac": [4665.613, 4928.418, 4584.471, 4373.485, 4458.866, 4466.594]
+      },
+      "median_ms": {"before": 899.719, "p0": 778.308, "javac": 4525.532},
+      "elapsed_reduction_percent": 13.49,
+      "speedup_vs_javac": 5.815,
+      "source_revision": "815db96f5d250ef26d97750aecd4c744c7380273",
+      "parameters": false,
+      "javac_classes_verified": 786,
+      "rust_classes_verified": 787,
+      "rust_classes_changed_bytes": 47,
+      "source_fingerprint": "b5a9b366c9b3f6c62f1793825ac23132514161efe658c377e59d8f023d47b57c"
+    },
+    "spring-core": {
+      "release": 17,
+      "sources": 728,
+      "class_files": {"javac": 1101, "p0": 1101, "before": 1101},
+      "samples_ms": {
+        "before": [906.739, 862.196, 878.099, 837.604, 809.241, 857.86],
+        "p0": [708.276, 701.475, 807.562, 731.363, 684.463, 670.882],
+        "javac": [5666.937, 5878.454, 5698.484, 5888.739, 6034.113, 5614.829]
+      },
+      "median_ms": {"before": 860.028, "p0": 704.875, "javac": 5788.469},
+      "elapsed_reduction_percent": 18.04,
+      "speedup_vs_javac": 8.212,
+      "source_revision": "6214eae8bd02c2ed7ab382bb8d16a9cc6de49522",
+      "parameters": true,
+      "javac_classes_verified": 1064,
+      "rust_classes_verified": 1064,
+      "rust_classes_changed_bytes": 2,
+      "source_fingerprint": "010334aadc46755161adf8607c53c24a39ed5e542872c8a70cec3fbfa5a395d6"
+    },
+    "spring-context": {
+      "release": 17,
+      "sources": 612,
+      "class_files": {"javac": 819, "p0": 819, "before": 819},
+      "samples_ms": {
+        "before": [696.66, 688.801, 694.646, 700.932, 689.851, 701.629],
+        "p0": [558.269, 571.768, 573.465, 603.989, 563.941, 576.569],
+        "javac": [4662.954, 4697.91, 4626.267, 4969.097, 5244.694, 4706.51]
+      },
+      "median_ms": {"before": 695.653, "p0": 572.617, "javac": 4702.21},
+      "elapsed_reduction_percent": 17.69,
+      "speedup_vs_javac": 8.212,
+      "source_revision": "6214eae8bd02c2ed7ab382bb8d16a9cc6de49522",
+      "parameters": true,
+      "javac_classes_verified": 761,
+      "rust_classes_verified": 761,
+      "rust_classes_changed_bytes": 0,
+      "source_fingerprint": "69259863300ae222608aa69e49d07d8589fb14be7549df0d8b99f7ffbd4c0062"
+    },
+    "spring-beans": {
+      "release": 17,
+      "sources": 333,
+      "class_files": {"javac": 445, "p0": 445, "before": 445},
+      "samples_ms": {
+        "before": [550.088, 538.085, 558.135, 576.948, 541.033, 538.854],
+        "p0": [442.974, 426.63, 418.465, 424.706, 426.61, 422.886],
+        "javac": [3410.033, 3535.169, 3315.843, 3410.983, 3362.437, 3302.318]
+      },
+      "median_ms": {"before": 545.561, "p0": 425.658, "javac": 3386.235},
+      "elapsed_reduction_percent": 21.98,
+      "speedup_vs_javac": 7.955,
+      "source_revision": "6214eae8bd02c2ed7ab382bb8d16a9cc6de49522",
+      "parameters": true,
+      "javac_classes_verified": 432,
+      "rust_classes_verified": 432,
+      "rust_classes_changed_bytes": 0,
+      "source_fingerprint": "8a71e70da2bb5a32764d1fed46b3dd0d6fea161d045dd29dffebf492ed1a8e7c"
+    },
+    "assertj-core": {
+      "release": 8,
+      "sources": 792,
+      "class_files": {"javac": 842, "p0": 843, "before": 843},
+      "samples_ms": {
+        "before": [1019.793, 1005.866, 1013.364, 1028.448, 1012.273, 1041.407],
+        "p0": [899.505, 890.591, 931.371, 985.911, 930.488, 901.407],
+        "javac": [7731.449, 7536.692, 7711.258, 7491.377, 7486.715, 7261.564]
+      },
+      "median_ms": {"before": 1016.579, "p0": 915.947, "javac": 7514.034},
+      "elapsed_reduction_percent": 9.9,
+      "speedup_vs_javac": 8.204,
+      "source_revision": "e84071667f5f8f13084af9dfa54cee5fd9db18db",
+      "parameters": false,
+      "javac_classes_verified": 842,
+      "rust_classes_verified": 843,
+      "rust_classes_changed_bytes": 166,
+      "source_fingerprint": "90faed1eeb112a75758f1521d8df31b9eed04f79849ec726f501f2608a6b58dd"
+    },
+    "mybatis-3": {
+      "release": 11,
+      "sources": 393,
+      "class_files": {"javac": 433, "p0": 433, "before": 433},
+      "samples_ms": {
+        "before": [413.913, 426.332, 453.277, 411.279, 416.119, 418.506],
+        "p0": [298.409, 302.044, 307.657, 307.112, 300.928, 308.717],
+        "javac": [2950.218, 3093.853, 3192.497, 3063.672, 2829.336, 2792.455]
+      },
+      "median_ms": {"before": 417.312, "p0": 304.578, "javac": 3006.945},
+      "elapsed_reduction_percent": 27.01,
+      "speedup_vs_javac": 9.872,
+      "source_revision": "7c0d479135d7b9779fd5603f07a942ee49a77667",
+      "parameters": true,
+      "javac_classes_verified": 433,
+      "rust_classes_verified": 433,
+      "rust_classes_changed_bytes": 0,
+      "source_fingerprint": "d21b2da5d9938452aca52257c30ace68a5d0a5da81879a87e38c404d3c6824b6"
+    },
+    "netty-common": {
+      "release": 8,
+      "sources": 223,
+      "class_files": {"javac": 497, "p0": 504, "before": 504},
+      "samples_ms": {
+        "before": [469.407, 474.672, 471.739, 474.315, 470.084, 509.855],
+        "p0": [340.175, 340.262, 352.694, 342.618, 421.864, 353.615],
+        "javac": [2809.03, 2912.994, 2942.165, 3315.233, 2790.422, 4056.736]
+      },
+      "median_ms": {"before": 473.027, "p0": 347.656, "javac": 2927.579},
+      "elapsed_reduction_percent": 26.5,
+      "speedup_vs_javac": 8.421,
+      "source_revision": "1781208e027d56bb6a376d438960c07b40c2c40e",
+      "parameters": false,
+      "javac_classes_verified": 497,
+      "rust_classes_verified": 504,
+      "rust_classes_changed_bytes": 12,
+      "source_fingerprint": "e60de4bc3d78c6a3f77c1bbf7dea4333cd4d31dd137298b8021e5e0c52679a80"
+    },
+    "commons-lang": {
+      "release": 8,
+      "sources": 267,
+      "class_files": {"javac": 429, "p0": 430, "before": 430},
+      "samples_ms": {
+        "before": [813.388, 624.472, 608.657, 570.55, 552.089, 575.252],
+        "p0": [511.767, 546.343, 533.728, 461.363, 465.84, 559.601],
+        "javac": [7563.531, 4839.592, 4191.556, 4545.476, 4300.782, 4152.675]
+      },
+      "median_ms": {"before": 591.955, "p0": 522.747, "javac": 4423.129},
+      "elapsed_reduction_percent": 11.69,
+      "speedup_vs_javac": 8.461,
+      "source_revision": "6586fbf3b469afe2092605cb154371dbf795b5e7",
+      "parameters": false,
+      "javac_classes_verified": 429,
+      "rust_classes_verified": 430,
+      "rust_classes_changed_bytes": 1,
+      "source_fingerprint": "7d0c317000bdda9b3adc88a180fad10eaf66cc1c2fb763dd423e3ffc64cbd0cd"
+    },
+    "commons-text": {
+      "release": 8,
+      "sources": 113,
+      "class_files": {"javac": 161, "p0": 162, "before": 162},
+      "samples_ms": {
+        "before": [297.821, 319.729, 315.038, 381.867, 366.15, 332.495],
+        "p0": [181.698, 203.044, 197.131, 196.573, 247.546, 214.356],
+        "javac": [2011.594, 2666.114, 2921.831, 2117.328, 2774.29, 2218.379]
+      },
+      "median_ms": {"before": 326.112, "p0": 200.088, "javac": 2442.247},
+      "elapsed_reduction_percent": 38.64,
+      "speedup_vs_javac": 12.206,
+      "source_revision": "b62ceb4d1be15c248f59065911d0b13004bac15d",
+      "parameters": false,
+      "javac_classes_verified": 161,
+      "rust_classes_verified": 162,
+      "rust_classes_changed_bytes": 2,
+      "source_fingerprint": "805516241424b98b03f80735a58e0d9e4a6bb98ba900a2b9952a5b1d40527675"
+    },
+    "commons-io": {
+      "release": 8,
+      "sources": 278,
+      "class_files": {"javac": 419, "p0": 420, "before": 420},
+      "samples_ms": {
+        "before": [519.918, 501.908, 485.157, 454.452, 468.158, 431.848],
+        "p0": [397.302, 418.065, 364.632, 357.858, 380.359, 306.564],
+        "javac": [4234.081, 4281.894, 4285.653, 3428.658, 3278.752, 3056.096]
+      },
+      "median_ms": {"before": 476.658, "p0": 372.495, "javac": 3831.369},
+      "elapsed_reduction_percent": 21.85,
+      "speedup_vs_javac": 10.286,
+      "source_revision": "51360218136749b895c8b0eed696a39d5ecf4f65",
+      "parameters": false,
+      "javac_classes_verified": 419,
+      "rust_classes_verified": 420,
+      "rust_classes_changed_bytes": 28,
+      "source_fingerprint": "03ad0dbbd67d3a090d25274b2ead0da170ef5cc7a8e3ed277f5b5091d0d786f3"
+    },
+    "gson": {
+      "release": 8,
+      "sources": 84,
+      "class_files": {"javac": 203, "p0": 209, "before": 209},
+      "samples_ms": {
+        "before": [276.416, 272.913, 294.244, 275.819, 273.529, 284.742],
+        "p0": [163.916, 157.985, 160.349, 227.264, 165.109, 174.094],
+        "javac": [1534.381, 1529.172, 1587.888, 1723.95, 1574.948, 1676.103]
+      },
+      "median_ms": {"before": 276.118, "p0": 164.512, "javac": 1581.418},
+      "elapsed_reduction_percent": 40.42,
+      "speedup_vs_javac": 9.613,
+      "source_revision": "686fad782d969d8f15c7581a5435a208b810caa7",
+      "parameters": false,
+      "javac_classes_verified": 198,
+      "rust_classes_verified": 204,
+      "rust_classes_changed_bytes": 0,
+      "source_fingerprint": "aa0a7541386efdcac5412170a91bb23a84e370ecdeaf60d5dab187e2baeab4e8"
+    },
+    "petclinic": {
+      "release": 17,
+      "sources": 30,
+      "class_files": {"javac": 25, "p0": 25, "before": 25},
+      "samples_ms": {
+        "before": [224.909, 232.908, 228.195, 221.141, 289.61, 224.318],
+        "p0": [89.494, 101.819, 95.895, 93.351, 91.945, 93.462],
+        "javac": [1085.775, 1071.357, 1087.675, 1074.594, 1099.291, 1075.938]
+      },
+      "median_ms": {"before": 226.552, "p0": 93.406, "javac": 1080.857},
+      "elapsed_reduction_percent": 58.77,
+      "speedup_vs_javac": 11.572,
+      "source_revision": "1a87d2987d2cb7bd4247859db286b068cad1c40c",
+      "parameters": true,
+      "javac_classes_verified": 25,
+      "rust_classes_verified": 25,
+      "rust_classes_changed_bytes": 0,
+      "source_fingerprint": "034a87ed623ed98c35f9224c5d951cb9c56ba8393dd56aafab0728e17538c5c5"
+    },
+    "ruoyi-java21": {
+      "release": 21,
+      "sources": 271,
+      "class_files": {"javac": 300, "p0": 300, "before": 300},
+      "samples_ms": {
+        "before": [432.252, 430.49, 430.485, 420.76, 464.236, 427.504],
+        "p0": [286.794, 301.445, 292.124, 283.87, 304.124, 287.018],
+        "javac": [3027.608, 3088.798, 3034.784, 3222.985, 3386.282, 3005.641]
+      },
+      "median_ms": {"before": 430.488, "p0": 289.571, "javac": 3061.791},
+      "elapsed_reduction_percent": 32.73,
+      "speedup_vs_javac": 10.574,
+      "parameters": false,
+      "javac_classes_verified": 300,
+      "rust_classes_verified": 300,
+      "rust_classes_changed_bytes": 0,
+      "source_fingerprint": "029f5942c9db8630d5587a3fcc91a147a4980f634a2d0f59607c96f9a6aabdad"
+    }
+  },
+  "single_files": {
+    "One.java": {
+      "release": 8,
+      "sources": 1,
+      "class_files": {"javac": 1, "p0": 1, "before": 1},
+      "samples_ms": {
+        "before": [168.315, 167.467, 169.249, 167.605, 169.253, 166.492],
+        "p0": [50.985, 51.77, 55.757, 50.228, 48.646, 49.673],
+        "javac": [356.433, 356.784, 356.337, 357.29, 387.493, 369.337]
+      },
+      "median_ms": {"before": 167.96, "p0": 50.606, "javac": 357.037},
+      "elapsed_reduction_percent": 69.87,
+      "speedup_vs_javac": 7.055,
+      "parameters": false,
+      "javac_classes_verified": 1,
+      "rust_classes_verified": 1,
+      "rust_classes_changed_bytes": 0,
+      "source_fingerprint": "e2f97ac1414a0857a59961bc9670dcb3f24d6f69ffa92ee2ecdd941dde7f619f"
+    },
+    "StringUtils.java": {
+      "release": 8,
+      "sources": 1,
+      "class_files": {"javac": 1, "p0": 1, "before": 1},
+      "samples_ms": {
+        "before": [245.001, 235.0, 232.083, 234.072, 236.915, 230.108],
+        "p0": [101.721, 104.384, 99.839, 102.771, 100.107, 114.916],
+        "javac": [936.391, 960.204, 988.47, 937.565, 929.431, 913.459]
+      },
+      "median_ms": {"before": 234.536, "p0": 102.246, "javac": 936.978},
+      "elapsed_reduction_percent": 56.4,
+      "speedup_vs_javac": 9.164,
+      "parameters": false,
+      "javac_classes_verified": 1,
+      "rust_classes_verified": 1,
+      "rust_classes_changed_bytes": 0,
+      "source_fingerprint": "e167cdf662fc0baa21c6f62c4b1ebbfe2c6aa093b7c03d3e3fac100ecc448839"
+    },
+    "SpringApplication.java": {
+      "release": 17,
+      "sources": 1,
+      "class_files": {"javac": 12, "p0": 12, "before": 12},
+      "samples_ms": {
+        "before": [343.803, 365.897, 346.912, 358.178, 353.383, 331.244],
+        "p0": [203.643, 212.891, 202.747, 226.956, 203.834, 210.528],
+        "javac": [1536.483, 1542.314, 1646.542, 1506.63, 1592.842, 1566.231]
+      },
+      "median_ms": {"before": 350.147, "p0": 207.181, "javac": 1554.273},
+      "elapsed_reduction_percent": 40.83,
+      "speedup_vs_javac": 7.502,
+      "parameters": true,
+      "javac_classes_verified": 12,
+      "rust_classes_verified": 12,
+      "rust_classes_changed_bytes": 0,
+      "source_fingerprint": "4e6e4dbd2e5aa0fbea7c976c90893e463b18f624e9f7ef096187097e5e62c9db"
+    }
+  },
+  "resident_single_file": {
+    "method": "tools/benchmark_single_file_workers.py with --workers-only. Separate servers, same native client and changing input. These cases differ from the fresh-process single-file cases.",
+    "warmups": 40,
+    "rounds": 21,
+    "cases": {
+      "small": {
+        "median_ms": {"before": 43.0032, "p0": 42.3785, "javac": 54.6711},
+        "samples_ms": {
+          "before": [43.6553, 46.6782, 40.4183, 43.1479, 44.9662, 42.3787, 40.2523, 42.0563, 41.1632, 43.0032, 46.4675, 42.3048, 42.2817, 54.258, 40.7042, 43.3598, 49.2488, 51.2624, 41.8618, 39.7783, 45.3282],
+          "p0": [47.8182, 43.7799, 41.1031, 42.3785, 39.6661, 40.7759, 41.891, 45.0783, 41.0129, 48.6056, 48.8225, 44.3325, 42.214, 49.4274, 44.7465, 41.4477, 47.1243, 54.5483, 42.2034, 41.0395, 39.4957],
+          "javac": [67.5211, 54.6711, 65.3385, 54.7246, 68.5832, 54.6441, 51.7725, 52.5939, 77.0143, 53.0937, 57.7939, 88.1547, 54.4171, 101.2563, 71.1912, 51.7527, 74.5469, 51.5305, 53.3272, 53.7338, 52.1175]
+        }
+      },
+      "ruoyi_controller": {
+        "median_ms": {"before": 110.1975, "p0": 109.587, "javac": 123.6178},
+        "samples_ms": {
+          "before": [107.1112, 117.3797, 111.2201, 129.6454, 110.1975, 121.5004, 108.6025, 106.5826, 107.1295, 110.253, 101.9854, 106.4797, 109.5229, 104.2768, 111.6891, 114.0095, 105.983, 109.8987, 111.1636, 119.7368, 118.7098],
+          "p0": [102.2619, 110.976, 109.587, 108.1957, 115.1726, 118.5738, 104.7629, 106.5769, 113.0814, 102.5484, 111.5412, 102.0708, 100.6088, 119.7668, 101.1672, 112.3549, 108.8775, 124.1772, 104.5977, 120.0244, 120.7591],
+          "javac": [109.3518, 208.7681, 132.1211, 236.6926, 132.1699, 114.7209, 126.5442, 119.2532, 110.1085, 107.9932, 157.5175, 107.3986, 121.0658, 125.5841, 123.6178, 132.4718, 108.8304, 115.5987, 120.3756, 134.1494, 136.2087]
+        }
+      },
+      "spring_number_utils": {
+        "median_ms": {"before": 68.7527, "p0": 72.7137, "javac": 99.2344},
+        "samples_ms": {
+          "before": [69.8325, 63.2648, 76.223, 63.5669, 67.2468, 73.3679, 67.9665, 71.551, 64.3739, 64.489, 69.0753, 75.4601, 74.2636, 69.4321, 65.7419, 80.1103, 68.7527, 77.962, 68.6853, 64.7094, 67.0079],
+          "p0": [77.7628, 70.0425, 63.6396, 62.5831, 80.7487, 74.8175, 73.8381, 68.0723, 63.9607, 67.5398, 75.6024, 86.0961, 69.0743, 72.7137, 76.4826, 77.0342, 68.6138, 72.5983, 66.2341, 94.8478, 74.3079],
+          "javac": [195.374, 78.0557, 99.1574, 92.6288, 119.123, 104.2552, 83.3053, 88.167, 103.7444, 76.9805, 121.4396, 281.2619, 93.1743, 93.9349, 112.3628, 99.2344, 153.2947, 101.5853, 81.6805, 80.0119, 278.6085]
+        }
+      }
+    }
+  },
+  "validation": {
+    "fresh_process": {
+      "workloads": 20,
+      "jvm": "-Xverify:all with class origin checks on all three outputs, excluding package-info and module-info from the class-loading list.",
+      "missing_required_named_classes_vs_javac": 0,
+      "rust_inventory_changes": 0,
+      "rust_changed_class_files": 304,
+      "rust_normalized_differences": 0
+    },
+    "resident": {
+      "workloads": 17,
+      "individual_runtime_probes": 17,
+      "spring_boot": "Non-web application context, arguments, conversion and binding.",
+      "rust_changed_class_files": 333,
+      "rust_normalized_differences": 0
+    },
+    "comparison": "Normalized comparisons use tools/compare_classfile_code.py on Rust before vs p0, ignoring constant pool and method order and StackMapTable layout. A zero count does not imply byte identity with javac. Some generated numbered classes differ from javac on both Rust versions.",
+    "ruoyi": {"jdk8_verified": 301, "jdk21_verified": 300, "matching_output_lines_per_jdk": 203},
+    "archive_checks": "Stored and deflated entries, a data descriptor and a 66,001-entry ZIP64 archive. All three compilers produced classes printing 321 on the JVM in each check.",
+    "spring_framework": {
+      "version": "6.2.19",
+      "modules": 19,
+      "java17_sources": 4619,
+      "java21_sources": 1,
+      "classes_including_overlay": 6583,
+      "matching_smoke_tests": 22,
+      "scope": "Module compilation against prepared dependencies, then combined runtime with Kotlin classes and resources."
+    },
+    "lucene_core": {"sources": 1122, "release": 11, "classes": 2465, "matching_smoke": "documents=3 alpha=2"},
+    "extra_source_jars": {
+      "release": 8,
+      "scope": "All three compilers agreed on success or failure. Hamcrest 2.2 failed type inference, with different diagnostics.",
+      "projects": {
+        "json": {"sources": 22, "exit": 0, "verified": true, "version": "20220320"},
+        "commons-codec": {"sources": 80, "exit": 0, "verified": true, "version": "1.16.1"},
+        "commons-collections4": {"sources": 326, "exit": 0, "verified": true, "version": "4.4"},
+        "asm": {"sources": 35, "exit": 0, "verified": true, "version": "9.9"},
+        "hamcrest": {"sources": 80, "exit": 1, "verified": null, "version": "2.2"},
+        "commons-exec": {"sources": 32, "exit": 0, "verified": true, "version": "1.3"},
+        "httpcore": {"sources": 256, "exit": 0, "verified": true, "version": "4.4.16"},
+        "snakeyaml": {"sources": 119, "exit": 0, "verified": true, "version": "1.30"}
+      }
+    },
+    "commons_collections_4_4": {
+      "test_classes": 171,
+      "successful_runs_per_compiler": {"jdk8": 24946, "jdk21": 73123}
+    },
+    "gson": {
+      "version": "2.13.2",
+      "junit_summary_per_compiler": "RUN=4541 FAIL=0 IGNORED=18 ASSUMPTIONS=2",
+      "matching_summaries_and_skips": true
+    },
+    "large_file": {
+      "bytes": 269484642,
+      "results": {
+        "11": {"javac": 11, "before": 11, "p0": 11, "p0_worker": 11},
+        "17": {"javac": 17, "before": 17, "p0": 17, "p0_worker": 17}
+      },
+      "scope": "257 MiB stored payload before a class. Swapped its compile-time constant without changing file size or mtime. One Rust worker served both requests."
+    }
+  },
+  "driver_sha256": "1d3b51524d33df677dd14d6f1fc5e4ed016e3ba1345446d479c7b5780ec1b1f7",
+  "regressions": {"native_passed": 858, "tooling_passed": 104, "mandatory_openjdk_passed": 50, "native_executables": 156},
+  "openjdk": {
+    "tag": "jdk-21-ga",
+    "suite": "test/langtools/tools/javac",
+    "commit": "890adb6410dab4606a4f26a942aed02fb2f55387",
+    "inventory": 3733,
+    "executed": 2202,
+    "counts": {"unsupported": 1531, "passed": 1305, "outcome_only": 897},
+    "status_changes": 0
+  },
+  "known_limit": {
+    "description": "For a multi-release dependency, Rust reads the base class even when javac selects a newer entry. The discrepancy predates this change.",
+    "reproducer": "fixtures/regressions/multi-release-jar/check.py",
+    "observed_inline_constants": {
+      "mr-8": {"javac": 8, "before": 8, "p0": 8},
+      "mr-11": {"javac": 11, "before": 8, "p0": 8},
+      "mr-17": {"javac": 17, "before": 8, "p0": 8},
+      "mr-21": {"javac": 17, "before": 8, "p0": 8},
+      "plain-8": {"javac": 8, "before": 8, "p0": 8},
+      "plain-11": {"javac": 8, "before": 8, "p0": 8},
+      "plain-17": {"javac": 8, "before": 8, "p0": 8},
+      "plain-21": {"javac": 8, "before": 8, "p0": 8}
+    },
+    "exposure": "Seven measured module classpaths contain eligible entries besides module-info. Among 3,019 distinct (JAR digest, versioned entry) pairs, no changes in public or protected ConstantValue fields vs base were found. This check does not cover other API or behavior differences.",
+    "eligible_versioned_classes_by_module": {
+      "spring-boot-core": 3004,
+      "spring-core": 2,
+      "spring-context": 2,
+      "spring-beans": 3,
+      "mybatis-3": 4,
+      "petclinic": 8,
+      "ruoyi-java21": 4
+    }
+  },
+  "official_tests": {
+    "scope": "Same upstream JUnit tests and resources on the last measured Rust and javac production classes. Precompiled tests with JDK 21. Class origin and verification checked. Selections follow results/oss-release-current.json. Spring Core verification was rerun with its compile-only Graal SDK available to the verifier.",
+    "suites": 14,
+    "matching_test_identity_and_status": 14,
+    "tests_per_compiler": {"SUCCESSFUL": 366875, "SKIPPED": 153, "ABORTED": 586, "FAILED": 49},
+    "rust_only_failures": 0,
+    "matched_failure_messages": {"exact": 25, "normalized": 24, "normalization": "H2 database UUIDs and Mockito class list ordering."},
+    "by_project_per_compiler": {
+      "assertj-core": {"SUCCESSFUL": 17323, "SKIPPED": 25},
+      "commons-csv": {"SUCCESSFUL": 1608, "SKIPPED": 11},
+      "commons-io": {"SUCCESSFUL": 7764, "ABORTED": 18, "SKIPPED": 29},
+      "commons-lang": {"SUCCESSFUL": 113150, "SKIPPED": 12, "ABORTED": 9, "FAILED": 2},
+      "commons-text": {"SUCCESSFUL": 2039, "ABORTED": 3, "SKIPPED": 1},
+      "guava": {"SUCCESSFUL": 202575, "ABORTED": 519},
+      "jackson-databind": {"SUCCESSFUL": 3603},
+      "mybatis-3": {"SUCCESSFUL": 2024, "SKIPPED": 10},
+      "netty-common": {"SUCCESSFUL": 1778, "ABORTED": 12, "SKIPPED": 7},
+      "petclinic": {"SUCCESSFUL": 79},
+      "spring-beans": {"SUCCESSFUL": 2169, "SKIPPED": 6, "ABORTED": 1},
+      "spring-boot-core": {"SUCCESSFUL": 3608, "FAILED": 46, "SKIPPED": 11},
+      "spring-context": {"SUCCESSFUL": 3995, "SKIPPED": 39},
+      "spring-core": {"SUCCESSFUL": 5160, "SKIPPED": 2, "FAILED": 1, "ABORTED": 24}
+    }
+  },
+  "spring_boot_core_recheck": {
+    "module": "spring-boot-core 3.5.8",
+    "scope": "Separate reruns on the same production classes and JUnit selection, with extra runtime dependencies for both compilers. The original counts above are unchanged.",
+    "with_r2dbc_h2_1_0_0_and_xnio_nio_3_8_16": {"SUCCESSFUL": 3633, "SKIPPED": 11, "FAILED": 21},
+    "with_all_listed_dependencies_per_compiler": {"SUCCESSFUL": 3654, "SKIPPED": 11},
+    "matching_test_identity_and_status": true,
+    "added_runtime_jars": [
+      "com.ibm.db2:jcc:12.1.3.0",
+      "com.microsoft.sqlserver:mssql-jdbc:12.10.2.jre11",
+      "com.mysql:mysql-connector-j:9.5.0",
+      "io.r2dbc:r2dbc-h2:1.0.1.RELEASE",
+      "jakarta.inject:jakarta.inject-api:2.0.1",
+      "net.sourceforge.jtds:jtds:1.3.1",
+      "org.firebirdsql.jdbc:jaybird:6.0.3",
+      "org.jboss.xnio:xnio-nio:3.8.16.Final",
+      "org.mariadb.jdbc:mariadb-java-client:3.5.6",
+      "org.testcontainers:database-commons:1.21.3",
+      "org.testcontainers:jdbc:1.21.3",
+      "org.xerial:sqlite-jdbc:3.49.1.0"
+    ],
+    "shared_resource": "Log4j2Plugins.dat generated once from SpringEnvironmentLookup.java with javac -proc:only and Log4j PluginProcessor. No class files from the processor were added. rust-javac did not perform annotation processing.",
+    "log4j_metadata_sha256": "740dca661d9289781d1665892c84868ec9b89ef5478e3176c49c0b564c0a0c54"
+  }
+}

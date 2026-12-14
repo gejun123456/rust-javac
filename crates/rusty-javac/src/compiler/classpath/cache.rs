@@ -1,12 +1,39 @@
-//! Session-local immutable archive snapshots. A hit requires byte-for-byte
+//! Session-local immutable input snapshots. A hit requires byte-for-byte
 //! equality, including when a file is replaced without changing size or mtime.
-//! Directories, loose class files and source files are deliberately not cached.
+//! Always re-enumerate directories and read loose files from the current path.
 use super::*;
+use crate::parser::Parse;
+use std::io::{self, Cursor, Seek};
+use std::sync::RwLock;
 
 const MAX_ARCHIVES: usize = 256;
 const MAX_BYTES: usize = 256 * 1024 * 1024;
 const MAX_INDICES: usize = 8;
 const MAX_INDEX_CLASSES: usize = 512 * 1024;
+const MAX_SOURCE_BYTES: usize = 8 * 1024 * 1024;
+const MAX_SOURCES: usize = 2048;
+const COMPARE_WINDOW: usize = 512 * 1024;
+
+fn same_contents(file: &mut fs::File, previous: &[u8]) -> io::Result<bool> {
+    let mut buf = vec![0; previous.len().min(COMPARE_WINDOW)];
+    for chunk in previous.chunks(COMPARE_WINDOW) {
+        let window = &mut buf[..chunk.len()];
+        file.read_exact(window)?;
+        if window != chunk {
+            return Ok(false);
+        }
+    }
+    // The file may have grown since the size check.
+    Ok(file.read(&mut [0])? == 0)
+}
+
+#[derive(Default)]
+struct Sources {
+    // Parsing depends only on the input text and the language level. Neither
+    // file names, catalog-dependent resolution nor diagnostics are reusable.
+    trees: HashMap<String, (u32, Parse, bool)>,
+    bytes: usize,
+}
 
 struct Entry {
     path: PathBuf,
@@ -48,9 +75,48 @@ impl IndexState {
 pub(crate) struct ArchiveCache {
     archives: Mutex<State>,
     index: Mutex<IndexState>,
+    sources: RwLock<Sources>,
 }
 
 impl ArchiveCache {
+    pub(super) fn primary(&self, label: String, source: String, version: u32) -> JavaSource {
+        if let Some((v, parse, requires_java15)) = self.sources.read().unwrap().trees.get(&source)
+            && *v == version
+        {
+            return JavaSource {
+                label,
+                source,
+                parse: parse.clone(),
+                is_primary: true,
+                requires_java15: *requires_java15,
+            };
+        }
+        let result = JavaSource::parse_new(label, source, true, version);
+        if result.source.len() <= MAX_SOURCE_BYTES && result.parse.errors.is_empty() {
+            let mut state = self.sources.write().unwrap();
+            let expired = if state.bytes + result.source.len() > MAX_SOURCE_BYTES
+                || state.trees.len() >= MAX_SOURCES
+            {
+                Some(std::mem::take(&mut *state))
+            } else {
+                None
+            };
+            if state
+                .trees
+                .insert(
+                    result.source.clone(),
+                    (version, result.parse.clone(), result.requires_java15),
+                )
+                .is_none()
+            {
+                state.bytes += result.source.len();
+            }
+            drop(state);
+            drop(expired);
+        }
+        result
+    }
+
     pub(super) fn index(&self, key: &[IndexKey]) -> Option<Arc<ClasspathIndex>> {
         let mut state = self.index.lock().unwrap();
         state.clock += 1;
@@ -115,29 +181,7 @@ impl ArchiveCache {
             .map_err(|error| format!("failed to open jar {}: {error}", path.display()))?;
         let size = file.metadata().map_err(|error| error.to_string())?.len();
         if size > MAX_BYTES as u64 {
-            return scan_archive_reader(
-                path,
-                kind,
-                version,
-                ArchiveReader::File(BufReader::with_capacity(64 * 1024, file)),
-                false,
-            );
-        }
-        let mut bytes = Vec::with_capacity(size as usize);
-        file.by_ref()
-            .take(MAX_BYTES as u64 + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|error| format!("failed to read jar {}: {error}", path.display()))?;
-        if bytes.len() > MAX_BYTES {
-            file.seek(SeekFrom::Start(0))
-                .map_err(|error| error.to_string())?;
-            return scan_archive_reader(
-                path,
-                kind,
-                version,
-                ArchiveReader::File(BufReader::with_capacity(64 * 1024, file)),
-                false,
-            );
+            return scan_archive_reader(path, kind, version, ArchiveReader::file(file), false);
         }
         let cached = {
             let mut state = self.archives.lock().unwrap();
@@ -148,6 +192,7 @@ impl ArchiveCache {
                 .iter_mut()
                 .find(|e| {
                     e.path == key
+                        && e.bytes.len() as u64 == size
                         && e.label == path
                         && e.kind == kind
                         && (e.version == version || e.scan.java_sources.is_empty())
@@ -157,13 +202,25 @@ impl ArchiveCache {
                     (entry.bytes.clone(), entry.scan.clone())
                 })
         };
-        // Archive tasks run concurrently. Comparing potentially large immutable
-        // snapshots under the cache lock would serialize their full reads.
-        // The Arc keeps this candidate alive even if another task evicts it.
+        // Compare a window at a time outside the lock. Even ct.sym can be
+        // replaced between requests. Avoid allocating and dirtying another
+        // entire archive on a hit, without relying on metadata for equality.
         if let Some((previous, scan)) = cached {
-            if previous.as_ref() == bytes.as_slice() {
+            if same_contents(&mut file, &previous)
+                .map_err(|error| format!("failed to read jar {}: {error}", path.display()))?
+            {
                 return Ok(scan);
             }
+            file.rewind().map_err(|error| error.to_string())?;
+        }
+        let mut bytes = Vec::with_capacity(size as usize);
+        file.by_ref()
+            .take(MAX_BYTES as u64 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|error| format!("failed to read jar {}: {error}", path.display()))?;
+        if bytes.len() > MAX_BYTES {
+            file.rewind().map_err(|error| error.to_string())?;
+            return scan_archive_reader(path, kind, version, ArchiveReader::file(file), false);
         }
         {
             let mut state = self.archives.lock().unwrap();

@@ -59,6 +59,34 @@ pub(super) fn lower_class_members(
     )
 }
 
+struct MethodJob {
+    range: text_size::TextRange,
+    index: u32,
+    flags: u16,
+    annotations: Vec<AnnotationUse>,
+}
+
+// A local declaration or an anonymous class can allocate a name from the
+// enclosing type's shared counter. Keep them on the original ordered path.
+fn independent_method(node: &JavaSyntaxNode) -> bool {
+    use JavaSyntaxKind::*;
+    let mut saw_new = false;
+    let mut dot = false;
+    for token in node.descendants_with_tokens().filter_map(|e| e.into_token()) {
+        match token.kind() {
+            Whitespace | Comment => continue,
+            ClassKw if !dot => return false,
+            InterfaceKw | EnumKw | RecordKw => return false,
+            Ident if token.text() == "record" => return false,
+            NewKw => saw_new = true,
+            LBrace if saw_new => return false,
+            _ => {}
+        }
+        dot = token.kind() == Dot;
+    }
+    true
+}
+
 pub(super) fn lower_members(
     body: &JavaSyntaxNode,
     class_type_params: &[crate::ty::TypeParam],
@@ -95,7 +123,50 @@ pub(super) fn lower_members(
         .unwrap_or_else(|| Rc::new(RefCell::new(std::collections::HashMap::new())));
     let type_vars = type_var_set(class_type_params, &[]);
 
-    for child in body.children() {
+    let large = u32::from(body.text_range().len()) >= 48_000
+        && body.children().filter(|c| c.kind() == JavaSyntaxKind::MethodDecl).nth(95).is_some();
+    let mut jobs = Vec::new();
+    let flush = |jobs: &mut Vec<MethodJob>, fields: &[FieldDecl], methods: &mut Vec<MethodDecl>| -> LowerResult<()> {
+        if jobs.is_empty() { return Ok(()); }
+        let batch = std::mem::take(jobs);
+        let jobs = &batch;
+        // Rowan cursors are thread-local. Rebuild each cursor on the same
+        // immutable tree, preserving absolute source ranges and line numbers.
+        let lower = |root: &JavaSyntaxNode, jobs: &[MethodJob]| {
+            jobs.iter().map(|job| {
+                let method = root.covering_element(job.range).into_node()
+                    .and_then(AstMethodDecl::cast).ok_or(LowerError::UnsupportedClassMember)?;
+                let mut lowered = lower_method_decl(
+                    method, job.flags, job.index, class_type_params, resolver,
+                    BodyLoweringContext {
+                        anonymous_counter: Default::default(),
+                        enclosing_static_owner,
+                        outer_fields: captured_fields(fields),
+                        constant_locals: options.constant_locals.clone(),
+                    },
+                )?;
+                debug_assert!(lowered.inner_types.is_empty());
+                lowered.method.annotations = job.annotations.clone();
+                Ok(lowered.method)
+            }).collect::<LowerResult<Vec<_>>>()
+        };
+        if jobs.len() < 48 {
+            methods.extend(lower(body, jobs)?);
+        } else {
+            let tree = body.ancestors().last().unwrap().green().into_owned();
+            let chunks = crate::compiler::parallel::try_chunks(jobs, 24, |chunk| {
+                lower(&JavaSyntaxNode::new_root(tree.clone()), chunk)
+            })?;
+            methods.extend(chunks.into_iter().flatten());
+        }
+        Ok(())
+    };
+    let scanned = body.children().try_for_each(|child| {
+        // Member types publish new catalog entries, and initializers and
+        // constructors can allocate names. Finish preceding bodies first.
+        if !jobs.is_empty() && !matches!(child.kind(), JavaSyntaxKind::MethodDecl | JavaSyntaxKind::ModifierList) {
+            flush(&mut jobs, &fields, &mut methods)?;
+        }
         match child.kind() {
             // Nested type declarations are parsed with a redundant trailing
             // empty ModifierList; ignore empty lists so they don't clear the
@@ -191,10 +262,23 @@ pub(super) fn lower_members(
                         range: Some(method.syntax().text_range()),
                     });
                 }
+                let index = (methods.len() + jobs.len()) as u32;
+                if large && independent_method(method.syntax()) {
+                    jobs.push(MethodJob {
+                        range: method.syntax().text_range(),
+                        index,
+                        flags: method_flags,
+                        annotations: std::mem::take(&mut pending_annotations),
+                    });
+                    pending_flags = 0;
+                    pending_has_default = false;
+                    return Ok(());
+                }
+                flush(&mut jobs, &fields, &mut methods)?;
                 let mut lowered = lower_method_decl(
                     method,
                     method_flags,
-                    methods.len() as u32,
+                    index,
                     class_type_params,
                     resolver,
                     BodyLoweringContext {
@@ -282,7 +366,12 @@ pub(super) fn lower_members(
             }
             _ => {}
         }
-    }
+        Ok(())
+    });
+
+    // If scanning failed on a later header, an earlier method diagnostic wins.
+    flush(&mut jobs, &fields, &mut methods)?;
+    scanned?;
 
     Ok(ClassMembers {
         fields,
@@ -600,19 +689,20 @@ fn lower_method_decl(
     body_builder.resolve_lambda_target_types(&ret_ty, root_block.as_ref());
     let inner_types = body_builder.take_anonymous_types();
 
-    let default_tokens = crate::hir::lowering::syntax::expr_tokens(method.syntax())
-        .into_iter()
-        .skip_while(|token| token.kind != JavaSyntaxKind::DefaultKw)
-        .skip(1)
-        .take_while(|token| token.kind != JavaSyntaxKind::Semi)
-        .collect::<Vec<_>>();
-    let annotation_default = if root_block.is_some() || default_tokens.is_empty() {
+    // Annotation elements cannot have bodies. Avoid materializing every token
+    // of an ordinary method a second time just to discard the result.
+    let annotation_default = if root_block.is_some() {
         None
     } else {
-        Some(crate::hir::lowering::annotation::lower_annotation_value(
-            &default_tokens,
-            resolver,
-        )?)
+        let tokens = crate::hir::lowering::syntax::expr_tokens(method.syntax())
+            .into_iter()
+            .skip_while(|token| token.kind != JavaSyntaxKind::DefaultKw)
+            .skip(1)
+            .take_while(|token| token.kind != JavaSyntaxKind::Semi)
+            .collect::<Vec<_>>();
+        (!tokens.is_empty()).then(|| {
+            crate::hir::lowering::annotation::lower_annotation_value(&tokens, resolver)
+        }).transpose()?
     };
     Ok(LoweredMethod {
         method: MethodDecl {

@@ -29,24 +29,31 @@ struct ClassPlan {
     source_file: String,
 }
 
-// Check normalized literal tokens so Unicode escapes obey the same eligibility
-// rules as parsing. This also covers annotation values and unused declarations.
-fn requires_java15_literal(parse: &Parse) -> bool {
-    use crate::ast::JavaSyntaxKind;
-    JavaSyntaxNode::new_root(parse.green_node.clone())
-        .descendants_with_tokens()
-        .filter_map(|element| element.into_token())
-        .any(|token| {
-            if token.kind() == JavaSyntaxKind::TextBlockLiteral { return true; }
-            if !matches!(token.kind(), JavaSyntaxKind::StringLiteral | JavaSyntaxKind::CharLiteral) {
-                return false;
-            }
-            let mut characters = token.text().chars();
-            while let Some(character) = characters.next() {
-                if character == '\\' && characters.next() == Some('s') { return true; }
-            }
-            false
-        })
+// Keep the catalog barriers between phases, but split independent units within
+// each phase. Avoid the cost of starting more threads for small edit requests.
+fn finalize_units(
+    plans: &mut [(String, String, ClassPlan)],
+    catalog: &ClassCatalog,
+    workers: usize,
+    finalize: fn(&mut CompilationUnit, &ClassCatalog),
+) {
+    let batch = plans.len().div_ceil(workers).max(16);
+    let run = |chunk: &mut [(String, String, ClassPlan)]| {
+        for (_, _, plan) in chunk {
+            finalize(&mut plan.unit, catalog);
+        }
+    };
+    if plans.len() <= batch {
+        return run(plans);
+    }
+    std::thread::scope(|scope| {
+        let mut chunks = plans.chunks_mut(batch);
+        let first = chunks.next().unwrap();
+        for chunk in chunks {
+            scope.spawn(move || run(chunk));
+        }
+        run(first);
+    });
 }
 
 impl Compiler {
@@ -119,7 +126,7 @@ impl Compiler {
         }
         if self.config.java_version < 15 {
             for source in parsed_sources.iter().filter_map(|source| source.as_ref().ok()) {
-                if requires_java15_literal(&source.parse) {
+                if source.requires_java15 {
                     return Err(vec![format!("{}: source feature requires Java 15 or later", source.label)]);
                 }
             }
@@ -271,9 +278,11 @@ impl Compiler {
             None
         };
 
-        for (_, _, plan) in &mut plans {
-            crate::hir::lowering::finalize_enclosing_captures(&mut plan.unit, &catalog);
-        }
+        let captures_start = std::time::Instant::now();
+        finalize_units(&mut plans, &catalog, worker_count, crate::hir::lowering::finalize_enclosing_captures);
+        let constants_start = std::time::Instant::now();
+        // DFS across source files shares cycle detection and publishes values
+        // that switch guards can immediately consume in the next phase.
         crate::hir::constant::register_constants(
             &catalog,
             plans
@@ -281,22 +290,27 @@ impl Compiler {
                 .flat_map(|(_, _, plan)| plan.unit.type_decls.iter()),
         );
 
-        for (_, _, plan) in &mut plans { crate::hir::pattern::finalize_switches(&mut plan.unit, &catalog); }
+        let switches_start = std::time::Instant::now();
+        finalize_units(&mut plans, &catalog, worker_count, crate::hir::pattern::finalize_switches);
 
         if profile {
+            let end = std::time::Instant::now();
             eprintln!(
-                "PROFILE\tregister_finalize_constants\t{:.3}",
-                profile_stage.elapsed().as_secs_f64() * 1000.0
+                "PROFILE\tregister_finalize_constants\t{:.3}\tregister={:.3}\tcaptures={:.3}\tconstants={:.3}\tswitches={:.3}",
+                (end - profile_stage).as_secs_f64() * 1000.0,
+                (captures_start - profile_stage).as_secs_f64() * 1000.0,
+                (constants_start - captures_start).as_secs_f64() * 1000.0,
+                (switches_start - constants_start).as_secs_f64() * 1000.0,
+                (end - switches_start).as_secs_f64() * 1000.0,
             );
             profile_stage = std::time::Instant::now();
         }
         let compile_jobs: Vec<(String, String, ClassPlan)> = plans
             .into_iter()
             .filter(|(_, _, plan)| {
-                let path = class_file_path(&self.config.output_dir, &plan.internal_name);
-                !incremental
-                    .as_ref()
-                    .is_some_and(|state| state.class_is_fresh(&path))
+                !incremental.as_ref().is_some_and(|state| {
+                    state.class_is_fresh(&class_file_path(&self.config.output_dir, &plan.internal_name))
+                })
             })
             .collect();
 
@@ -309,6 +323,9 @@ impl Compiler {
 
         let mut compile_order: Vec<usize> = (0..compile_jobs.len()).collect();
         compile_order.sort_by_key(|&idx| std::cmp::Reverse(compile_jobs[idx].1.len()));
+        // Each slot has one consumer. Reclaim its HIR on that worker instead
+        // of serially dropping the entire module before returning the result.
+        let compile_jobs: Vec<_> = compile_jobs.into_iter().map(|job| Mutex::new(Some(job))).collect();
         let compile_timings: Mutex<Vec<(f64, String)>> = Mutex::new(Vec::new());
         let next_compile_idx = AtomicUsize::new(0);
         std::thread::scope(|scope| {
@@ -327,21 +344,18 @@ impl Compiler {
                             break;
                         }
                         let idx = compile_order[pos];
-                        let (ref filename, ref source, ref plan) = compile_jobs[idx];
+                        let mut job = compile_jobs[idx].lock().unwrap();
+                        let (filename, source, plan) = job.as_ref().unwrap();
                         if trace {
                             eprintln!("TRACE compiling {filename}");
                         }
                         let t0 = profile.then(std::time::Instant::now);
                         let res = compile_plan(filename, source, catalog, plan, java_version, debug_locals, emit_parameter_names)
-                            .and_then(|artifacts| {
-                                for artifact in artifacts {
-                                    write_class_file(output_dir, &artifact)?;
-                                }
-                                Ok(())
-                            });
+                            .and_then(|artifacts| write_classes(output_dir, &artifacts));
                         if let Some(t0) = t0 {
                             compile_timings.lock().unwrap().push((t0.elapsed().as_secs_f64() * 1000.0, filename.clone()));
                         }
+                        *job = None;
                         *compile_slots[idx].lock().unwrap() = Some(res);
                     }
                 });
@@ -696,6 +710,24 @@ fn top_level_class_name(filename: &str, unit: &CompilationUnit) -> CompileResult
         .first()
         .map(|decl| decl.name.to_string())
         .ok_or_else(|| vec![format!("{}: no class declaration found", filename)])
+}
+
+fn write_classes(output_dir: &str, artifacts: &[ClassArtifact]) -> CompileResult<()> {
+    let write = |chunk: &[ClassArtifact]| {
+        chunk.iter().try_for_each(|artifact| write_class_file(output_dir, artifact))
+    };
+    if artifacts.len() < 16 {
+        return write(artifacts);
+    }
+    // Preserve sequential writes for names which could alias on a
+    // case-insensitive file system. The complete nest has already passed
+    // validation, bridge generation and frame computation at this point.
+    let mut names = std::collections::HashSet::new();
+    if artifacts.iter().any(|a| !a.internal_name.is_ascii()
+        || !names.insert(a.internal_name.to_ascii_lowercase())) {
+        return write(artifacts);
+    }
+    super::parallel::try_chunks(artifacts, 8, write).map(|_| ())
 }
 
 fn write_class_file(output_dir: &str, artifact: &ClassArtifact) -> CompileResult<()> {

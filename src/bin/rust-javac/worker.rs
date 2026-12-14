@@ -10,6 +10,8 @@ const PROTOCOL: &str = "rust-javac-worker-v1";
 const MAX_FRAME: usize = 16 * 1024 * 1024;
 const IDLE_TIMEOUT: Duration = Duration::from_secs(600);
 const MAX_REQUESTS: usize = 256;
+const MAX_PARKED: usize = 16;
+const PING: u32 = 2;
 
 fn failure(message: impl ToString) -> String {
     format!("rust-javac worker: {}", message.to_string())
@@ -184,13 +186,15 @@ pub(super) fn client(config: Option<CompilerConfig>) -> Result<(i32, Vec<String>
     Ok((code, errors))
 }
 
+// A liveness probe has no compile result and does not consume a request or
+// extend the session lifetime.
 fn handle(
     bytes: &[u8],
     secret: &str,
     java_home: &str,
     launch_dir: &Path,
     session: &mut CompilerSession,
-) -> Result<(bool, i32, Vec<String>), String> {
+) -> Result<Option<(bool, i32, Vec<String>)>, String> {
     let mut input = Cursor::new(bytes);
     if string(&mut input)? != PROTOCOL {
         return Err(failure(
@@ -210,9 +214,13 @@ fn handle(
     match integer(&mut input)? {
         0 => {
             finish(&input)?;
-            return Ok((true, 0, Vec::new()));
+            return Ok(Some((true, 0, Vec::new())));
         }
         1 => {}
+        PING => {
+            finish(&input)?;
+            return Ok(None);
+        }
         _ => return Err(failure("invalid operation")),
     }
     if string(&mut input)? != java_home {
@@ -245,15 +253,15 @@ fn handle(
     let result = session.compile(config);
     // Windows keeps the cwd locked. Release it before replying, even on errors.
     if switch_dir && let Err(error) = env::set_current_dir(launch_dir) {
-        return Ok((
+        return Ok(Some((
             true,
             2,
             vec![failure(format!("cannot restore worker directory: {error}"))],
-        ));
+        )));
     }
     match result {
-        Ok(()) => Ok((false, 0, Vec::new())),
-        Err(errors) => Ok((false, 1, errors)),
+        Ok(()) => Ok(Some((false, 0, Vec::new()))),
+        Err(errors) => Ok(Some((false, 1, errors))),
     }
 }
 
@@ -273,14 +281,16 @@ pub(super) fn server() -> Result<(), String> {
     );
     io::stdout().flush().map_err(failure)?;
     let (sender, receiver) = std::sync::mpsc::sync_channel(0);
+    let incoming = sender.clone();
     std::thread::spawn(move || {
         for connection in listener.incoming() {
-            if sender.send(connection).is_err() {
+            if incoming.send(connection).is_err() {
                 break;
             }
         }
     });
     let mut session = CompilerSession::new();
+    let parked = std::sync::Arc::new(());
     let mut last_request = Instant::now();
     let mut requests = 0;
     loop {
@@ -291,20 +301,25 @@ pub(super) fn server() -> Result<(), String> {
                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) => return Ok(()),
                 Err(error) => return Err(failure(error)),
             };
-        stream.set_nodelay(true).map_err(failure)?;
-        stream
-            .set_read_timeout(Some(Duration::from_secs(3)))
-            .map_err(failure)?;
-        stream
-            .set_write_timeout(Some(Duration::from_secs(10)))
-            .map_err(failure)?;
+        // A peer can reset a parked connection before we dequeue it.
+        if stream.set_nodelay(true).is_err()
+            || stream
+                .set_read_timeout(Some(Duration::from_secs(3)))
+                .is_err()
+            || stream
+                .set_write_timeout(Some(Duration::from_secs(10)))
+                .is_err()
+        {
+            continue;
+        }
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let bytes = read_frame(&mut stream)?;
             handle(&bytes, &secret, &java_home, &launch_dir, &mut session)
         }));
         let panicked = result.is_err();
         let (stop, code, errors) = match result {
-            Ok(Ok(value)) => {
+            Ok(Ok(None)) => (false, 0, Vec::new()),
+            Ok(Ok(Some(value))) => {
                 requests += 1;
                 last_request = Instant::now();
                 value
@@ -320,12 +335,27 @@ pub(super) fn server() -> Result<(), String> {
         put_int(&mut response, code as u32);
         put_strings(&mut response, &errors);
         // A disconnected client does not invalidate cached immutable inputs.
-        let _ = write_frame(&mut stream, &response);
+        let sent = write_frame(&mut stream, &response).is_ok();
         if panicked {
             return Err(failure("compiler panicked"));
         }
         if stop || requests >= MAX_REQUESTS {
             return Ok(());
+        }
+        // Only the session thread reads frames or changes cwd. An authenticated
+        // idle socket waits off the queue, so a CLI client (including --worker-stop)
+        // never queues behind a daemon waiting for its next build.
+        if sent && code != 2 && std::sync::Arc::strong_count(&parked) <= MAX_PARKED {
+            let slot = parked.clone();
+            let ready = sender.clone();
+            let _ = std::thread::Builder::new().spawn(move || {
+                if stream.set_read_timeout(Some(IDLE_TIMEOUT)).is_ok()
+                    && matches!(stream.peek(&mut [0]), Ok(1))
+                {
+                    let _ = ready.send(Ok(stream));
+                }
+                drop(slot);
+            });
         }
     }
 }

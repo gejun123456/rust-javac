@@ -46,6 +46,92 @@ fn compare(name: &str, source: &str, release: &str, expected: Option<&str>) {
 }
 
 #[test]
+fn commons_collections_generic_factory() {
+    let source = include_str!("../fixtures/regressions/commons-collections-multivalue/Multi.java");
+    for release in ["8", "11", "17", "21"] {
+        compare("Multi", source, release, Some("true"));
+    }
+    for variant in [
+        source.replace("Multi.<K, V, ArrayList>make", "Multi.make"),
+        source.replace("new Multi<>", "new Multi<K, V>"),
+        source.replace("new Maker<>", "new Maker<C>"),
+        source.replace("? super Collection>)", "? super ArrayList>)"),
+    ] {
+        compare("Multi", &variant, "8", Some("true"));
+    }
+}
+
+#[test]
+fn commons_collections_generic_factory_rejects_conflicting_constraints() {
+    let source = include_str!("../fixtures/regressions/commons-collections-multivalue/Multi.java");
+    for invalid in [
+        source.replace("? super Collection>)", "? super java.util.HashSet>)"),
+        source.replace("new Maker<>(type)", "new Maker<>(java.util.HashSet.class)"),
+        source
+            .replace("ArrayList>make", "ArrayList<String>>make")
+            .replace("ArrayList.class", "null"),
+        source
+            .replace("Class<C> type)", "Class<C> type, Class<C> other)")
+            .replace(
+                "ArrayList.class",
+                "ArrayList.class, java.util.HashSet.class",
+            ),
+    ] {
+        compare(
+            "InvalidFactory",
+            &invalid.replace("Multi", "InvalidFactory"),
+            "8",
+            None,
+        );
+    }
+}
+
+#[test]
+fn nested_diamond_arguments_receive_the_outer_target() {
+    let source = r#"public class NestedDiamond {
+    static class Inner<U> {
+        final U value;
+        Inner(U value) { this.value = value; }
+    }
+    static class Outer<T> {
+        final Inner<T> inner;
+        <V> Outer(Inner<T> inner, V other) { this.inner = inner; }
+    }
+    public static void main(String[] args) {
+        Outer<Number> x = new Outer<>(new Inner<>(1), 0);
+        System.out.println(x.inner.value);
+    }
+}"#;
+    compare("NestedDiamond", source, "8", Some("1"));
+    let invalid = source.replace("Outer<Number>", "Outer<String>");
+    compare("NestedDiamond", &invalid, "8", None);
+    let invariant = source
+        .replace(
+            "Inner(U value) { this.value = value; }",
+            "Inner(Class<U> type) { value = null; }",
+        )
+        .replace("new Inner<>(1)", "new Inner<>(Integer.class)");
+    compare("NestedDiamond", &invariant, "8", None);
+}
+
+#[test]
+fn guava_nested_diamond_preserves_the_factory_key() {
+    let source = r#"import java.util.concurrent.ConcurrentHashMap;
+public class NestedKeys<K> {
+    final ConcurrentHashMap<K, Long> map;
+    NestedKeys(ConcurrentHashMap<K, Long> map) { this.map = map; }
+    static <K> NestedKeys<K> create() {
+        return new NestedKeys<>(new ConcurrentHashMap<>());
+    }
+    public static void main(String[] args) {
+        NestedKeys<String> keys = create();
+        System.out.println(keys.map.size());
+    }
+}"#;
+    compare("NestedKeys", source, "8", Some("0"));
+}
+
+#[test]
 fn constructor_reference_arity_comes_from_the_target_in_a_super_call() {
     let source = r#"import java.util.function.Function;
 public class EnclosingFactory {

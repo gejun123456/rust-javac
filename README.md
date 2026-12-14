@@ -1,23 +1,16 @@
 # rust-javac
 
-**A fast Java compiler written in Rust targeting Java 8 / 11 / 17 / 21 LTS.**
-
 English | [简体中文](README.zh-CN.md)
 
-`rust-javac` is an experimental Java compiler written entirely in Rust. It provides a `javac`-style CLI and emits JVM bytecode for Java 8 / 11 / 17 / 21 targets. Based on [Eatgrapes/Rusty-JavaC](https://github.com/Eatgrapes/Rusty-JavaC) 0.2.3.
+An experimental Java compiler written in Rust. Its `javac`-style CLI emits JVM bytecode for **Java 8, 11, 17 and 21** without launching `javac`. It reads the JDK's platform metadata directly.
 
-- **Full-module warm benchmarks (2026-12-10):** faster in **16 of 17 measured project/target combinations** versus resident javac: **2.23x** for Spring Boot Core and **2.60x** for AssertJ. Commons CSV is about 20% slower. [All results and scope](benchmarks/worker/OSS_BULK.zh-CN.md). [Windows followup: 13.7–19.1% lower Rust time on 3 modules](benchmarks/worker/ALLOCATOR_FRAMES.zh-CN.md).
-- **Warm compilation:** an opt-in [resident compiler](benchmarks/worker/README.md) reuses JDK/JAR metadata. Current full-module, single-file and complete-build measurements are shown first below.
-- **Real project coverage:** Spring, Guava, Jackson, Netty, Gson, RuoYi and more, checked with JVM verification and test-result comparison.
-- **Build integration:** `--release 8|11|17|21`, `@argfile`, `-parameters` and Maven fork mode. See the supported options below.
+CI jobs, forked Maven builds and one-off CLI commands often pay for a fresh compiler process. An AI coding agent can pay that cost repeatedly as it edits several files, compiles, reads diagnostics and retries. On five Commons Lang files, a fresh Rust CLI took **71.1 ms**. An end-to-end cycle through Maven took **7.574 s** for four commands, including an intentional error and a repair.
 
----
+[Quick start](#quick-start) · [Benchmarks](#benchmarks) · [Verification](#verification) · [Limitations](#limitations) · [Roadmap](#roadmap)
 
-## Quick Start
+## Quick start
 
-Start with a Java module whose dependencies are already compiled. Projects that generate code with Lombok, MapStruct or Dagger still need a separate annotation processing step.
-
-Run these commands from the repository root with Rust 1.88+ and JDK 21 installed. If you have several JDKs, check that `java -version` reports 21 before running the example. Setting `JAVA_HOME` alone may leave an older runtime on `PATH`.
+Use Rust 1.88+ and JDK 21. Set `JAVA_HOME` and check that `java -version` reports 21. Run these commands from the repository root.
 
 ```bash
 cargo build --release --locked --bin rust-javac
@@ -25,11 +18,14 @@ cargo build --release --locked --bin rust-javac
 java -Xverify:all -cp target/hello Hello
 ```
 
-The [example](examples/Hello.java) prints `hello rust-javac`. In PowerShell, use `./target/release/rust-javac.exe`.
+The [example](examples/Hello.java) prints `hello rust-javac`. On Windows, use `rust-javac.exe`. The default Windows allocator, mimalloc, requires a C toolchain to build. Pass `--no-default-features` to Cargo for the system allocator.
 
-Windows CLI builds statically link mimalloc and require a C build toolchain. Add `--no-default-features` to the Cargo build command to use the system allocator. See the [time/memory comparison](benchmarks/worker/ALLOCATOR_FRAMES.zh-CN.md).
+List all sources explicitly or use `@argfile`. Supply compiled dependencies through `-cp`, `--class-path` or `CLASSPATH`. The current directory is never added automatically. Use `-parameters` for reflection. If `JAVA_HOME` is unset, the CLI looks for the JDK containing `javac` on `PATH`.
 
-Use directly in Maven via `maven-compiler-plugin`:
+<details>
+<summary>Maven and Gradle integration</summary>
+
+For a Maven module with prebuilt dependencies and no annotation processors, configure the compiler plugin as follows.
 
 ```xml
 <plugin>
@@ -44,189 +40,126 @@ Use directly in Maven via `maven-compiler-plugin`:
 </plugin>
 ```
 
-> `rust-javac` reads JDK standard library metadata (`ct.sym` / `jmods` / `rt.jar`) from `JAVA_HOME`, or auto-detects it from `javac` on `PATH` if `JAVA_HOME` is unset.
+### Gradle 8.14.3 · Windows
 
-Use a JDK at least as new as the requested release; JDK 21 is recommended for all four supported LTS targets. List every source file to emit explicitly, and pass dependency locations with `-cp` / `--class-path` or `CLASSPATH`. The current directory is not added to the classpath automatically.
+For a Java project without annotation processors or JNI header generation, add this Groovy configuration to `build.gradle`. This example targets Java 17. Omit `-PrustJavac` to use the default javac.
 
----
+```groovy
+tasks.withType(JavaCompile).configureEach {
+    options.release.set(17)
+    options.incremental = true
+    options.compilerArgs.add('-proc:none')
+    if (project.hasProperty('rustJavac')) {
+        options.fork = true
+        options.forkOptions.executable = project.property('rustJavac')
+        options.headerOutputDirectory.unsetConvention()
+        options.headerOutputDirectory.set((File) null)
+    }
+}
+```
+
+Gradle looks for `bin/java.exe` in the JDK containing the compiler. From the rust-javac repository root, create a private JDK 21 copy in PowerShell. Keep `JAVA_HOME` pointing at the original JDK.
+
+```powershell
+$rustJdk = Join-Path $env:TEMP ("rust-jdk-" + [guid]::NewGuid())
+Copy-Item -LiteralPath $env:JAVA_HOME -Destination $rustJdk -Recurse -ErrorAction Stop
+$compiler = Join-Path $rustJdk 'bin\javac.exe'
+Copy-Item -LiteralPath .\target\release\rust-javac.exe -Destination $compiler -Force -ErrorAction Stop
+```
+
+In the same terminal, switch to your Java project and run `./gradlew.bat "-PrustJavac=$compiler" --info jar`. Check the path after `Compiling with Java command line compiler`. Edit a method, rerun without cleaning, and look for `Incremental compilation` or `Full recompilation`. To use the CLI with a worker, [start a worker and set `RUST_JAVAC_WORKER`](benchmarks/worker/README.md) before launching Gradle.
+
+Gradle selects the sources to recompile. It can skip unchanged tasks and compile method edits incrementally. With an external compiler, edits involving inlineable constants and retries after compilation errors can trigger full compilation. See [Gradle limitations](https://docs.gradle.org/current/userguide/java_plugin.html#sec:incremental_compile) and the [multi-release Spring benchmark](benchmarks/build-tools/README.md).
+
+</details>
 
 ## Benchmarks
 
-Current resident-worker measurements are listed first. Earlier bulk-source and fresh-process measurements follow with their own dates and binaries.
+Windows 11, Intel Core i5-13600K, Zulu 21.0.11. These December 14 measurements identify their own [Wave-2 binary](benchmarks/wave2-compiler-2026-12-14-windows.json). The pre-release verification below used a separate build.
 
-### 1. Warm Compilation (2026-12-10–11)
+### Five-file agent edit cycle
 
-In the [large-project benchmark](benchmarks/large-projects/README.zh-CN.md), resident Rust reduced the clean Gradle build of six Spring Framework modules from **11.13 s to 7.68 s (31%)**. Compiling [Lucene Core's 1,122 sources](benchmarks/large-projects/lucene-core-2026-12-12-windows.json) in fresh processes took **1.86 s with Rust and 7.44 s with javac** (six-run medians on Windows). [JVM verification and smoke tests](benchmarks/large-projects/compatibility-2026-12-12-windows.json) pass for 19 Spring modules and Lucene Core.
+The [five-round experiment](benchmarks/agent-5file-edit-2026-12-14-windows.json) edits five files together, introduces an error, repairs it, then builds again unchanged. The project contains 267 Commons Lang sources and a verification program targeting Java 8. Both build tools use a resident Rust worker. Cycle medians include command startup and exclude tests, packaging and model inference.
 
-The [Windows allocator/frame followup (2026-12-11)](benchmarks/worker/ALLOCATOR_FRAMES.zh-CN.md) reduces Rust compiler time by **13.7–19.1%** on CSV, Gson and Guava versus the previous binary. CSV now takes **96.47 ms**, versus **110.88 ms** for resident javac in the same run. The followup also records single-file results and memory costs. The full-module table below retains the 2026-12-10 binary snapshot.
-
-**Full OSS modules: both backends resident and warmed.** Each project receives 40 warmup requests per compiler, followed by 21 measured rounds in alternating order through the same native CLI client. Each request recompiles all listed module sources plus one edited probe into empty output directories. Dependencies are prebuilt; build tools, downloads and unit tests are excluded. Values below are medians; speedup is javac time divided by Rust time.
-
-| Module | Release / original sources | Resident Rust | Resident javac | Speedup |
-| --- | ---: | ---: | ---: | ---: |
-| Spring Boot Core | 17 / 819 | 1190.5 ms | 2653.5 ms | 2.23x |
-| Spring Core | 17 / 728 | 1016.8 ms | 2270.2 ms | 2.23x |
-| AssertJ Core | 8 / 792 | 1615.4 ms | 4195.6 ms | 2.60x |
-| Guava | 21 / 610 | 2562.4 ms | 3898.8 ms | 1.52x |
-| Jackson Databind | 8 / 481 | 1163.3 ms | 2286.2 ms | 1.97x |
-| RuoYi | 8 / 271 | 326.8 ms | 746.5 ms | 2.28x |
-| RuoYi | 21 / 271 | 353.0 ms | 806.5 ms | 2.28x |
-| Commons CSV | 8 / 13 | 142.5 ms | 118.4 ms | 0.83x |
-
-All **17 combinations** pass compilation, class-inventory and runtime checks; Rust is faster in **16**, by **1.52–2.60x**. All 2,074 compiles succeed. JVM checks verify class origins and basic functionality for both outputs; Spring Boot Core also starts a non-web container. See [all 17 results and methodology](benchmarks/worker/OSS_BULK.zh-CN.md) and [all samples, hashes and validation](benchmarks/oss-workers-2026-12-10-windows.json). These timings cover the listed Java module sources with prebuilt dependencies.
-
-**Single-file compiler latency: both backends resident and warmed.**
-
-Both backends stay running and receive **40 warmup requests per case**, followed by **21 measured rounds** in rotating order. Both use the **same native Rust CLI client** and local protocol; javac reuses a file manager and creates a new compilation task for each request. Each request changes a private constant and checks the emitted class. Dependencies are fixed compiled artifacts; this is full compilation of one edited explicit source, not cached output reuse.
-
-| Input | Fresh Rust CLI | Resident Rust | Fresh javac CLI | Resident javac API |
-| --- | ---: | ---: | ---: | ---: |
-| Small Java program | 186.7 ms | **54.2 ms** | 451.0 ms | 62.6 ms |
-| RuoYi `SysIndexController` | 254.8 ms | 135.9 ms | 932.9 ms | **121.0 ms** |
-| Spring `NumberUtils` | 224.5 ms | **82.8 ms** | 706.2 ms | 89.7 ms |
-
-These are client-start-to-exit medians on Windows / i5-13600K / JDK 21. Resident Rust takes **13.3% less time** for the small program and **7.7% less** for Spring, but **12.3% more** for RuoYi. Small differences vary with desktop load; every measured sample is retained. The 2026-12-08 bulk-source ratios below describe different workloads and an earlier binary.
-
-**Complete builds: resident Rust versus the build tool's default javac.** Maven's javac runs inside a fresh Maven JVM for each command; Gradle's javac runs in a warm daemon. Tests and downloads are excluded. Clean and edit cases use 5-round medians.
-
-| Project / complete build | Default javac | Resident Rust | Rust wall-time change |
+| Four-command cycle | javac | Rust | Speedup |
 | --- | ---: | ---: | ---: |
-| RuoYi / Maven clean package | 11.18 s | **7.32 s** | 34.6% less |
-| RuoYi / one-file edit + package | 7.17 s | **5.15 s** | 28.1% less |
-| Spring Core / Gradle clean JAR | 7.57 s | **5.47 s** | 27.7% less |
-| Spring Core / one-file edit + JAR | **3.13 s** | 3.17 s | 1.1% more |
+| Maven 3.9.12 | 16.125 s | **7.574 s** | 2.13× |
+| Gradle 8.14.3, warm daemons | 3.565 s | **3.281 s** | 1.09× |
 
-The worker's post-build RSS snapshots are **490–692 MiB**, excluding build tools and without continuous peak sampling. No-edit Gradle skips Java compilation. See [all samples, no-edit results and hashes](benchmarks/worker-cache-followup-2026-12-10-windows.json), the [analysis and limits](benchmarks/worker/CACHE_FOLLOWUP.zh-CN.md), and [worker setup](benchmarks/worker/README.md). Direct RPC timings in the analysis are diagnostic only; the shipped Maven/Gradle integration still launches the CLI client.
+The experimental [Gradle direct worker](benchmarks/build-tools/README.md#direct-worker-results-on-windows) had a lower median on **all four steps** and won **5/5 complete rounds**. Gradle passed seven sources after edits and none for the unchanged build. The Rust adapter preserved all 431 prior classes on each expected error.
 
-### 2. Earlier Direct Compiler Timings on OSS Sources
+Compiling just the five changed files against prebuilt classes isolates compiler latency.
 
-The following timings are **5-round medians from 2026-12-08**; the test column summarizes the 2026-12-09 compatibility run. See [benchmark data](benchmarks/v0.1.0-windows-i5-13600k.json) for flags, environment and raw samples. These are earlier-binary measurements, separate from the resident-worker comparison above.
-
-| Project | Target / Sources | `rust-javac` (Cold CLI) | `javac` (Cold CLI) | vs Cold `javac` | Warm In-Process `javac` (0 JVM Startup) | vs Warm `javac` | Official tests / runtime checks |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| **Spring Boot Core** (3.5.8) | `--release 17` / 819 | **1.246 s** | 7.941 s (`17`) | **6.38×** | 3.421 s | **2.75×** | 3,608 pass; 46 shared failures |
-| **Spring Core** (6.2.19) | `--release 17` / 728 | **1.018 s** | 6.004 s (`21`) | **5.90×** | 2.300 s | **2.26×** | 5,160 pass; 1 shared failure |
-| **Spring Context** (6.2.19) | `--release 17` / 612 | **0.911 s** | 4.829 s (`21`) | **5.30×** | — | — | 3,995 pass |
-| **Spring Beans** (6.2.19) | `--release 17` / 333 | **0.724 s** | 3.566 s (`21`) | **4.93×** | — | — | 2,169 pass |
-| **AssertJ Core** (3.27.7) | `--release 8` / 792 | **1.552 s** | 7.382 s (`21`) | **4.76×** | 3.872 s | **2.50×** | 17,323 pass |
-| **Google Guava** (33.8.0) | `--release 21` / 610 | **2.177 s** | 7.567 s (`21`) | **3.48×** | 3.526 s | **1.62×** | 202,575 pass |
-| **Jackson Databind** (2.19.4) | `--release 8` / 481 | **1.051 s** | 4.704 s (`21`) | **4.47×** | 1.716 s | **1.63×** | 3,603 pass |
-| **MyBatis 3** (3.6.1) | `--release 11` / 393 | **0.537 s** | 3.253 s (`17`) | **6.06×** | — | — | 2,024 pass |
-| **Apache Commons IO** | `--release 8` / 278 | **0.600 s** | 3.173 s (`21`) | **5.29×** | — | — | 7,764 pass |
-| **Apache Commons Lang** | `--release 8` / 267 | **0.758 s** | 3.779 s (`21`) | **4.98×** | — | — | 113,150 pass; 2 shared fixtures fail |
-| **RuoYi** (6 modules, Java 8) | `--release 8` / 271 | **0.546 s** | 3.793 s (`21`) | **6.94×** | — | — | Runtime smoke (203 lines) |
-| **RuoYi** (6 modules, Java 21) | `--release 21` / 271 | **0.494 s** | 3.711 s (`21`) | **7.51×** | 1.229 s | **2.49×** | Runtime smoke (203 lines) |
-| **Netty Common** (4.2.22) | `--release 8` / 223 | **0.610 s** | 3.056 s (`21`) | **5.01×** | — | — | 1,778 pass |
-| **Apache Commons Text** | `--release 8` / 113 | **0.388 s** | 1.691 s (`21`) | **4.36×** | — | — | 2,039 pass |
-| **Google Gson** (2.13.2) | `--release 8` / 84 | **0.356 s** | 1.230 s (`8`) | **3.45×** | 0.557 s | **1.56×** | 4,541 run; 0 failures |
-| **Spring PetClinic** | `--release 17` / 30 | **0.281 s** | 1.321 s (`17`) | **4.69×** | — | — | 79 pass + HTTP checks |
-| **Apache Commons CSV** | `--release 8` / 13 | **0.312 s** | 0.923 s (`21`) | **2.96×** | 0.152 s | 0.49× | 1,608 pass |
-| *Micro: 10 files* | `--release 21` / 10 | **0.126 s** | 0.491 s (`21`) | **3.88×** | 0.059 s | 0.47× | Class verification |
-| *Micro: 1 file* | `--release 21` / 1 | **0.128 s** | 0.470 s (`21`) | **3.68×** | 0.041 s | 0.32× | Class verification |
-
-Test outcomes are counted separately. The [results](results/oss-release-current.json) retain 49 shared baseline failures. An earlier native-only Netty timing mismatch is preserved as historical evidence; the final run matches on both compilers.
-
-### 3. Earlier Maven and Gradle Builds with Fresh Rust Processes
-
-Measured on **2026-12-10**, including configuration, compilation, resources and packaging. Unit tests and dependency downloads are excluded. Clean builds and one-file edits use **5-round medians**; no-edit builds use 3 rounds. See [raw samples and settings](benchmarks/build-tools-2026-12-10-windows.json) and the [measurement protocol](benchmarks/build-tools/README.md).
-
-An opt-in [persistent Rust worker](benchmarks/worker/README.md) can reuse JDK/JAR indices and binary metadata. It is separate from incremental compilation; its complete-build measurements and memory cost are documented with the setup instructions.
-
-| Project / build | Default `javac` | `rust-javac` | Wall-time reduction |
+| Compiler only | javac | Rust | Speedup |
 | --- | ---: | ---: | ---: |
-| RuoYi / Maven clean package, 6 modules | 10.48 s | 7.95 s | 24.1% |
-| RuoYi / Maven one-file edit + package | 6.80 s | 5.28 s | 22.3% |
-| RuoYi / Maven no source edits | 5.36 s | 6.76 s | **26.0% increase** |
-| Spring Core / Gradle clean JAR build | 5.86 s | 4.71 s | 19.6% |
-| Spring Core / Gradle one-file edit + JAR | 3.49 s | 3.02 s | 13.4% |
-| Spring Core / Gradle no source edits | 1.99 s | 1.92 s | No compiler ran |
+| Fresh CLI | 733.6 ms | **71.1 ms** | 10.32× |
+| Warm in-process javac vs [Rust worker](benchmarks/worker/README.md) | 123.6 ms | **61.8 ms** | 2.00× |
 
-The Maven sample includes a 19.69 s Rust outlier; its mean clean-build improvement is only about 4%. Maven also recompiles 18 Quartz sources without edits. Gradle uses a warm daemon and a version-specific integration script; optional compiler plugins/processing are disabled for both variants. These results show workload-dependent gains and integration costs.
+[Edit-cycle script](benchmarks/build-tools/measure_agent_5files.py) · [Packaging and other workloads](benchmarks/build-tools/README.md)
 
-### 4. Earlier Single-File Recompile with Fresh Rust Processes
+### Wave-2 full compilation
 
-| Project / Modified File | `rust-javac` (Cold CLI) | `javac` (Cold CLI) | vs Cold `javac` | Warm In-Process `javac` |
+The [Rust medians](benchmarks/wave2-compiler-2026-12-14-windows.json) cover six fresh-process builds after one warmup, each with an empty output directory and warm filesystem cache. The **6.5×–12.6×** range uses the [December 8 cold javac medians](benchmarks/v0.1.0-windows-i5-13600k.json) on the same machine. These are cross-run estimates. The Boot baseline used JDK 17. All other baselines used JDK 21.
+
+| Module | Sources | Cold javac | Wave-2 Rust, approx. | Ratio |
 | --- | ---: | ---: | ---: | ---: |
-| **Google Guava** (`ImmutableList.java`) | **319.3 ms** | 874.1 ms | **2.74×** | 197.6 ms |
-| **Spring Core** (`ResolvableType.java`) | **373.3 ms** | 890.3 ms | **2.38×** | 250.0 ms |
-| **Commons CSV** (`CSVFormat.java`) | **310.4 ms** | 730.0 ms | **2.35×** | 102.2 ms |
-| **Jackson Databind** (`ObjectMapper.java`) | **438.7 ms** | 941.6 ms | **2.15×** | 212.7 ms |
-| **AssertJ Core** (`Assertions.java`) | **534.7 ms** | 970.1 ms | **1.81×** | 218.3 ms |
+| Commons Lang | 267 | 3,778.9 ms | **299 ms** | 12.6× |
+| Jackson Databind | 481 | 4,703.5 ms | **516 ms** | 9.1× |
+| Spring Core | 728 | 6,004.1 ms | **570 ms** | 10.5× |
+| Spring Boot Core | 819 | 7,941.5 ms | **700 ms** | 11.4× |
+| Guava | 610 | 7,566.8 ms | **1,164 ms** | 6.5× |
 
-These earlier single-file measurements use prebuilt `classes/` and dependencies, comparing a fresh Rust process with resident javac. The [resident worker](benchmarks/worker/README.md) is now available; the current warm-vs-warm comparison above measures its actual latency. Archive indices and metadata are cached in memory with full content validation; a persistent disk index remains future work.
+[Compiler profiles and parallelism](benchmarks/wave2-2026-12-14-windows.md) · [Earlier 17-workload benchmark](benchmarks/archive-seek-2026-12-13-windows.json) · [Warm workers](benchmarks/worker/OSS_BULK.zh-CN.md)
 
-### 5. Test Machine & Methodology for the Earlier Direct Benchmarks
+## Verification
 
-| Component | Specification |
+[2026-12-14 release checks](results/release-readiness.json) on Windows used Zulu 21.0.11 and Corretto 8u372.
+
+| Check | Result |
 | --- | --- |
-| **CPU** | 13th Gen Intel Core i5-13600K (14 cores / 20 threads) |
-| **RAM** | 24 GB |
-| **OS** | Windows 11 Pro (Build 26200) |
-| **Rust Toolchain** | `rustc 1.99.1 (58cf8f9c3 2026-10-13)`, `cargo build --release --locked --bin rust-javac` |
-| **Baseline JDKs** | Amazon Corretto `1.8.0_372`, Azul Zulu `17.0.13`, Azul Zulu `21.0.11` |
-| **Measured Binary** | `rust-javac.exe` (`8,111,616` bytes, SHA-256 `12dc0fa4…a87cd7eeaf65c21`) |
+| Rust workspace | **866 passed** (864 native tests + 2 doctests), 0 failed or ignored |
+| Python tools | **104 passed**, 0 failed or skipped |
+| OpenJDK 21 javac | **1,305 strict passes**, 897 outcome-only matches, 1,531 unadapted, 0 failures, timeouts or baseline regressions |
 
-- **Fairness & Protocol**:
-  - **Cold CLI**: 1 discarded warmup round + 5 interleaved measured rounds (`rust-javac` and `javac` alternate order each round), writing into fresh output directories. Both receive identical flags (`-proc:none -implicit:none -encoding UTF-8`, plus `-parameters` where used by the project). No dependency download or packaging time is included.
-  - **Warm In-Process `javac`**: Invokes `ToolProvider.getSystemJavaCompiler()` inside a single JDK 21 JVM with 2 JIT warmup rounds followed by 5 measured rounds (zero JVM startup overhead).
-  - **Parallelism**: `rust-javac` parallelizes lexing, parsing, lowering, and bytecode emission across CPU threads, whereas `javac` is predominantly single-threaded. Speedups reflect both native execution and multi-core scaling.
-  - **Verification** used `java -Xverify:all` and class origin checks. The table distinguishes upstream test suites from runtime smoke checks.
+The full gate used a debug driver for the 3,733-case inventory. The frozen release driver also passed all 50 mandatory cases. Outcome-only matches do not establish diagnostic equivalence. `all_javac_cases_passed` remains **false**.
 
----
+[OSS parity](results/oss-release-current.json) covers 14 repositories, 16 module workloads and 17 target configurations. Both compilers built all 17. Every emitted class passed `-Xverify:all` with origin checks, including all nine Java 8 targets on Corretto 8. javac emitted 9,826 classes and Rust emitted 9,844. The only names unique to either compiler were empty synthetic access markers.
 
-## Correctness Status & Known Limitations
+- **14 suites, per compiler** — 366,875 passed, 153 directly skipped, 586 aborted and 49 shared failures. Launchers counted 278 skips including children of skipped containers. Class-level assumptions left three Spring Beans methods and five Netty methods without individual outcomes. Two javac-only timing failures cleared on a full rerun. Final paired runs had **zero Rust-only failures**.
+- **Shared failures** — 46 in Spring Boot Core, two intentional Commons Lang fixtures and one Windows manifest test in Spring Core. In a separate run with additional test dependencies and shared javac-generated Log4j metadata, Boot matched at **3,654 passes, 11 direct skips and zero failures**.
+- **Gson** — on JDK 21, each output had 4,539 passes, 18 ignored, 2 aborted and 0 failures. The compatible JDK 8 subset had 371 passes, 13 ignored, 1 aborted and 0 failures.
+- **Runtime checks** — RuoYi matched all 203 output lines on both Java 8 and 21. Both PetClinic builds passed seven HTTP checks. Both Boot builds started a non-web application.
 
-`rust-javac` is experimental and has no JCK certification.
+## Limitations
 
-For production or security-sensitive systems, keep javac as the release compiler while evaluating rust-javac in CI. JVM verification and passing test suites provide compatibility evidence; they do not certify that source semantics or application security are preserved for every program.
+This compiler has no JCK certification. Keep `javac` as the release compiler for production or security-sensitive applications while evaluating compatibility.
 
-- **[2026-12-13 compatibility checks](results/compatibility-2026-12-13.json)** covered all 17 existing module/target combinations. All compiled and passed runtime checks. RuoYi also built with Maven across six modules. The resulting JARs passed smoke checks on JDK 8 and 21. The Maven build skipped unit tests.
-- **Eight additional source JARs** were compiled with JDK 21 targeting Java 8. JSON-java, Commons Codec, ASM, Commons Exec, HttpCore and SnakeYAML compiled and passed JVM verification with both compilers. Only javac compiled Commons Collections 4.4. See the [generic factory reproducer](fixtures/regressions/commons-collections-multivalue/README.md). Both compilers rejected Hamcrest 2.2 on JDK 21. JDK 8 javac accepted it.
-- **Regression checks** passed all 851 native tests before the final wildcard fix. After that fix, all 335 focused native tests, 104 tooling tests and 50 mandatory OpenJDK cases passed. The earlier build also matched javac on all 17,323 executed AssertJ tests.
-- The [earlier RuoYi performance check](results/version-check-fixes.json) found similar compilation times before and after the Java version checks.
-- **OpenJDK 21 `javac` Test Suite**: **1,305** strict pass, **897** outcome-only match, **1,531** unadapted, **0** failed, **0** timeout.
-- **Earlier upstream test runs (2026-12-09)** matched javac on the JUnit Platform with **366,875 successful tests, 586 aborted tests, 153 terminal skips and 49 matching failures** per compiler. Gson separately ran **4,541 JUnit 4 tests** with zero failures. See the [project results](results/oss-release-current.json) and [build details](results/release-readiness.json).
-- **Compatibility boundaries**
-  - Annotation processing (`-proc:only`, Lombok, MapStruct, Dagger) is unsupported.
-  - A single source module can include `module-info.java` and depend on JDK modules. Third-party module paths, multi-module builds, full JPMS diagnostics, and some edge cases of `--release` platform API checks remain unsupported.
-  - Regression tests cover [Lucene Core](fixtures/regressions/lucene-9.12-compat/README.md) array casts, loops and module descriptors, and [Spring Framework](fixtures/regressions/spring-6.2-generic-inference/README.md) generic inference. See the [large-project checks](benchmarks/large-projects/README.zh-CN.md) for the exact workloads.
-  - Java 22–25 language features are unsupported.
+- **Language and modules.** Preview features, Java 22–25, third-party module paths and full JPMS checks are unsupported. A single source module may use JDK modules.
+- **Build tools.** Run Lombok, MapStruct, Dagger and other annotation processors separately. Compiler plugins, `-proc:only`, `-Werror` and boot classpath overrides are unsupported. Lint flags do not enable lint checks. Maven's `-s` requires explicit `-proc:none`.
+- **Inputs and debug info.** Use UTF-8. `--release` selects historical APIs with some remaining gaps. Matching `-source` and `-target` must be supplied together and use installed APIs. Source and line tables are always emitted. `-g` adds local variables. `-g:none` is unsupported.
+- **Constants.** [Multi-release JARs](fixtures/regressions/multi-release-jar/README.md) use base classes and may inline the wrong value. [Source-path dependencies](fixtures/regressions/sourcepath-constant/README.md) supply metadata only. Compile these sources explicitly or use compiled dependencies for constant inlining. Timestamp-only incremental skipping is disabled.
 
-Command-line compatibility has these additional limits:
+[Compiler scope](results/compiler-comparison.json) · [OpenJDK adaptation](results/openjdk-adaptation-triage.json) · [Additional compatibility checks](results/compatibility-2026-12-13.json) · [Commons Collections 4.4](results/commons-collections-4.4.json)
 
-- `--release N` selects the language level, classfile version, and historical JDK APIs. Explicit matching `-source N -target N` uses the installed JDK APIs instead, as javac does. Both options must be supplied together; source-only, target-only, and different source/target levels are currently rejected rather than guessing javac's defaults.
-- Source files and argfiles must be UTF-8. Other `-encoding` values are rejected.
-- Default source/line debug information, `-g`, and `-g:source,lines[,vars]` are supported. `-g:none` and debug selections that omit source or line information are rejected.
-- Annotation processor options, compiler plugins, preview features, JPMS configuration, bootstrap-classpath overrides, and `-Werror` are rejected. `-Xlint` and `-deprecation` are accepted with a warning that lint diagnostics are not implemented.
-- Maven's `-s <dir>` is accepted as an unused generated-source location with explicit `-proc:none`, in either argument order. Without `-proc:none`, `-s` is rejected.
-- `-sourcepath` supplies source metadata; it does not generate classes for files omitted from the explicit source list. `-implicit:class` is rejected. Constants in dependencies loaded from source are not yet inlined, including source archives and sourcepath directories; use compiled dependencies without also loading their source metadata, or compile those sources explicitly. See the [known-issue reproducer](fixtures/regressions/sourcepath-constant/README.md). The library's timestamp-only incremental shortcut is disabled until it can safely track platform and dependency changes.
+## Roadmap
 
-The archived benchmark timings above identify the measured binary and environment; they are not measurements of subsequent fixes. Current correctness results identify their own frozen source and binaries. [Compiler scope comparison](results/compiler-comparison.json) and [upstream adaptation inventory](results/openjdk-adaptation-triage.json) explain the remaining gaps.
+1. **Lombok and MapStruct** — expand common annotations with `rust-javac expand` or transparently during compilation.
+2. **Lightweight incremental build orchestrator in pure Rust** — track affected files and avoid JVM build-tool startup, targeting agent feedback in under 100 ms.
+3. **Java 25 LTS** — add `--release 25` and finalized language features through Java 25.
 
----
+## Testing and contributing
 
-## Roadmap (Next Milestone)
-
-1. **Built-in Lombok & MapStruct Expansion (`rust-javac expand` + Transparent Compile Mode)**:
-   - Pure-Rust, multi-threaded AST expansion for high-frequency **Lombok** annotations (`@Getter`, `@Setter`, `@Data`, `@Value`, `@Builder`, `@Slf4j`/`@Log4j2`, `@NoArgsConstructor`/`@AllArgsConstructor`/`@RequiredArgsConstructor`, `@ToString`, `@EqualsAndHashCode`) — working both transparently in-memory during compilation (zero source edits) and via an explicit `rust-javac expand <src-dir> -o <out-dir>` CLI for code generation / AI workflows.
-   - Common **MapStruct** (`@Mapper` / `@Mapping`) code generation powered by `rust-javac`'s own type catalog, plus documented two-stage (`javac -proc:only` + `rust-javac`) integration for arbitrary APT plugins.
-2. **Compiler reuse and index caching**: An [experimental persistent worker](benchmarks/worker/README.md) now reuses archive indices and binary metadata with content-based invalidation. Incremental compilation and a persistent disk index remain future work; complete build timings determine the benefit.
-3. **Java 25 LTS (`--release 25`)**: Classfile major version 69 and finalized Java 22–25 features (unnamed variables/patterns `_`, flexible constructor bodies, module import declarations, compact source files).
-
----
-
-## Building, Testing & Contributing
+The full Windows gate requires JDK 21, JDK 8, Python and the pinned inputs. Set `JAVA_HOME` and `JAVA8_HOME`, put JDK 21 first on `PATH` and prepare the caches once.
 
 ```bash
-export JAVA_HOME=/path/to/jdk-21
-export JAVA8_HOME=/path/to/jdk-8
-cargo build --release --locked
-cargo test --locked --workspace
+python tools/fetch_openjdk_tests.py
 python tools/fetch_testng.py
-python -m unittest discover -s tools -p "test_*.py"
+python tools/fetch_asmtools.py
+python tools/check_regressions.py --offline --full
+cargo test --locked --offline --workspace --doc
 ```
 
-Contributions are welcome! Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** for engineering standards, PR testing gates, and good first issues.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development and pull request checks.
 
 ## Credits & License
 

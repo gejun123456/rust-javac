@@ -123,7 +123,11 @@ pub fn gen_classes_with_source_file_options(
     let use_nests = java_version >= 11;
     let mut classes = Vec::new();
     for type_decl in &unit.type_decls {
+        let profile = (type_decl.methods.len() >= 96 || type_decl.inner_types.len() >= 12)
+            && std::env::var_os("RUSTY_JAVAC_PROFILE").is_some();
+        let start = profile.then(std::time::Instant::now);
         validate_nested_types(type_decl, catalog, java_version)?;
+        let validated = profile.then(std::time::Instant::now);
         let bridges = Rc::new(RefCell::new(NestBridgeTable::new(type_decl, !use_nests)));
         let mut writers = HashMap::new();
         let mut order = Vec::new();
@@ -152,6 +156,7 @@ pub fn gen_classes_with_source_file_options(
             writers.insert(tag_name.to_string(), tag_writer);
             order.push(tag_name.to_string());
         }
+        let emitted = profile.then(std::time::Instant::now);
         for name in order {
             if let Some(mut writer) = writers.remove(&name) {
                 writer.set_local_variable_debug(debug_locals);
@@ -160,6 +165,15 @@ pub fn gen_classes_with_source_file_options(
                     bytes: writer.to_bytes().map_err(BytecodeError::new)?,
                 });
             }
+        }
+        if let (Some(start), Some(validated), Some(emitted)) = (start, validated, emitted) {
+            eprintln!(
+                "DETAIL\t{}\tvalidate={:.3}\temit_bridges={:.3}\tserialize_frames={:.3}",
+                type_decl.name,
+                (validated - start).as_secs_f64() * 1000.0,
+                (emitted - validated).as_secs_f64() * 1000.0,
+                emitted.elapsed().as_secs_f64() * 1000.0,
+            );
         }
     }
     Ok(classes)
@@ -183,8 +197,12 @@ fn validate_nested_types(type_decl: &TypeDecl, catalog: &ClassCatalog, java_vers
         if java_version < required { return Err(BytecodeError::new(format!("source feature requires Java {required} or later")).with_code("B0106")); }
     }
     crate::bytecode::validation::validate_type_decl(type_decl, catalog)?;
-    for inner in &type_decl.inner_types { validate_nested_types(inner, catalog, java_version)?; }
-    Ok(())
+    crate::compiler::parallel::try_chunks(&type_decl.inner_types, 6, |types| {
+        for inner in types {
+            validate_nested_types(inner, catalog, java_version)?;
+        }
+        Ok(())
+    }).map(|_| ())
 }
 
 fn validate_declaration_source_version(

@@ -916,6 +916,11 @@ pub(super) fn refresh_class_captures(decl: &mut TypeDecl, resolver: &TypeResolve
         can_capture_this: bool,
         constructor_outer: Option<crate::ty::Ty>,
     ) {
+        // Only allocations and lambdas have captures to revisit. In particular
+        // don't clone an entire resolver for empty bodies or simple accessors.
+        if !body.exprs.iter().any(|(_, expr)| matches!(expr, Expr::NewObject { .. } | Expr::Lambda { .. })) {
+            return;
+        }
         let mut builder = crate::hir::lowering::expr::BodyBuilder::new(resolver.clone());
         builder.can_capture_this = can_capture_this;
         if let Some(ty) = constructor_outer {
@@ -931,8 +936,9 @@ pub(super) fn refresh_class_captures(decl: &mut TypeDecl, resolver: &TypeResolve
         for id in &ids {
             if let Expr::NewObject {
                 class, anonymous, ..
-            } = builder.body.exprs[*id].clone()
+            } = &builder.body.exprs[*id]
             {
+                let anonymous = anonymous.clone();
                 let info = if anonymous.as_ref().is_none_or(|info| info.is_local) {
                     resolver
                         .catalog

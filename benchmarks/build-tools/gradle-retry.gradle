@@ -1,0 +1,4 @@
+// Optional script entry point for the precompiled Gradle 8.14.3 adapter.
+// Place rust-javac-retry.jar in the project directory (see README.md).
+buildscript { dependencies { classpath files('rust-javac-retry.jar') } }
+apply plugin: RustRetryPlugin
