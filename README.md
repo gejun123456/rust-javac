@@ -6,7 +6,7 @@ An experimental Java compiler written in Rust. Its `javac`-style CLI emits JVM b
 
 CI jobs, forked Maven builds and one-off CLI commands often pay for a fresh compiler process. An AI coding agent can pay that cost repeatedly as it edits several files, compiles, reads diagnostics and retries. On five Commons Lang files, a fresh Rust CLI took **71.1 ms**. An end-to-end cycle through Maven took **7.574 s** for four commands, including an intentional error and a repair.
 
-[Quick start](#quick-start) · [Benchmarks](#benchmarks) · [Verification](#verification) · [Limitations](#limitations) · [Roadmap](#roadmap)
+[Quick start](#quick-start) · [Benchmarks](#benchmarks) · [Verification](#verification) · [Limitations](#limitations) · [Possible future directions](#possible-future-directions)
 
 ## Quick start
 
@@ -141,11 +141,13 @@ This compiler has no JCK certification. Keep `javac` as the release compiler for
 
 [Compiler scope](results/compiler-comparison.json) · [OpenJDK adaptation](results/openjdk-adaptation-triage.json) · [Additional compatibility checks](results/compatibility-2026-12-13.json) · [Commons Collections 4.4](results/commons-collections-4.4.json)
 
-## Roadmap
+## Possible future directions
 
-1. **Lombok and MapStruct** — expand common annotations with `rust-javac expand` or transparently during compilation.
-2. **Lightweight incremental build orchestrator in pure Rust** — track affected files and avoid JVM build-tool startup, targeting agent feedback in under 100 ms.
-3. **Java 25 LTS** — add `--release 25` and finalized language features through Java 25.
+This is an experimental `v0.1.0` release with no committed roadmap or schedule. Further work depends on community interest, and forks or pull requests are welcome. Potential directions include:
+
+- **Lombok and MapStruct** — expand common annotations via a CLI pre-pass or during compilation.
+- **Lightweight incremental build tool in pure Rust** — track affected files without JVM build-tool startup overhead.
+- **Java 25 LTS** — add `--release 25` and finalized language features through Java 25.
 
 ## Testing and contributing
 
