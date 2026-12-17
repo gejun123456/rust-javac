@@ -17,7 +17,7 @@ fn check_versions(source: &str, accepted: bool, run: bool, versions: &[u32]) {
             "JAVA_HOME"
         };
         let root = std::env::temp_dir().join(format!(
-            "rust-diamond-constructor-{}-{}",
+            "rust-static-generic-varargs-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));

@@ -3,7 +3,7 @@ use std::{fs,path::PathBuf,process::Command,sync::atomic::{AtomicU64,Ordering}};
 static NEXT: AtomicU64=AtomicU64::new(0);
 fn check(source:&str,accept:bool,run:bool){
 for(version,var)in[(8,"JAVA8_HOME"),(21,"JAVA_HOME")]{
-let dir=std::env::temp_dir().join(format!("rust-raw-ctor-{}-{}",std::process::id(),NEXT.fetch_add(1,Ordering::Relaxed)));
+let dir=std::env::temp_dir().join(format!("rust-qualified-this-generic-{}-{}",std::process::id(),NEXT.fetch_add(1,Ordering::Relaxed)));
 fs::create_dir_all(dir.join("javac")).unwrap();let file=dir.join("Probe.java");fs::write(&file,source).unwrap();
 let home=PathBuf::from(std::env::var_os(var).unwrap());
 let native=Command::new(home.join("bin/javac.exe")).args(["-encoding","UTF-8","-proc:none","-d"]).arg(dir.join("javac")).arg(&file).output().unwrap();

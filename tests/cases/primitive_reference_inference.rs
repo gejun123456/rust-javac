@@ -15,7 +15,7 @@ fn check(source: &str, reject: bool, version: u32) {
         .unwrap()
         .as_nanos();
     let root = std::env::temp_dir().join(format!(
-        "rusty-javac-rigid-type-variables-{}-{stamp}-{}",
+        "rusty-javac-primitive-reference-inference-{}-{stamp}-{}",
         std::process::id(),
         NEXT_TEMP_DIR.fetch_add(1, Ordering::Relaxed)
     ));
@@ -75,29 +75,25 @@ fn check(source: &str, reject: bool, version: u32) {
 }
 
 #[test]
-fn generic_factories_receive_parameterized_targets_before_outer_inference_is_frozen() {
-    let prefix=r#"public class RigidTypeVariables{static class Box<T>{final T value;Box(T value){this.value=value;}}static<T>Box<T>nil(){return new Box<T>(null);}static<T>Box<T>cons(T value,Box<T>tail){return new Box<T>(value);}static<A,B extends A>A choose(A a,B b){return a;}static<A,B extends A>B get(Box<A>a,Box<B>b){return b.value;}static<T>Box<T>same(Box<T>box){return box;}static void accept(Box<String>x){}static<T>Box<T>proper(Box<T>x){return same(x);}"#;
+fn exact_primitive_reference_inputs_constrain_inferred_boxed_arguments() {
+    let prefix="public class RigidTypeVariables{interface F<X>{void get(X x);}static void foo(long x){System.out.println(x);}static void bar(int x){System.out.println(x);}static<Z>void m1(F<Z>f,Z x){f.get(x);}static<Z>void m2(Z x,F<Z>f){f.get(x);}";
     for version in [8,21] {
-        for body in [r#"Box<String>one=cons("one",nil());System.out.println(one.value);"#,r#"choose(cons("two",nil()),nil());"#,r#"choose(nil(),cons("three",nil()));"#,r#"String result=get(cons("four",nil()),nil());System.out.println(result);"#,r#"System.out.println(get(cons("five",nil()),nil()));"#] {
-            check(&format!("{prefix}public static void main(String[]args){{{body}}}}}"),false,version);
-        }
-        for body in [r#"void bad(Box<Integer>x){accept(same(x));}"#,r#"void bad(){Box<Integer>x=cons("bad",nil());}"#] {
+        for body in ["void test(){m1(RigidTypeVariables::foo,23);}","void test(){m2(23,RigidTypeVariables::foo);}"] {
             check(&format!("{prefix}{body}}}"),true,version);
         }
+        check(&format!("{prefix}public static void main(String[]args){{RigidTypeVariables.<Integer>m1(RigidTypeVariables::foo,23);F<Integer>f=RigidTypeVariables::foo;m1(f,23);m1((Integer v)->foo(v),23);m1(RigidTypeVariables::foo,23L);m1(RigidTypeVariables::bar,23);m2(23,RigidTypeVariables::bar);}}}}"),false,version);
+        check(&format!("{prefix}void test(){{m1(RigidTypeVariables::foo,null);}} public static void main(String[]args){{}}}}"),false,version);
     }
 }
 
 #[test]
-fn factory_targets_do_not_fix_free_thrown_variables_to_checked_upper_bounds() {
-    let source=r#"public class RigidTypeVariables{
-        interface MyInt<T,E extends Exception>{}
-        <T,E extends Exception>T f(MyInt<T,E> g)throws java.io.IOException,E{return null;}
-        <T,E extends Exception>T lists(java.util.List<E> g)throws java.io.IOException,E{return null;}
-        static<T>T any(){return null;}
-        static<T>java.util.List<T>nil(){return null;}
-        static<T>void when(T value){}
-        void good()throws java.io.IOException{when(f(any()));when(lists(nil()));}
-        public static void main(String[]args)throws Exception{new RigidTypeVariables().good();System.out.println("ok");}
-    }"#;
-    for version in [8,21]{check(source,false,version);}
+fn primitive_reference_constraints_preserve_proper_and_inexact_targets() {
+    let prefix="public class RigidTypeVariables{interface F<X>{void get(X x);}static void foo(long x){System.out.println(x);}static<Z>void m(F<Z>f,Z x){f.get(x);}";
+    for version in [8,21] {
+        for body in ["<S>void test(S x){m(RigidTypeVariables::foo,x);}","void test(){m(RigidTypeVariables::foo,(short)1);}","void test(){m(RigidTypeVariables::foo,1.0);}"] {
+            check(&format!("{prefix}{body}}}"),true,version);
+        }
+        check(&format!("{prefix}static void take(F<Integer>f,Integer x){{f.get(x);}}interface G<X>{{void get(X x);}}static void m(G<Integer>g,Integer x){{g.get(x);}}<S extends Long>void bound(S x){{m(RigidTypeVariables::foo,x);}}public static void main(String[]args){{take(RigidTypeVariables::foo,1);m(RigidTypeVariables::foo,2);new RigidTypeVariables().bound(3L);}}}}"),false,version);
+        check(&format!("{prefix}static void foo(String x){{}}public static void main(String[]args){{m(RigidTypeVariables::foo,4);}}}}"),false,version);
+    }
 }

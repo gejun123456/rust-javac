@@ -15,7 +15,7 @@ fn check(source: &str, reject: bool, version: u32) {
         .unwrap()
         .as_nanos();
     let root = std::env::temp_dir().join(format!(
-        "rusty-javac-rigid-type-variables-{}-{stamp}-{}",
+        "rusty-javac-applied-poly-inputs-{}-{stamp}-{}",
         std::process::id(),
         NEXT_TEMP_DIR.fetch_add(1, Ordering::Relaxed)
     ));
@@ -75,12 +75,29 @@ fn check(source: &str, reject: bool, version: u32) {
 }
 
 #[test]
-fn dependent_lower_bounds_widen_direct_proper_arguments_without_widening_equalities() {
-    let prefix="public class RigidTypeVariables{static<A,B extends A>A choose(A first,B second){return second;}static<A,B extends A,C extends B>A chain(A a,B b,C c){return c;}static<A,B extends A>A pinned(java.util.List<A>xs,A a,B b){return b;}static<A extends Number,B extends A>A number(A a,B b){return b;}";
+fn generic_factories_receive_parameterized_targets_before_outer_inference_is_frozen() {
+    let prefix=r#"public class RigidTypeVariables{static class Box<T>{final T value;Box(T value){this.value=value;}}static<T>Box<T>nil(){return new Box<T>(null);}static<T>Box<T>cons(T value,Box<T>tail){return new Box<T>(value);}static<A,B extends A>A choose(A a,B b){return a;}static<A,B extends A>B get(Box<A>a,Box<B>b){return b.value;}static<T>Box<T>same(Box<T>box){return box;}static void accept(Box<String>x){}static<T>Box<T>proper(Box<T>x){return same(x);}"#;
     for version in [8,21] {
-        check(&format!("{prefix}public static void main(String[]args){{Number n=Double.valueOf(2.5);System.out.println(choose(1,n));System.out.println(chain(1,2.0,n));System.out.println(number(1,n));System.out.println(choose(n,1));System.out.println(pinned(java.util.Arrays.asList(n),n,1));}}}}"),false,version);
-        for body in ["void bad(){Integer x=choose(1,Double.valueOf(2.5));}","void bad(java.util.List<Integer> xs){pinned(xs,1,Double.valueOf(2.5));}",r#"void bad(){number(1,"bad");}"#,"<A>A bad(A x){return choose(x,1);}"] {
+        for body in [r#"Box<String>one=cons("one",nil());System.out.println(one.value);"#,r#"choose(cons("two",nil()),nil());"#,r#"choose(nil(),cons("three",nil()));"#,r#"String result=get(cons("four",nil()),nil());System.out.println(result);"#,r#"System.out.println(get(cons("five",nil()),nil()));"#] {
+            check(&format!("{prefix}public static void main(String[]args){{{body}}}}}"),false,version);
+        }
+        for body in [r#"void bad(Box<Integer>x){accept(same(x));}"#,r#"void bad(){Box<Integer>x=cons("bad",nil());}"#] {
             check(&format!("{prefix}{body}}}"),true,version);
         }
     }
+}
+
+#[test]
+fn factory_targets_do_not_fix_free_thrown_variables_to_checked_upper_bounds() {
+    let source=r#"public class RigidTypeVariables{
+        interface MyInt<T,E extends Exception>{}
+        <T,E extends Exception>T f(MyInt<T,E> g)throws java.io.IOException,E{return null;}
+        <T,E extends Exception>T lists(java.util.List<E> g)throws java.io.IOException,E{return null;}
+        static<T>T any(){return null;}
+        static<T>java.util.List<T>nil(){return null;}
+        static<T>void when(T value){}
+        void good()throws java.io.IOException{when(f(any()));when(lists(nil()));}
+        public static void main(String[]args)throws Exception{new RigidTypeVariables().good();System.out.println("ok");}
+    }"#;
+    for version in [8,21]{check(source,false,version);}
 }

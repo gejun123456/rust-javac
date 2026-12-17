@@ -47,7 +47,7 @@ fn compare(name: &str, source: &str, release: &str, expected: Option<&str>) {
 
 #[test]
 fn commons_collections_generic_factory() {
-    let source = include_str!("../fixtures/regressions/commons-collections-multivalue/Multi.java");
+    let source = include_str!("../../fixtures/regressions/commons-collections-multivalue/Multi.java");
     for release in ["8", "11", "17", "21"] {
         compare("Multi", source, release, Some("true"));
     }
@@ -63,7 +63,7 @@ fn commons_collections_generic_factory() {
 
 #[test]
 fn commons_collections_generic_factory_rejects_conflicting_constraints() {
-    let source = include_str!("../fixtures/regressions/commons-collections-multivalue/Multi.java");
+    let source = include_str!("../../fixtures/regressions/commons-collections-multivalue/Multi.java");
     for invalid in [
         source.replace("? super Collection>)", "? super java.util.HashSet>)"),
         source.replace("new Maker<>(type)", "new Maker<>(java.util.HashSet.class)"),
@@ -162,14 +162,14 @@ fn lucene_cast_and_expression_lists() {
         compare(
             "GenericPrimitiveArrayCast",
             include_str!(
-                "../fixtures/regressions/lucene-9.12-compat/GenericPrimitiveArrayCast.java"
+                "../../fixtures/regressions/lucene-9.12-compat/GenericPrimitiveArrayCast.java"
             ),
             release,
             Some("7"),
         );
         compare(
             "ForExpressionList",
-            include_str!("../fixtures/regressions/lucene-9.12-compat/ForExpressionList.java"),
+            include_str!("../../fixtures/regressions/lucene-9.12-compat/ForExpressionList.java"),
             release,
             Some("18"),
         );
@@ -246,7 +246,7 @@ fn anonymous_inherited_field_shadows_enclosing_field() {
 #[test]
 fn recursive_bound_results_fit_unbounded_wildcard_targets() {
     let source = include_str!(
-        "../fixtures/regressions/spring-6.2-generic-inference/RecursiveBoundTarget.java"
+        "../../fixtures/regressions/spring-6.2-generic-inference/RecursiveBoundTarget.java"
     );
     for release in ["8", "11", "17", "21"] {
         compare("RecursiveBoundTarget", source, release, Some("42"));

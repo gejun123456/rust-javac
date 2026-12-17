@@ -25,7 +25,7 @@ fn check_runtime(source: &str, reject: bool, version: u32, failure: Option<&str>
         .unwrap()
         .as_nanos();
     let root = std::env::temp_dir().join(format!(
-        "rusty-functional-ground-{}-{stamp}-{}",
+        "rusty-functional-raw-bounds-{}-{stamp}-{}",
         std::process::id(),
         NEXT.fetch_add(1, Ordering::Relaxed)
     ));
@@ -82,27 +82,47 @@ fn check_runtime(source: &str, reject: bool, version: u32, failure: Option<&str>
 
 
 #[test]
-fn coinciding_actual_arguments_cannot_make_a_nonfunctional_declaration_functional() {
-    let prefix="interface Q<T>{void m(T x);}interface R<S extends Number>{void m(S x);}interface QR<A,B extends Number,C>extends Q<A>,R<B>{}class GroundTarget{static void consume(QR<Integer,Integer,Void> value){}static void method(Integer value){}void test(){consume(";
+fn class_type_argument_bounds_require_subtyping_without_unchecked_conversion() {
     for version in [8,21] {
-        for value in ["(Integer x)->{}", "GroundTarget::method"] {
-            check(&format!("{prefix}{value});}}}}"),true,version);
-        }
+        for source in [
+            "class A<T>{}class B<X>extends A<X>{}class I<E extends A<E>>{}class GroundTarget{I<B> value;}",
+            "class I<T extends Comparable<T>>{}class GroundTarget{I<Comparable> value;}",
+            "class I<T extends java.util.List<?>>{}class GroundTarget{I<java.util.List> value;}",
+            "class I<T extends java.util.List<String>>{}class GroundTarget{I<java.util.ArrayList> value;}",
+            "class Raw extends java.util.ArrayList{}class I<T extends java.util.List<String>>{}class GroundTarget{I<Raw> value;}",
+            "class I<T extends java.util.List<String>>{}class GroundTarget{I<? super java.util.List> value;}",
+            "class A<T>{}class B<X>extends A<X>{}interface I<E extends A<E>>{void accept(E e);}class GroundTarget{<E extends A<E>>void take(I<E>x){}void f(){take((B b)->{});}}",
+        ] {check(source,true,version);}
     }
 }
 
 #[test]
-fn shared_symbolic_parameters_and_fixed_super_interfaces_still_form_sams() {
-    let source=r#"interface Q<T>{void m(T x);}interface R<S extends Number>{void m(S x);}
-        interface QR<T extends Number>extends Q<T>,R<T>{}
-        interface Fixed extends Q<Integer>,R<Integer>{}
+fn upper_wildcards_and_unchecked_method_invocations_keep_their_distinct_rules() {
+    let source=r#"class A<T>{}class B<X>extends A<X>{}class Good extends A<Good>{}interface Fn<E extends A<E>>{void accept(E value);}class I<T extends java.util.List<String>>{}class RawBound<T extends java.util.List>{}
         public class GroundTarget{
-            public static void main(String[]args){
-                QR<Integer> generic=(Integer value)->System.out.println(value);
-                Fixed fixed=(Integer value)->System.out.println(value+1);
-                ((Q<Integer>)generic).m(5);((R<Integer>)generic).m(6);
-                ((Q<Integer>)fixed).m(8);((R<Integer>)fixed).m(9);
-            }
+            I<?> any;I<? extends java.util.List> upper;I<java.util.ArrayList<String>> exact;RawBound<java.util.List> rawBound;
+            static<E extends A<E>>void take(E value){}
+            static void test(B value){take(value);GroundTarget.<B>take(value);}
+            public static void main(String[]args){test(new B());System.out.println("raw invocation");Fn<Good> function=(Good value)->System.out.println(value.getClass().getSimpleName());function.accept(new Good());}
         }"#;
+    for version in [8,21] {check(source,false,version);}
+}
+
+#[test]
+fn source_enum_and_parameterized_subclasses_prove_proper_bounds_before_member_bodies() {
+    let source=r#"class Box<T extends Enum<T>>{}class C<T extends Comparable<T>>{}
+        public class GroundTarget{
+            Box<Color> before;C<Value> value;
+            enum Color{A,B}
+            static class Value implements Comparable<Value>{public int compareTo(Value other){return 0;}}
+            public static void main(String[]args){System.out.println(Color.B.name());}
+        }"#;
+    for version in [8,21] {check(source,false,version);}
+}
+
+#[test]
+fn diamond_can_use_unchecked_arguments_without_making_a_raw_bound_witness() {
+    let source=r#"class Box<T extends java.util.List<String>>{Box(T value){}}
+        public class GroundTarget{public static void main(String[]args){Box<?> value=new Box<>(new java.util.ArrayList());System.out.println(value!=null);}}"#;
     for version in [8,21] {check(source,false,version);}
 }

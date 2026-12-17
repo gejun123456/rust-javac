@@ -27,10 +27,10 @@ jobs:
       - name: Check all workspace targets with locked dependencies
         run: cargo check --locked --workspace --all-targets
 
-  test-windows:
-    name: Full Native & Tools Gate (Windows, JDK 8 + JDK 21)
+  build-windows:
+    name: Release Build & Pure-Rust Check (Windows)
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,6 +40,64 @@ jobs:
 
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows-release
+
+      - name: Setup JDK 8
+        id: jdk8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Setup JDK 21
+        id: jdk21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Verify pure-Rust compiler sources (no javac invocations)
+        shell: pwsh
+        run: |
+          $hits = Select-String -Path (Get-ChildItem -Recurse crates/rusty-javac/src, crates/rust-asm/src, src -Filter *.rs) -Pattern 'Command::new\([^)]*javac'
+          if ($hits) {
+            $hits | ForEach-Object { Write-Error "$($_.Path):$($_.LineNumber): $($_.Line)" }
+            exit 1
+          }
+
+      - name: Build release binaries
+        run: cargo build --release --locked --bin rust-javac --bin javac-comparison-driver
+
+      - name: Smoke test Quick Start example on Java 8, 11, 17 and 21
+        shell: pwsh
+        env:
+          JAVA_HOME: ${{ steps.jdk21.outputs.path }}
+          JAVA8_HOME: ${{ steps.jdk8.outputs.path }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $smokeDir = Join-Path $env:RUNNER_TEMP 'rust-javac smoke'
+          New-Item -ItemType Directory -Path $smokeDir -Force | Out-Null
+          Copy-Item -LiteralPath examples/Hello.java -Destination (Join-Path $smokeDir 'Hello.java') -Force
+          foreach ($release in 8, 11, 17, 21) {
+            $outDir = Join-Path $smokeDir "classes-$release"
+            & .\target\release\rust-javac.exe --release "$release" -d "$outDir" (Join-Path $smokeDir 'Hello.java')
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $javaExe = if ($release -eq 8) { Join-Path $env:JAVA8_HOME 'bin\java.exe' } else { Join-Path $env:JAVA_HOME 'bin\java.exe' }
+            $output = (& $javaExe -Xverify:all -cp "$outDir" Hello).Trim()
+            if ($LASTEXITCODE -ne 0 -or $output -ne 'hello rust-javac') {
+              Write-Error "Unexpected output for release ${release}: $output"
+              exit 1
+            }
+          }
+
+  tools-windows:
+    name: Python Tools Contract Tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Setup JDK 8
         id: jdk8
@@ -60,24 +118,6 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Verify pure-Rust compiler sources (no javac invocations)
-        shell: pwsh
-        run: |
-          $hits = Select-String -Path (Get-ChildItem -Recurse crates/rusty-javac/src, crates/rust-asm/src, src -Filter *.rs) -Pattern 'Command::new\([^)]*javac'
-          if ($hits) {
-            $hits | ForEach-Object { Write-Error "$($_.Path):$($_.LineNumber): $($_.Line)" }
-            exit 1
-          }
-
-      - name: Build release binaries
-        run: cargo build --release --locked
-
-      - name: Run full native test suite (javac parity + JVM -Xverify:all)
-        env:
-          JAVA_HOME: ${{ steps.jdk21.outputs.path }}
-          JAVA8_HOME: ${{ steps.jdk8.outputs.path }}
-        run: cargo test --locked --workspace --no-fail-fast
-
       - name: Fetch byte-locked TestNG framework for tools contract tests
         run: python tools/fetch_testng.py
 
@@ -86,6 +126,60 @@ jobs:
           JAVA_HOME: ${{ steps.jdk21.outputs.path }}
           JAVA8_HOME: ${{ steps.jdk8.outputs.path }}
         run: python -m unittest discover -s tools -p "test_*.py"
+
+  test-windows:
+    name: Native Tests (Windows, ${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [suite_1, suite_2, suite_3, suite_4, suite_5, suite_6]
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows-test-opt2
+
+      - name: Setup JDK 8
+        id: jdk8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Setup JDK 21
+        id: jdk21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Run native test shard (javac parity + JVM -Xverify:all)
+        shell: pwsh
+        env:
+          JAVA_HOME: ${{ steps.jdk21.outputs.path }}
+          JAVA8_HOME: ${{ steps.jdk8.outputs.path }}
+          CARGO_PROFILE_DEV_OPT_LEVEL: '2'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ('${{ matrix.shard }}' -eq 'suite_1') {
+            cargo test --locked --workspace --lib --bins --no-fail-fast
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cargo test --locked -p rusty-javac -p rust-asm --tests --no-fail-fast
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cargo test --locked --workspace --doc --no-fail-fast
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          cargo test --locked --test ${{ matrix.shard }} --no-fail-fast
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   build-unix:
     name: Build, Lib Tests & CLI Smoke (${{ matrix.os }})

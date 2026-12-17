@@ -18,7 +18,7 @@
    - 非法 Java 用例（如适用）：验证 `javac` 报错拒绝且 `rust-javac` 同样报错拒绝。
    - 字节码成员归属、描述符、反射或分别编译行为出错时，还应覆盖对应的结构或行为断言，不能仅检查编译退出码。
    - 新用例必须进入仓库并被自动门禁执行；仅保存在临时目录、手工脚本或日志中的复现不算永久回归测试。上游原件暂不能适配时，先添加等价的 Rust 集成回归用例，并保留原件来源。
-   - 推荐将新的回归测试添加到 `tests/` 下对应专题测试文件，或追加至 `tests/oss_semantic_regressions.rs`。
+   - 推荐将新的回归测试添加到 `tests/cases/` 下对应专题文件（若新建模块则挂到 `tests/suite_1.rs`~`tests/suite_6.rs` 之一），或追加至 `tests/cases/oss_semantic_regressions.rs`。
 4. **保持仓库干净**
    - 严禁提交大型构建产物、临时目录、依赖 JAR 或外部开源项目快照。本地跑全量门禁时请通过 `--build-dir` 与 `--output` 将输出放到仓库外目录。
 5. **实事求是的兼容性与性能口径**
@@ -107,7 +107,7 @@ python tools/check_regressions.py --offline --full --build-dir /tmp/rust-javac-b
 
 ## 五、欢迎认领的方向（Good First Issues & Roadmap）
 
-- **跨平台测试适配**：将 `tests/*.rs` 中的 `javac.exe` / `java.exe` 统一封装为按平台自适应（Windows `.exe` / Linux & macOS 无后缀），让完整集成测试在 Linux/macOS CI 上也能全量跑通。
+- **跨平台测试适配**：将 `tests/cases/*.rs` 中的 `javac.exe` / `java.exe` 统一封装为按平台自适应（Windows `.exe` / Linux & macOS 无后缀），让完整集成测试在 Linux/macOS CI 上也能全量跑通。
 - **Java 25 LTS 特性支持**：`--release 25`、classfile v69、未命名变量/模式 `_`、Flexible Constructor Bodies、Module Import Declarations 等。
 - **编译器预热与极速增量**：可选常驻 Daemon 模式与持久化磁盘 classpath 索引缓存。
 - **OpenJDK 21 上游待办项**：参考 `results/openjdk-backlog.json` 将更多 `outcome_only` / `unsupported` 用例推进到 `passed`。
