@@ -4,6 +4,8 @@ English | [简体中文](README.zh-CN.md)
 
 An experimental Java compiler written in Rust. Its `javac`-style CLI emits JVM bytecode for **Java 8, 11, 17 and 21** without launching `javac`. It reads the JDK's platform metadata directly.
 
+Verified against `javac` on **14 real-world open-source repositories** (17 target configs), including **Spring Framework** (Core, Context, Beans), **Spring Boot Core**, **Guava**, **Jackson Databind**, **Netty**, **MyBatis**, **AssertJ**, **Gson**, **Apache Commons** (Lang, IO, Text, CSV), **RuoYi** and **Spring PetClinic** — passing **366,875 official tests** with **zero Rust-only failures**.
+
 CI jobs, forked Maven builds and one-off CLI commands often pay for a fresh compiler process. An AI coding agent can pay that cost repeatedly as it edits several files, compiles, reads diagnostics and retries. On five Commons Lang files, a fresh Rust CLI took **71.1 ms**. An end-to-end cycle through Maven took **7.574 s** for four commands, including an intentional error and a repair.
 
 [Quick start](#quick-start) · [Benchmarks](#benchmarks) · [Verification](#verification) · [Limitations](#limitations) · [Possible future directions](#possible-future-directions)
@@ -125,8 +127,27 @@ The full gate used a debug driver for the 3,733-case inventory. The frozen relea
 
 [OSS parity](results/oss-release-current.json) covers 14 repositories, 16 module workloads and 17 target configurations. Both compilers built all 17. Every emitted class passed `-Xverify:all` with origin checks, including all nine Java 8 targets on Corretto 8. javac emitted 9,826 classes and Rust emitted 9,844. The only names unique to either compiler were empty synthetic access markers.
 
-- **14 suites, per compiler** — 366,875 passed, 153 directly skipped, 586 aborted and 49 shared failures. Launchers counted 278 skips including children of skipped containers. Class-level assumptions left three Spring Beans methods and five Netty methods without individual outcomes. Two javac-only timing failures cleared on a full rerun. Final paired runs had **zero Rust-only failures**.
-- **Shared failures** — 46 in Spring Boot Core, two intentional Commons Lang fixtures and one Windows manifest test in Spring Core. In a separate run with additional test dependencies and shared javac-generated Log4j metadata, Boot matched at **3,654 passes, 11 direct skips and zero failures**.
+| Project / module | Version | Java | Sources | Passed | Shared fail | Rust-only fail |
+| --- | --- | :---: | ---: | ---: | ---: | ---: |
+| Guava | 33.8.0-jre | 21 | 610 | 202,575 | 0 | 0 |
+| Commons Lang | 3.23.0-SNAPSHOT | 8 | 267 | 113,150 | 2\* | 0 |
+| AssertJ Core | 3.27.7 | 8 | 792 | 17,323 | 0 | 0 |
+| Commons IO | 2.23.0-SNAPSHOT | 8 | 278 | 7,764 | 0 | 0 |
+| Spring Core | 6.2.19 | 17 | 728 | 5,160 | 1\* | 0 |
+| Spring Context | 6.2.19 | 17 | 612 | 3,995 | 0 | 0 |
+| Spring Boot Core | 3.5.8 | 17 | 819 | 3,608 | 46\* | 0 |
+| Jackson Databind | 2.19.4 | 8 | 481 | 3,603 | 0 | 0 |
+| Spring Beans | 6.2.19 | 17 | 333 | 2,169 | 0 | 0 |
+| Commons Text | 1.15.1-SNAPSHOT | 8 | 113 | 2,039 | 0 | 0 |
+| MyBatis 3 | 3.6.1-SNAPSHOT | 11 | 393 | 2,024 | 0 | 0 |
+| Netty Common | 4.2.22.Final-SNAPSHOT | 8 | 223 | 1,778 | 0 | 0 |
+| Commons CSV | 1.15.0-SNAPSHOT | 8 | 13 | 1,608 | 0 | 0 |
+| Spring PetClinic | 4.0.0-SNAPSHOT | 17 | 30 | 79 | 0 | 0 |
+| Gson (JDK 21 / JDK 8 subset) | 2.13.2 | 8 | 84 | 4,539 / 371 | 0 | 0 |
+| RuoYi (6 modules, Java 8 & 21) | 4.7.7 | 8 & 21 | 271 × 2 | 203 lines matched | 0 | 0 |
+
+- **14 suites subtotal (top 14 rows), per compiler** — 366,875 passed, 153 directly skipped, 586 aborted and 49 shared failures. Launchers counted 278 skips including children of skipped containers. Class-level assumptions left three Spring Beans methods and five Netty methods without individual outcomes. Two javac-only timing failures cleared on a full rerun. Final paired runs had **zero Rust-only failures**.
+- **\*Shared failures** — 46 in Spring Boot Core, two intentional Commons Lang fixtures and one Windows manifest test in Spring Core. In a separate run with additional test dependencies and shared javac-generated Log4j metadata, Boot matched at **3,654 passes, 11 direct skips and zero failures**.
 - **Gson** — on JDK 21, each output had 4,539 passes, 18 ignored, 2 aborted and 0 failures. The compatible JDK 8 subset had 371 passes, 13 ignored, 1 aborted and 0 failures.
 - **Runtime checks** — RuoYi matched all 203 output lines on both Java 8 and 21. Both PetClinic builds passed seven HTTP checks. Both Boot builds started a non-web application.
 
